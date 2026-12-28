@@ -1,7 +1,7 @@
 /* 試作：斜め向きの顔を、曲線と塗り重ねで描く（200x200の座標） */
 const F2={};(()=>{
 const mixh=(a,b,t)=>{const p=s=>[1,3,5].map(i=>parseInt(s.slice(i,i+2),16)),A=p(a),B=p(b);return '#'+A.map((v,i)=>Math.round(v+(B[i]-v)*t).toString(16).padStart(2,'0')).join('')};
-const dk=(c,t)=>mixh(c,'#1a1030',t),lt=(c,t)=>mixh(c,'#fff6e0',t);
+const dk=(c,t)=>mixh(c,'#2a1b1c',t),lt=(c,t)=>mixh(c,'#fff6e0',t);
 // なめらかな線。3つ目が1の点は角
 function path(P,closed=true){const q=new Path2D(),n=P.length,g=i=>closed?P[(i+n)%n]:P[Math.max(0,Math.min(n-1,i))];q.moveTo(P[0][0],P[0][1]);for(let i=0;i<(closed?n:n-1);i++){const a=g(i-1),b=g(i),c=g(i+1),d=g(i+2),k=.18;const c1=b[2]?b:[b[0]+(c[0]-a[0])*k,b[1]+(c[1]-a[1])*k],c2=c[2]?c:[c[0]-(d[0]-b[0])*k,c[1]-(d[1]-b[1])*k];q.bezierCurveTo(c1[0],c1[1],c2[0],c2[1],c[0],c[1])}if(closed)q.closePath();return q}
 F2.kit=x=>F2.draw(null,{hair:'#888888',kit:x});

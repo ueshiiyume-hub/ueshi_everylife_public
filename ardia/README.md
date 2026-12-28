@@ -50,3 +50,6 @@ GitHub Pages で公開する場合は `https://<ユーザー名>.github.io/<リ�
 | `js/audio.js` | 曲と効果音の生成 |
 | `js/view.js` `js/battle.js` `js/ui.js` | 地図・戦闘・窓の表示 |
 | `js/game.js` | 進行・保存 |
+| `docs/` | 開発状況と、絵の設計書 |
+| `tests/` | 検証（ゲームからは読み込まない） |
+| `proto-art/` | 絵と画面の試作（ゲームからは読み込まない） |

@@ -1,0 +1,31 @@
+/* 紙と褐色のインク、くすんだ真鍮。文字は明朝。既存の style.css に重ねて使う */
+:root{color-scheme:light;--ink:#3b2b23;--dim:#6f5a49;--win:#e9dfc8;--win2:#dccfb2;--edge:#8a6b45;--edge2:#b39b74;--hot:#96463a;--gold:#7d5322;--p:#3f5a82;--e:#963f34;--n:#4d6b3c;--paper:linear-gradient(160deg,#efe6d2,#e4d8bd 60%,#dacca9);--slate:#2b2622}
+html,body{background:#2b2622;font-family:"Shippori Mincho B1","Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif;font-weight:700}
+canvas{image-rendering:auto}#map{image-rendering:pixelated}
+:focus-visible{outline-color:#96463a}
+.w{background:var(--paper);border:1px solid #5d4632;border-radius:2px;box-shadow:inset 0 0 0 3px #efe6d2,inset 0 0 0 4px var(--edge2),0 3px 12px #1b120c66}
+.btn{border:1px solid #8a6b45;border-radius:2px;background:linear-gradient(#f3ebd9,#ddcfb1);box-shadow:none;color:var(--ink)}
+.btn:hover:not(:disabled){border-color:#5d4632;background:linear-gradient(#fbf5e6,#e8dbbe)}
+.btn.hot{background:linear-gradient(#a5574a,#84382e);border-color:#5f2820;color:#fbf3e2}.btn.hot:hover:not(:disabled){background:linear-gradient(#b4645a,#934236)}
+#hudR button{border:1px solid #5d4632;border-radius:2px;background:#e9dfc8f2;box-shadow:none;color:var(--ink)}#hudR button.on{background:#96463a;border-color:#5f2820;color:#fbf3e2}
+#bEnd{background:#8c4034f2!important;color:#fbf3e2!important}
+#hudL b,#tname{font-weight:800}
+#info canvas,#fc .nm canvas,.sthead canvas,.lv canvas{background:radial-gradient(#f3ead6,#d3c29d);border:1px solid var(--edge)}
+.bar{background:#c3b18c;border:1px solid #6f5638;border-radius:1px}.bar i{background:linear-gradient(#a9803f,#80592a)}.bar.lo i{background:linear-gradient(#b0554a,#8a3529)}.bar.sp i{background:linear-gradient(#6f8cab,#48658a)}
+#cmd button:hover:not(:disabled),#cmd button.on,#fc .ws button.on{background:#b0895238}
+.up{color:#4d6b3c}.dn{color:#963f34}
+#banner{color:#f8efdc;text-shadow:0 1px 2px #2b1a12}#banner small{font-family:inherit}
+#battle{background:#241c17ee}#battle>canvas{box-shadow:0 0 0 1px #5d4632,0 0 0 5px #e4d8bd,0 0 0 6px #8a6b45}
+#bui .side{background:linear-gradient(#efe6d2f5,#dccfb2fa);border-top:1px solid #5d4632;box-shadow:inset 0 3px 0 #efe6d2,inset 0 4px 0 var(--edge2)}#bui .l3 b{font-weight:800}
+#bskip,#story #bskip{color:#f3ead6}
+#talk>canvas{filter:none}#talk>canvas.off{filter:brightness(.72) sepia(.25)}#talk.dimmed{background:linear-gradient(transparent 30%,#241c1799)}
+#tskip{background:#e9dfc8e8;border:1px solid #5d4632;border-radius:2px;color:var(--ink)}
+#page{background:#d9ccb0}.prep header{text-shadow:none}.prep header h1{color:#f8efdc;text-shadow:0 1px 3px #2b1a12}.prep header{color:#f3ead6;text-shadow:0 1px 2px #2b1a12}
+.title h1{color:#fbf3e2;text-shadow:0 2px 10px #3b221699}.title h2{color:#f3e4c8;text-shadow:0 1px 6px #3b2216}.title footer{color:#efe2ca;text-shadow:0 1px 3px #2b1a12}
+.tcard{background:#e6dac0;color:var(--ink)}
+.ly{background:#241c17b0}#modal .acts.stick{background:#e2d5b8;border-top:1px solid #b39b74}
+.row,.irow{border:1px solid #b39b7499;border-radius:2px;background:#f6efdf88}button.row:hover:not(:disabled),.row.on,button.irow:hover:not(:disabled),.irow.on{border-color:#8a6b45;background:#d2b98566}
+.tag,.seg{border-radius:2px}.seg button.on{background:#96463a;color:#fbf3e2}
+.lvs i{color:#4d6b3c}.end{color:#f8efdc}.end .bond,.end .ep{background:#e9dfc8ee;color:var(--ink);text-shadow:none;border-radius:2px}
+.prep header .gold{color:#f0d291}.end h2.gold,#banner .gold{color:#f0d291}
+@media(max-width:760px){.row{font-size:15px}.row small{font-size:12px;letter-spacing:-.02em}}

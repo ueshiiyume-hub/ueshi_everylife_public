@@ -1,11 +1,20 @@
-/* 本体を変えずに、開いたページの中だけで絵を差し替える */
-(()=>{const P0=portrait,M0=mapSprite,B0=battleSprite;const mc=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c};
+/* 本体を変えずに、開いたページの中だけで絵と画面の色を差し替える */
+(()=>{const P0=portrait,M0=mapSprite,B0=battleSprite,S0=scene,D0=drawMap,mc=cv2;
 const shrink=(s,w,h)=>{let q=s;while(q.width>w*2){const n=mc(q.width>>1,q.height>>1),g=n.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(q,0,0,n.width,n.height);q=n}const o=mc(w,h),g=o.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(q,0,0,w,h);return o};
-const F={},M={};window.TM={f:[],m:[],b:[],b0:[],m0:[]};const tm=(k,f)=>{const t=performance.now(),r=f();TM[k].push(performance.now()-t);return r};
-const id2=u=>C2[u.id]&&K2[u.id]?u.id:null;const look=u=>{const side=SIDEC[u.side],i=id2(u);if(i)return{o:C2[i],k:{...K2[i],side,mount:i==='gareth'?!!u.mt:0}};const L={armor:{ar:3,big:1,helm:1,wp:'lance',shield:1},soldier:{ar:2,helm:1,wp:'lance'},cav:{ar:2,helm:1,wp:'lance',mount:!!u.mt,cape:dk(side),horse:'#8a5a3a'},merc:{ar:2,helm:1,wp:'sword',shield:1}}[u.cls];return L?{o:C2.yuris,k:{...L,main:side,side}}:null};const dk=c=>F2.dk(c,.35);
-portrait=(id,m)=>{if(!C2[id])return P0(id,m);return F[id]||(F[id]=tm('f',()=>{const s=mc(768,768);F2.draw(s,C2[id]);return F2.pixel(s,192,64)}))};
-mapSprite=(u,fr)=>{const l=look(u);if(!l)return tm('m0',()=>M0(u,fr));const k=[u.id||u.cls,u.side,!!u.mt,fr%2].join();return M[k]||(M[k]=tm('m',()=>{const s=mc(640,704),x=s.getContext('2d');x.translate(0,-32);FIG.chibi(s,l.o,l.k,fr%2);return shrink(s,80,88)}))};
-let on=0;battleSprite=(u,ps,w)=>{const l=look(u);if(!l||(l.k.wp!==(w?D.items[w].t:l.k.wp)))return tm('b0',()=>B0(u,ps,w));return tm('b',()=>{const c=mc(256,192);FIG.draw(c,l.o,{...l.k,cx:52/128,gy:86/96},ps,2);c.half=1;return c})};
-const cv=document.getElementById('bcv');cv.width=640;cv.height=360;const st=bc.setTransform.bind(bc),di=bc.drawImage.bind(bc);bc.setTransform=(a,b,c,d,e,f)=>st(a*2,b,c,d*2,e*2,f*2);bc.drawImage=(im,x,y,w,h)=>im.half?di(im,x,y,im.width/2,im.height/2):w===undefined?di(im,x,y):di(im,x,y,w,h);
-const pt0=paintUnit;drawToHD=1;for(const c of document.querySelectorAll('#talk>canvas')){c.width=c.height=192}
+/* 背景と地図の色を、紙と褐色の側へ寄せる。s 彩度 */
+const tone=(c,s,l)=>{const g=c.getContext('2d'),im=g.getImageData(0,0,c.width,c.height),d=im.data;for(let i=0;i<d.length;i+=4){if(!d[i+3])continue;const y=d[i]*.3+d[i+1]*.59+d[i+2]*.11;d[i]=(y+(d[i]-y)*s)*(1-l)+240*l;d[i+1]=(y+(d[i+1]-y)*s)*(1-l)+226*l;d[i+2]=(y+(d[i+2]-y)*s)*(1-l)+196*l}g.putImageData(im,0,0);return c};
+const toned=new WeakSet(),once=(c,s,l)=>{if(c&&c.getContext&&!toned.has(c)){toned.add(c);tone(c,s,l)}return c};
+scene=k=>once(S0(k),.56,.17);Object.assign(scene,S0);drawMap=(...a)=>once(D0(...a),.56,.15);
+const G0=bgFor;bgFor=()=>tone(G0(),.8,.04);
+const F={},M={};window.TM={f:[],m:[],b:[]};const tm=(k,f)=>{const t=performance.now(),r=f();TM[k].push(performance.now()-t);return r};
+SIDEC.p='#4a6288';SIDEC.e='#a04a3c';SIDEC.n='#5f7f4c';
+const LK={armor:{ar:3,big:1,helm:1,shield:1},soldier:{ar:2,helm:1},cav:{ar:2,helm:1,horse:'#7c5a40'},merc:{ar:2,helm:1,shield:1}},WP={sword:1,lance:1,axe:1,bow:1,staff:1};
+const look=(u,w)=>{const side=SIDEC[u.side],wt=w&&D.items[w]?D.items[w].t:null,wp=wt?(WP[wt]?wt:'tome'):undefined;if(CAST[u.id]&&K2[u.id]){const k=K2[u.id];return{o:person(u.id),k:{...k,side,wp:wp||k.wp,mount:u.mt?k.mount:0}}}const L=LK[D.classes[u.cls].look];return L?{o:person('yuris'),k:{...L,main:side,side,cape:L.horse?F2.dk(side,.35):0,wp:wp||'lance',mount:L.horse&&u.mt?'horse':0}}:null};
+portrait=(id,m)=>CAST[id]?F[id]||(F[id]=tm('f',()=>shrink(face200(id),288,288))):once(P0(id,m),.6,.1);
+mapSprite=(u,fr)=>{const l=look(u);if(!l)return M0(u,fr);const k=[u.id||u.cls,u.side,!!u.mt,l.k.wp,fr%2].join();return M[k]||(M[k]=tm('m',()=>{const s=mc(320,352),x=s.getContext('2d');x.translate(0,l.k.mount?13:-10);if(l.k.mount)x.scale(1,.96);FIG.chibi(s,l.o,l.k,fr%2);return shrink(s,80,88)}))};
+battleSprite=(u,ps,w)=>{const l=look(u,w);if(!l)return B0(u,ps,w);return tm('b',()=>{const c=mc(256,192);FIG.draw(c,l.o,{...l.k,cx:52/128,gy:86/96,flat:1},ps,2);c.half=1;return c})};
+paintRows=r=>r.querySelectorAll('canvas[data-c]').forEach(c=>{c.width=80;c.height=88;c.getContext('2d').drawImage(mapSprite(U(+c.dataset.c),0),0,0,80,88)});
+const cv=$('bcv');cv.width=640;cv.height=360;const st=bc.setTransform.bind(bc),di=bc.drawImage.bind(bc);bc.setTransform=(a,b,c,d,e,f)=>st(a*2,b,c,d*2,e*2,f*2);bc.drawImage=(im,x,y,w,h)=>im.half?di(im,x,y,im.width/2,im.height/2):w===undefined?di(im,x,y):di(im,x,y,w,h);
+for(const c of document.querySelectorAll('#talk>canvas')){c.width=c.height=288}
+paintUnit=(el,u)=>{const f=faceOf(u);if(f){el.width=el.height=288;drawTo(el,f)}else{el.width=el.height=88;const g=el.getContext('2d');g.drawImage(mapSprite(u,0),4,0,80,88)}};
 })();

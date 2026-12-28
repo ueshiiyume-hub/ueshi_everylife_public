@@ -1,0 +1,9 @@
+/* 届いた顔の画像を、共通の枠（200x200の座標で 頭頂y18・あご先y139・顔の中心x107）に合わせて faces/名前.webp にする
+ * 使い方: node ardia/proto-art/take.js 名前 画像 頭頂y あご先y 顔の中心x   （y と x は元画像の画素。髪の飛び出しは頭頂に含めない） */
+const {chromium}=require('playwright'),fs=require('fs');const {CAST}=require('./cast.js');
+const [,,name,file,...n]=process.argv,[top,chin,cx]=n.map(Number),id=(name||'').split('-')[0];
+if(!CAST[id]||!/^[a-z]+(-(angry|smile|sad))?$/.test(name)||!fs.existsSync(file||'')||!(chin>top)||!(cx>0)){console.log('使い方: node take.js 名前[-angry|-smile|-sad] 画像 頭頂y あご先y 顔の中心x\n名前: '+Object.keys(CAST).join(' '));process.exit(1)}
+(async()=>{const b=await chromium.launch(),p=await b.newPage();const r=await p.evaluate(async([d,top,chin,cx])=>{const i=new Image;i.src=d;await i.decode();const N=576,u=N/200,k=(139-18)*u/(chin-top),c=document.createElement('canvas');c.width=c.height=N;const x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(i,107*u-cx*k,18*u-top*k,i.width*k,i.height*k);
+ const a=x.getImageData(0,0,N,N).data,al=(X,Y)=>a[(Y*N+X)*4+3];let edge=0;for(let j=0;j<N;j++)if(al(j,1)>40)edge++;let foot=0;for(let j=0;j<N;j++)if(al(j,N-3)>200)foot++;return{url:c.toDataURL('image/webp',.9),k,clear:al(3,3)<20&&al(N-4,3)<20,edge,foot,w:i.width,h:i.height}},[`data:image/${/\.webp$/.test(file)?'webp':/\.jpe?g$/.test(file)?'jpeg':'png'};base64,`+fs.readFileSync(file,'base64'),top,chin,cx]);await b.close();
+fs.mkdirSync(__dirname+'/faces',{recursive:true});const buf=Buffer.from(r.url.split(',')[1],'base64');const ng=[];if(!r.clear)ng.push('背景が透明ではありません');if(r.k>1.05)ng.push(`元の画像が小さく、${r.k.toFixed(1)}倍に拡大しています`);if(r.foot<300)ng.push('肩が枠の下端まで届いていません');if(r.edge>30)ng.push('髪が枠の上にはみ出しています');
+fs.writeFileSync(`${__dirname}/faces/${name}.webp`,buf);console.log(`faces/${name}.webp ${(buf.length/1024).toFixed(0)}KB`,ng.length?'\n注意: '+ng.join(' / '):'問題なし');process.exit(ng.length?1:0)})();
