@@ -2,7 +2,7 @@
  * 使い方: node ardia/proto-art/sheet.js [名前...]   → proto-art/out/sheet.png */
 const {chromium}=require('playwright'),fs=require('fs'),path=require('path');const D=__dirname;
 (async()=>{const b=await chromium.launch(),p=await b.newPage();let bad=0;p.on('pageerror',e=>{bad=1;console.log('エラー',e.message)});await p.setContent('<body style="margin:0;background:#24352f"></body>');
-for(const f of['face.js','cast.js','ink.js','fig.js','head.js'])await p.addScriptTag({content:fs.readFileSync(D+'/'+f,'utf8')});
+for(const f of['face.js','cast.js','ink.js','fig.js','head.js','side.js'])await p.addScriptTag({content:fs.readFileSync(D+'/'+f,'utf8')});
 const imgs={};for(const f of fs.existsSync(D+'/faces')?fs.readdirSync(D+'/faces'):[])if(/^[a-z]+\.webp$/.test(f))imgs[f.slice(0,-5)]='data:image/webp;base64,'+fs.readFileSync(D+'/faces/'+f,'base64');
 const size=await p.evaluate(async([imgs,ids])=>{for(const id in imgs)await setFace(id,imgs[id]);
  const L=ids.length?ids:Object.keys(CAST),W=880,H=206,C=L.length>4?2:1,o=cv2(W*C,H*Math.ceil(L.length/C)),g=o.getContext('2d');o.id='o';document.body.append(o);

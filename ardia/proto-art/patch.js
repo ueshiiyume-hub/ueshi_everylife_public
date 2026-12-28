@@ -13,6 +13,10 @@ const look=(u,w)=>{const side=SIDEC[u.side],wt=w&&D.items[w]?D.items[w].t:null,w
 portrait=(id,m)=>CAST[id]?F[id]||(F[id]=tm('f',()=>shrink(face200(id),288,288))):once(P0(id,m),.6,.1);
 mapSprite=(u,fr)=>{const l=look(u);if(!l)return M0(u,fr);const k=[u.id||u.cls,u.side,!!u.mt,l.k.wp,fr%2].join();return M[k]||(M[k]=tm('m',()=>{const s=mc(320,352),x=s.getContext('2d');FIG.map(s,l.o,l.k,fr%2);return shrink(s,80,88)}))};
 battleSprite=(u,ps,w)=>{const l=look(u,w);if(!l)return B0(u,ps,w);return tm('b',()=>{const c=mc(256,192);FIG.draw(c,l.o,{...l.k,cx:52/128,gy:86/96,flat:1,wash:1},ps,2);c.half=1;return c})};
+/* 地図では近い敵のほうを向く（歩いている間は進む方向のまま）。本体は味方が右・敵が左向きの前提なので、違うときだけ裏返す */
+const DU=drawUnit,MS=mapSprite,MM=new WeakMap(),mir=c=>{let m=MM.get(c);if(!m){m=mc(c.width,c.height);const g=m.getContext('2d');g.translate(c.width,0);g.scale(-1,1);g.drawImage(c,0,0);MM.set(c,m)}return m};let onMap=0;
+const away=u=>{const o=V.off.get(u.uid);if(o&&o.face!==undefined||u.tag==='cart')return 0;const en=u.side==='e';let b=null,d=99;for(const v of S.units){if(!v.on||(v.side==='e')===en)continue;const q=Math.abs(v.x-u.x)+Math.abs(v.y-u.y);if(q<d){d=q;b=v}}return b&&b.x!==u.x&&(b.x<u.x)!==en};
+mapSprite=(u,f)=>{const c=MS(u,f);return onMap&&away(u)?mir(c):c};drawUnit=(...a)=>{onMap=1;try{return DU(...a)}finally{onMap=0}};
 paintRows=r=>r.querySelectorAll('canvas[data-c]').forEach(c=>{c.width=80;c.height=88;c.getContext('2d').drawImage(mapSprite(U(+c.dataset.c),0),0,0,80,88)});
 const cv=$('bcv');cv.width=640;cv.height=360;const st=bc.setTransform.bind(bc),di=bc.drawImage.bind(bc);bc.setTransform=(a,b,c,d,e,f)=>st(a*2,b,c,d*2,e*2,f*2);bc.drawImage=(im,x,y,w,h)=>im.half?di(im,x,y,im.width/2,im.height/2):w===undefined?di(im,x,y):di(im,x,y,w,h);
 for(const c of document.querySelectorAll('#talk>canvas')){c.width=c.height=288}
