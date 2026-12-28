@@ -15,7 +15,7 @@ function tween(ms, fn) { const s = session; return new Promise(r => { let t0 = n
 
 const V = { on: false, k: 2, x: 0, y: 0, cur: { x: 0, y: 0 }, sel: null, move: null, atk: null, tgt: null, tiles: null, danger: null, path: null, off: new Map(), fx: [], ghosts: [], shake: 0, map: null, mapv: -1, mapch: -1, W: 0, H: 0, dpr: 1, showCur: true };
 const cv = $('map'), cx = cv.getContext('2d', { alpha: false });
-const PALS = ['field', 'field', 'field', 'forest', 'field', 'field', 'wheat', 'ash'];
+const PALS = ['field', 'field', 'field', 'forest', 'field', 'field', 'wheat', 'ash', 'field', 'canal'];
 
 function resize() {
   V.dpr = Math.min(3, window.devicePixelRatio || 1); const r = $('app').getBoundingClientRect(); V.W = cv.width = Math.max(1, Math.round(r.width * V.dpr)); V.H = cv.height = Math.max(1, Math.round(r.height * V.dpr));
@@ -87,7 +87,8 @@ function drawUnit(u, px, py, k, t, beat, T) {
   let fr = mv ? [2, 0, 3, 1][Math.floor(t * 11) % 4] : slow || u.act || CALM ? 0 : (beat ^ (u.uid & 1)); let im = mapSprite(u, fr); if (u.act && u.side === 'p' && !mv) im = grayOf(im);
   const X = px(0) + Math.round(x * T), Y = py(0) + Math.round(y * T), a = o && o.alpha !== undefined ? o.alpha : 1, fly = isFly(u) ? 3 : 0;
   cx.globalAlpha = 0.32 * a; cx.fillStyle = '#10141c'; cx.beginPath(); cx.ellipse(X + T / 2, Y + 29.5 * k, 11 * k, 3.4 * k, 0, 0, 7); cx.fill(); cx.globalAlpha = a;
-  const flip = o && o.face !== undefined ? o.face < 0 : u.side === 'e', W = SPW * k, H = SPH * k, dx = X - 4 * k, dy = Y - (12 + fly) * k + (o && o.jump ? -o.jump * k : 0);
+  if (u.tag === 'cart') { const fl = o && o.face !== undefined ? o.face < 0 : false; cx.drawImage(propSprite('cart'), X + (fl ? 7 : -7) * k, Y - 11 * k, 32 * k, 40 * k); }
+  const flip = o && o.face !== undefined ? o.face < 0 : u.side === 'e' && u.tag !== 'cart', W = SPW * k, H = SPH * k, dx = X - 4 * k, dy = Y - (12 + fly) * k + (o && o.jump ? -o.jump * k : 0);
   cx.save(); if (o && o.flash) cx.filter = 'brightness(2.4)'; if (flip) { cx.translate(dx + W, dy); cx.scale(-1, 1); cx.drawImage(im, 0, 0, W, H); } else cx.drawImage(im, dx, dy, W, H); cx.restore();
   if (a < 1) { cx.globalAlpha = 1; return; }
   const hp = (o && o.hp !== undefined ? o.hp : u.hp) / u.st.hp; if (hp < 1) { const w = 24 * k; cx.fillStyle = '#10141c'; cx.fillRect(X + 4 * k - k, Y + 30 * k - k, w + 2 * k, 4 * k); cx.fillStyle = hp > 0.5 ? '#7fd070' : hp > 0.25 ? '#f0c050' : '#f06048'; cx.fillRect(X + 4 * k, Y + 30 * k, Math.max(k, Math.round(w * hp)), 2 * k); }

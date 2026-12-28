@@ -125,6 +125,7 @@ button.irow:hover:not(:disabled),.irow.on{border-color:var(--gold);background:#d
 .lvs{display:grid;grid-template-columns:repeat(2,auto 1.6em 2em);gap:4px 8px;justify-content:start;font-size:17px}.lvs span{white-space:nowrap}.lvs i{font-style:normal;color:#8fe08a;opacity:0}.lvs i.s{opacity:1;animation:pop .25s}
 @keyframes pop{0%{transform:scale(2)}100%{transform:none}}
 .end{position:relative;max-width:760px;margin:auto;padding:12vh 20px 16vh;text-align:center;display:grid;gap:34px;text-shadow:0 2px 3px #000}
+.end .bond{text-align:left;background:#0b1513b8;padding:12px 16px;border-radius:6px}.end .bond p{margin-top:4px}
 .end .ep{display:grid;grid-template-columns:120px 1fr;gap:18px;text-align:left;align-items:center;background:#0b1513b8;padding:14px;border-radius:6px}.end .ep canvas{width:120px;height:120px}.end h1{font:800 clamp(34px,7vw,60px) "Shippori Mincho B1",serif}
 #fade{position:absolute;inset:0;background:#070d0c;opacity:0;pointer-events:none;transition:opacity .35s;z-index:40}#fade.on{opacity:1;pointer-events:auto}
 @media(max-width:760px){

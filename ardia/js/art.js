@@ -68,6 +68,7 @@ const PAL = {
   field: { g: '#7f9c50', d: '#6d8a45', l: '#93b05f', road: '#cbb07c', roadD: '#a98d5c', tree: '#4a7440', tr2: '#5c8a48', mt: '#a38a66', wat: '#4a86a8', watL: '#79b2c4', watD: '#39708f' },
   forest: { g: '#5d8250', d: '#4e7146', l: '#6d9159', road: '#a89a72', roadD: '#867a58', tree: '#355c42', tr2: '#456f4c', mt: '#84786a', wat: '#3f7288', watL: '#6a9aa6', watD: '#305c72' },
   wheat: { g: '#b3a052', d: '#9c8a45', l: '#cbb868', road: '#d3bb8a', roadD: '#ac9266', tree: '#5f7a3e', tr2: '#789048', mt: '#a08562', wat: '#4f8aa6', watL: '#86b8c4', watD: '#3c728c' },
+  canal: { g: '#a39c8c', d: '#878072', l: '#b1aa99', road: '#8c8577', roadD: '#5b554c', tree: '#4e5c3c', tr2: '#5f6e46', mt: '#7f7468', wat: '#3d6678', watL: '#6f98a2', watD: '#2f5264' },
   ash: { g: '#7d7a5e', d: '#6b6850', l: '#8d8a6a', road: '#b3a588', roadD: '#8e8168', tree: '#4e5c3c', tr2: '#5f6e46', mt: '#7f7468', wat: '#46657c', watL: '#7694a0', watD: '#375366' },
 };
 const STONE = { f: '#a39c8c', fl: '#b1aa99', fd: '#878072', w: '#8c8577', wl: '#aaa392', wd: '#5b554c', top: '#4a4550', topl: '#5d5764' };
@@ -79,7 +80,7 @@ function drawMap(map, pal) {
   const inside = (x, y) => { const ch = at(x, y); if (isIn(ch)) return true; if (ch === 'E') return DIRS.some(([a, b]) => isIn(at(x + a, y + b)) && at(x + a, y + b) !== '#') || DIRS.every(([a, b]) => { const q = at(x + a, y + b); return !q || isIn(q); }); return false; };
   const p = new Pix(Wd * TL, H * TL);
   // 下地
-  for (let y = 0; y < H; y++) for (let x = 0; x < Wd; x++) inside(x, y) ? floorTile(p, x, y) : grassTile(p, x, y, P);
+  for (let y = 0; y < H; y++) for (let x = 0; x < Wd; x++) inside(x, y) || pal === 'canal' ? floorTile(p, x, y) : grassTile(p, x, y, P);
   const water = (x, y) => { const q = at(x, y); return q === null || 'r~=w'.includes(q); };
   for (let y = 0; y < H; y++) for (let x = 0; x < Wd; x++) if ('r~=w'.includes(map[y][x])) { waterTile(p, x, y, P, water); if (map[y][x] === 'w') fordTile(p, x * TL, y * TL); }
   const RD = ',=VvHSGFEw'; const road = (x, y) => { const q = at(x, y); return q !== null && RD.includes(q); };
@@ -93,6 +94,7 @@ function drawMap(map, pal) {
   for (let y = 0; y < H; y++) for (let x = 0; x < Wd; x++) {
     const ch = map[y][x], X = x * TL, Y = y * TL;
     if (ch === 'm' || ch === 'c') mountTile(p, X, Y, x, y, P, (a, b) => 'mc'.includes(at(x + a, y + b) || 'm'));
+    else if (ch === 'q') trailTile(p, X, Y, P);
     else if (ch === 'f') treeTile(p, X, Y, x, y, P);
     else if (ch === 'V') house(p, X, Y, '#b8573a', 1); else if (ch === 'v') house(p, X, Y, '#7d6258', 1, 1);
     else if (ch === 'H') house(p, X, Y, '#c09a4e', 0); else if (ch === 'S') house(p, X, Y, '#4f7f86', 2);
@@ -103,6 +105,11 @@ function drawMap(map, pal) {
     else if (ch === 'C' || ch === 'o') chest(p, X, Y, ch === 'o'); else if (ch === 'T') throne(p, X, Y); else if (ch === 's') stairs(p, X, Y); else if (ch === 'E') exitTile(p, X, Y);
   }
   g.drawImage(p.cv(), 0, 0); return c;
+}
+/* 獣道：岩のあいだを登る踏み跡。歩きの者だけが通れる */
+function trailTile(p, X, Y, P) {
+  for (const [a, b, r] of [[2, 6, 4], [30, 9, 4], [1, 19, 5], [31, 23, 5], [3, 30, 3]]) { p.el(X + a, Y + b, r, r - 1, sh(P.mt, -0.35)); p.el(X + a, Y + b - 1, r - 1, r - 2, P.mt); }
+  for (let i = 0; i < 6; i++) { const x = X + 9 + [0, 2, 3, 2, 0, -1][i], y = Y + 1 + i * 5; p.r(x, y, 13, 4, P.roadD); p.r(x, y, 13, 3, P.road); p.r(x, y, 13, 1, sh(P.road, 0.2)); }
 }
 /* 浅瀬：水面から出た踏み石 */
 function fordTile(p, X, Y) {
@@ -219,6 +226,7 @@ function propSprite(k, done) {
   else if (k === 'rocks') { if (!done) { for (const [a, b, r] of [[10, 29, 7], [21, 30, 7], [16, 20, 7]]) { p.el(a, b, r, r - 1, o); p.el(a, b, r - 1, r - 2, st); p.el(a - 2, b - 2, 2, 2, sl); } p.r(3, 35, 26, 2, wd); } else { p.el(10, 34, 3, 2, st); p.el(20, 35, 2, 1, st); } }
   else if (k === 'axe') { if (!done) { p.r(13, 22, 3, 14, o); p.r(14, 22, 1, 14, sl); p.r(7, 30, 20, 3, wl); p.r(7, 32, 20, 1, wd); p.poly([[17, 8], [26, 12], [25, 21], [17, 17]], '#c9d0d8', o); p.poly([[14, 6], [17, 6], [17, 28], [14, 28]], wl, o); } else p.r(12, 33, 8, 3, wd); }
   else if (k === 'cage') { p.r(5, 12, 22, 25, o); p.r(6, 13, 20, 23, done ? '#39404a' : '#2a2630'); if (!done) for (let i = 0; i < 5; i++) p.r(7 + i * 4, 13, 2, 23, '#8b93a0'); p.r(6, 13, 20, 2, '#6f7682'); }
+  else if (k === 'cart') { p.el(16, 14, 11, 7, o); p.el(16, 14, 10, 6, '#d9b758'); p.el(12, 11, 4, 3, '#f0d88a'); p.el(20, 13, 4, 3, '#c79f42'); p.r(3, 17, 26, 11, o); p.r(4, 18, 24, 9, wd); p.r(4, 18, 24, 2, wl); for (const x of [10, 16, 22]) p.r(x, 20, 1, 7, o); for (const x of [9, 23]) { p.el(x, 31, 6, 6, o); p.el(x, 31, 5, 5, wl); p.el(x, 31, 3, 3, wd); p.r(x - 4, 31, 9, 1, o); p.r(x, 27, 1, 9, o); } }
   return PROPS[id] = p.cv();
 }
 function chest(p, X, Y, open) { p.el(X + 16, Y + 26, 12, 3, STONE.fd); const c = '#a3683a', d = '#6b3f22', g = '#e2bd5a'; p.r(X + 6, Y + 15, 20, 11, c); p.r(X + 6, Y + 24, 20, 2, d); if (open) { p.r(X + 6, Y + 7, 20, 5, d); p.r(X + 7, Y + 12, 18, 4, '#2a1a14'); p.r(X + 6, Y + 6, 20, 1, g); } else { p.sp([[X + 6, Y + 16], [X + 7, Y + 9], [X + 16, Y + 7], [X + 25, Y + 9], [X + 26, Y + 16]], sh(c, 0.12), d); p.r(X + 6, Y + 15, 20, 2, g); p.r(X + 14, Y + 14, 4, 5, g); p.r(X + 15, Y + 16, 2, 2, d); } p.r(X + 8, Y + 15, 2, 11, g); p.r(X + 22, Y + 15, 2, 11, g); }

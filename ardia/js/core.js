@@ -418,6 +418,7 @@ function wakeGroup(u) { if (u.side !== 'e') return; if (['rng', 'wait', 'truce']
 function checkEnd() {
   const o = S.obj, y = S.units.find(u => u.id === 'yuris');
   if (y.hp <= 0 || (y.dead && y.side === 'p')) return 'lose';
+  if (chap().judge) { const r = chap().judge(); if (r) return r; }
   if (o.k === 'escape' && y.esc) return 'win';
   if (o.k === 'seize' && S.flags.seized === S.ch) return 'win';
   if (o.k === 'boss' && !S.units.some(u => u.on && u.boss && u.side === 'e' && !u.capd)) return 'win';
@@ -432,7 +433,7 @@ function checkEnd() {
 function finishChapter() {
   const got = [], ch = S.ch; let left = [], joined = [];
   for (const u of S.units) if (u.side === 'e' && u.by) { for (const i of u.it) { S.convoy.push(i); got.push(i.id); } if (u.join) joined.push(u.join); }
-  if (S.obj.k === 'escape') for (const u of S.units) if (u.side === 'p' && u.on && !u.esc && !u.by && u.id !== 'yuris') { u.away = 1; left.push(u.uid); }
+  if (S.obj.k === 'escape') for (const u of S.units) if (u.side === 'p' && u.on && !u.esc && !u.by && u.id !== 'yuris') { u.away = chap().cell || 1; left.push(u.uid); }
   for (const u of S.units) if (u.carry) u.carry = 0;
   S.units = S.units.filter(u => u.side === 'p');
   for (const id of chap().late || []) if (!S.units.some(u => u.id === id)) S.units.push(newChar(id)); // 話しかけ損ねた者も、章の終わりに合流
@@ -549,10 +550,10 @@ function recruit(o, t) {
   return u;
 }
 function spawn(list) {
-  const out = []; for (const a of list) { const e = newFoe(a), p = nearFree(e, a[2], a[3]); if (!p) continue;[e.x, e.y] = p; S.units.push(e); out.push(e); }
+  const out = []; for (const a of typeof list === 'function' ? list() : list) { const e = newFoe(a), p = nearFree(e, a[2], a[3]); if (!p) continue;[e.x, e.y] = p; S.units.push(e); out.push(e); }
   return out;
 }
-function dueEvents(side) { return (chap().events || []).map((e, i) => ({ e, i })).filter(({ e, i }) => e.t === S.turn && e.side === side && !S.fired['ev' + i]); }
+function dueEvents(side) { return (chap().events || []).map((e, i) => ({ e, i })).filter(({ e, i }) => e.t === S.turn && e.side === side && !S.fired['ev' + i] && (!e.if || e.if())); }
 
 /* ============================================================
  * 章の仕掛け：増援の波・見張りの目・段階

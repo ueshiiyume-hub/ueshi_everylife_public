@@ -118,7 +118,8 @@ const C = (n, mv, mt, w, b, g, x = {}) => Object.assign({ n, mv, mt, w, b, g, sk
 D.classes = {
   lord: C('公子', 5, 'foot', ['sword'], [20, 5, 1, 5, 6, 4, 3, 7], [70, 45, 15, 50, 50, 50, 35, 5], { look: 'lord', up: 'prince', sk: ['charisma'] }),
   prince: C('暁の王子', 6, 'foot', ['sword', 'lance'], [28, 8, 4, 9, 10, 6, 7, 8], [70, 45, 15, 50, 50, 50, 35, 5], { look: 'lord', adv: 1, sk: ['charisma', 'luna'], pb: { hp: 8, str: 3, mag: 3, skl: 3, spd: 3, def: 4, bld: 1, mv: 1 } }),
-  soldier: C('兵士', 5, 'foot', ['lance'], [20, 4, 0, 3, 3, 0, 3, 8], [70, 40, 0, 35, 30, 10, 28, 0], { look: 'soldier' }),
+  soldier: C('兵士', 5, 'foot', ['lance'], [20, 4, 0, 3, 3, 0, 3, 8], [70, 40, 0, 35, 30, 10, 28, 0], { look: 'soldier', up: 'guard' }),
+  guard: C('近衛兵', 6, 'foot', ['lance', 'sword'], [30, 9, 0, 9, 8, 3, 9, 10], [70, 42, 0, 40, 34, 15, 32, 0], { look: 'soldier', adv: 1, sk: ['shield'], pb: { hp: 6, str: 3, skl: 3, spd: 3, def: 3, bld: 2, mv: 1 } }),
   fighter: C('戦士', 5, 'foot', ['axe'], [25, 6, 0, 4, 5, 1, 3, 12], [80, 45, 0, 35, 35, 15, 25, 0], { look: 'fighter', up: 'warrior' }),
   warrior: C('闘将', 6, 'foot', ['axe', 'bow'], [36, 11, 0, 9, 9, 3, 7, 14], [80, 45, 0, 35, 35, 15, 25, 0], { look: 'fighter', adv: 1, sk: ['wrath'], pb: { hp: 6, str: 3, skl: 2, spd: 2, def: 3, bld: 2, mv: 1 } }),
   bandit: C('山賊', 5, 'bandit', ['axe'], [23, 5, 0, 2, 4, 0, 2, 11], [75, 42, 0, 28, 28, 5, 20, 0], { look: 'bandit' }),
@@ -147,6 +148,7 @@ D.classes = {
   griflord: C('翼将', 9, 'fly', ['lance', 'sword'], [29, 9, 5, 11, 13, 5, 7, 8], [60, 38, 15, 45, 48, 25, 20, 0], { look: 'griffon', adv: 1, ef: ['fly'], hs: 1, fw: ['sword'], fmv: 6, sk: ['charge'], pb: { hp: 5, str: 3, mag: 2, skl: 2, spd: 2, def: 3, bld: 2, mv: 1 } }),
   wyvern: C('飛竜騎兵', 8, 'fly', ['lance', 'axe'], [27, 7, 0, 6, 6, 1, 8, 11], [70, 42, 0, 38, 32, 10, 32, 0], { look: 'wyvern', ef: ['fly'], hs: 1, fw: ['sword'], fmv: 5 }),
   governor: C('帝国総督', 5, 'armor', ['lance', 'sword', 'axe'], [48, 15, 5, 14, 11, 6, 15, 20], [0, 0, 0, 0, 0, 0, 0, 0], { look: 'governor', adv: 1, ef: ['armor'], sk: ['shield'] }),
+  cart: C('荷車', 4, 'armor', [], [22, 1, 0, 0, 0, 2, 3, 10], [60, 10, 0, 10, 5, 20, 20, 0], { look: 'civ' }),
   civ: C('民', 5, 'foot', [], [14, 1, 0, 1, 3, 3, 0, 5], [40, 10, 0, 10, 20, 30, 5, 0], { look: 'civ' }),
 };
 for (const k in D.classes) {
@@ -174,7 +176,7 @@ D.chars = {
     bio: 'フィオの村の猟師の娘。口は悪いが面倒見がよく、誰よりも目がいい。',
     ep: ['フィオの狩人', '近衛への誘いを三度断り、村へ帰った。今も森では、的を外さぬ弓の音と、弟子を叱る威勢のいい声が聞こえるという。'] }),
   orgh: P('オルグ', 'fighter', 3, [28, 8, 0, 4, 5, 3, 4, 13], [90, 50, 3, 38, 35, 28, 32, 12, 1], {
-    pcc: 2, wr: { axe: 1 }, items: ['ironaxe', 'handaxe'], sup: { miley: 10 },
+    pcc: 2, wr: { axe: 1 }, items: ['ironaxe', 'handaxe'], sup: { miley: 10, yona: 5 },
     face: { hair: '#8c4a2c', hs: 'wild', eye: '#6a3a1c', skin: 2, top: '#8a5a34', trim: '#d8b87a', out: 'fur', brow: 1, stub: 1 },
     bio: 'フィオの村の木こり。口数は少ないが、担いだ者を決して落とさない。',
     ep: ['木こり', '焼け落ちた村々の家を、一軒ずつ建て直して歩いた。礼を言われるたび、困った顔で頭をかいたという。'] }),
@@ -233,6 +235,11 @@ D.chars = {
     face: { hair: '#3d3330', hs: 'back', eye: '#3a4a3a', skin: 1, top: '#3c4148', trim: '#a83a30', out: 'armor', beard: 2, brow: 1 },
     bio: 'かつてアルディアの騎士。民を守るため、あえて帝国に膝を屈した男。',
     ep: ['国境の守将', '裏切り者の名を自ら背負い、最も寒い砦に赴いた。後年、王が砦を訪れたとき、二人は夜通し酒を酌み交わした。'] }),
+  yona: P('ヨナ', 'soldier', 1, [20, 5, 0, 5, 6, 7, 4, 7], [75, 52, 5, 55, 52, 50, 38, 12, 2], {
+    ms: 1, pcc: 3, wr: { lance: 0 }, items: ['ironlance', 'vuln'], sup: { orgh: 5, gareth: 5, nagi: 5 },
+    face: { hair: '#b59a5a', hs: 'mid', eye: '#4a7a6a', skin: 1, top: '#6f8a5a', trim: '#d8c078', out: 'cloth' },
+    bio: '荷引きに取られたロウ渓谷の若者。気弱だが、自分で決めたことからは逃げない。',
+    ep: ['谷の村長', '谷へ帰り、いちばん若い村長になった。徴税の役人が来ると、まず座らせて、焼きたてのパンを食べさせたという。'] }),
   /* ---- 敵将・脇役の顔 ---- */
   goz: { n: 'ゴズ', face: { hair: '#4a3a2a', hs: 'crop', eye: '#4a2a1a', skin: 2, top: '#7a3030', trim: '#a0a0a0', out: 'armor', brow: 1, stub: 1, evil: 1 } },
   bazl: { n: 'バズル', face: { hair: '#2a2420', hs: 'bald', eye: '#5a2a1a', skin: 2, top: '#6a4a30', trim: '#c0a070', out: 'fur', beard: 2, brow: 1, scar: 1, evil: 1 } },
@@ -256,12 +263,16 @@ D.chars = {
   mageE: { n: '帝国の魔道士', face: { hair: '#4a4a6a', hs: 'long', eye: '#3a3a3a', skin: 1, top: '#6a2a3a', trim: '#a0a0a0', out: 'robe', evil: 1 } },
   darkE: { n: '招きの術師', face: { hair: '#2a2430', hs: 'crop', eye: '#3a3a3a', skin: 1, top: '#3a2a4a', trim: '#a0a0a0', out: 'hood', evil: 1 } },
   pow: { n: '囚われの旧臣', face: { hair: '#7a7060', hs: 'short', eye: '#3a3a3a', skin: 1, top: '#4a5a6a', trim: '#a0a0a0', out: 'cloth' } },
+  vet: { n: '旧臣', face: { hair: '#8a8478', hs: 'short', eye: '#3a3a3a', skin: 1, top: '#4a5a7a', trim: '#c0b080', out: 'armor', beard: 1, old: 1 } },
+  host1: { n: '人質の母', face: { hair: '#6a4a3a', hs: 'long', eye: '#4a5a6a', skin: 0, top: '#6a7a8a', trim: '#c0b8a0', out: 'cloth', f: 1 } },
+  host2: { n: '人質の老人', face: { hair: '#c8c4b8', hs: 'neat', eye: '#4a4a3a', skin: 1, top: '#5a5a4a', trim: '#a89868', out: 'cloth', beard: 1, old: 1 } },
+  host3: { n: '人質の子', face: { hair: '#8a5a3a', hs: 'twin', eye: '#5a7a4a', skin: 0, top: '#a07a6a', trim: '#d8c090', out: 'cloth', kid: 1, f: 1 } },
   serva: { n: '翼騎兵', face: { hair: '#c8b070', hs: 'short', eye: '#3a3a3a', skin: 1, top: '#e0e4ea', trim: '#a0a0a0', out: 'armor' } },
   soldierE: { n: '帝国兵', face: { hair: '#4a4038', hs: 'helm', eye: '#3a3a3a', skin: 1, top: '#7a2a2a', trim: '#a0a0a0', out: 'armor', evil: 1 } },
   king: { n: '先王レオン', face: { hair: '#4f70a5', hs: 'mid', eye: '#3d63a8', skin: 0, top: '#2a4470', trim: '#e8cf86', out: 'armor', beard: 1, crown: 1 } },
 };
 for (const k in D.chars) D.chars[k].id = k;
-D.playable = ['yuris', 'gareth', 'miley', 'orgh', 'elna', 'rent', 'nagi', 'vict', 'rosetta', 'bram', 'fana', 'isane', 'therese', 'theod', 'ragnar'];
+D.playable = ['yuris', 'gareth', 'miley', 'orgh', 'elna', 'rent', 'nagi', 'vict', 'rosetta', 'bram', 'fana', 'isane', 'therese', 'theod', 'ragnar', 'yona'];
 
 /* ---------- 地形 ---------- */
 // c:移動コスト [foot,armor,horse,fly,mage,bandit] (99=不可) av回避 df守備 hl回復%
@@ -278,6 +289,7 @@ D.terrain = {
   '~': T('深水', [X, X, X, 1, X, X]),
   'w': T('浅瀬', [3, X, X, 1, 5, 3], -10, 0),
   '=': T('橋', [1, 1, 1, 1, 1, 1]),
+  'q': T('獣道', [3, X, X, 1, 3, 2], 10, 0),
   'c': T('崖', [X, X, X, 1, X, X]),
   'V': T('村', [1, 1, 1, 1, 1, 1], 10, 0),
   'v': T('閉ざされた村', [1, 1, 1, 1, 1, 1], 10, 0),
