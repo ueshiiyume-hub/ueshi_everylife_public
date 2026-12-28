@@ -1,0 +1,23 @@
+// 地図の寸法・配置・持ち物・話者名の整合。'done' 以外の行が出たら不整合
+const log0=console.log;let bad=0;console.log=(...a)=>{if(a[0]!=='done'){bad++;a.unshift('NG')}log0(...a)};
+require(__dirname+'/load.js');
+CH.forEach((c,i)=>{const w=c.map[0].length;c.map.forEach((r,y)=>{if(r.length!==w)console.log(i+1,'row',y,'len',r.length,'!=',w,r);for(const ch of r)if(!D.terrain[ch])console.log('bad char',ch)});
+newGame({});S.map=c.map;S.indoor=c.indoor;S.ch=i;S.units=[];
+const seenp={};
+const chk=(cl,x,y,l)=>{const t=D.terrain[(c.map[y]||'')[x]];if(!t){console.log(i+1,l,x,y,'off');return}const mt=D.classes[cl].hs&&c.indoor?'foot':D.classes[cl].mt;if(t.c[D.MT[mt]]>=99)console.log(i+1,l,cl,x,y,'impassable',t.n)};
+const itm=a=>a.forEach(k=>D.items[k]||console.log(i+1,'item?',k));
+c.units.forEach(u=>{chk(u[0],u[2],u[3],'unit');itm(u[4]);const k=u[2]+','+u[3];if(seenp[k])console.log(i+1,'dup',k);seenp[k]=1;
+ if(u[4].length){const f=newFoe(u);if(!f.it.some(q=>canUse(f,q)))console.log(i+1,'no usable',u[0],u[4])}});
+c.deploy.forEach(p=>{chk('cav',p[0],p[1],'deploy');if(seenp[p])console.log(i+1,'dep dup',p);seenp[p]=1});
+(c.events||[]).forEach(e=>{((typeof e.spawn==='function'?(S.flags.knights=3,e.spawn()):e.spawn)||[]).forEach(u=>{chk(u[0],u[2],u[3],'spawn t'+e.t);itm(u[4])});(e.join||[]).forEach(j=>chk(D.chars[j[0]].cls,j[1],j[2],'join'))});
+for(const k in c.visits){const[x,y]=k.split(',');if(!'VH'.includes(c.map[y][x]))console.log(i+1,'visit',k,c.map[y][x]);if(c.visits[k].item)itm([c.visits[k].item])}
+c.map.forEach((r,y)=>[...r].forEach((ch,x)=>{if('VH'.includes(ch)&&!c.visits[x+','+y])console.log(i+1,'no visit at',x,y);if(ch=='C'&&!(c.chests||{})[x+','+y])console.log(i+1,'no chest at',x,y);if(ch=='S'&&!(c.shops||{})[x+','+y])console.log(i+1,'noshop',x,y)}));
+for(const k in c.chests||{}){const[x,y]=k.split(',');if(c.map[y][x]!='C')console.log(i+1,'chest',k);itm([c.chests[k]])}
+for(const k in c.shops||{}){const[x,y]=k.split(',');if(c.map[y][x]!='S')console.log(i+1,'shop',k);itm(c.shops[k])}
+itm(c.shop||[]);(c.waves||[]).forEach(w=>w.at.forEach(([x,y])=>w.list.forEach(l=>{chk(l[0],x,y,'wave '+w.id);itm(l[2])})));(c.base||[]).forEach(b=>b.item&&itm([b.item]));
+[c.pre,...(c.events||[]).map(e=>typeof e.s==='function'?e.s():e.s).filter(Boolean),...BONDS.map(b=>'*|'+bondText(b)),typeof c.post==='function'?c.post():c.post,...Object.values((c.stealth||{s:{}}).s),...(c.waves||[]).map(w=>w.s).filter(Boolean),...(c.base||[]).map(b=>b.s),...(c.talks||[]).map(b=>typeof b.s==='function'?(S.units=[],S.stg=1,b.s()):b.s),...Object.values(c.visits).map(b=>b.s)].forEach(s=>s.split('\n').forEach(l=>{const m=l.split('|')[0];if(!'*@'.includes(m[0])&&!D.chars[m])console.log(i+1,'speaker',l)}));
+});console.log('done');
+/*acts検査*/CH.forEach((c,i)=>{(c.acts||[]).forEach(a=>{const t=c.map[a.y][a.x];if(D.terrain[t].c[0]>=99)console.log(i+1,'act',a.id,t);if(c.units.some(u=>u[2]===a.x&&u[3]===a.y&&(u[6]||{}).side==='n'))console.log(i+1,'act on npc',a.id)})});
+{const src=require('fs').readFileSync(__dirname+'/../js/chapters.js','utf8')+require('fs').readFileSync(__dirname+'/../js/gaiden.js','utf8');for(const m of src.matchAll(/(?:^|['`\n]|\\n)([a-zA-Z]+)\|/gm))if(!D.chars[m[1]]&&m[1]!=='n')console.log('話者不明',m[1])}
+
+if(bad)process.exitCode=1;
