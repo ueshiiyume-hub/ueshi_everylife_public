@@ -3,6 +3,7 @@
  * hair eye skin : 髪・瞳・肌    main trim cape metal : 服・縁取り・外套・鎧
  * hs : 顔の画像から切り落とされる後ろ髪を、体の側で描き足す形
  * mark : 小さくしても残す目印（顔の画像にも必ず入れる）
+ * beardCut あごひげの分だけ下まで残す / sideCut 耳の横を残す下端（首巻きが高い人だけ上げる）
  * look : 顔の画像を作るときの指定。age 年ごろ / build 体つき / wear 胸元に見えるもの
  * ============================================================ */
 const SK_=[['#f1dcc4','#d3a287'],['#e4c3a0','#b98465'],['#cda27b','#996a4c']];
@@ -19,7 +20,7 @@ const CAST={
   mark:['長い金髪','金の細い髪飾り','赤い肩掛け'],look:{age:'17歳の女性',build:'小柄',air:'おだやかで、言うべきことは言う',wear:'白い僧衣、赤い肩掛け、金の飾り'}},
  rent:{n:'レント',hair:'#b3744a',eye:'#7d5232',skin:0,main:'#4f6680',trim:'#c9c3b4',cape:'#4f6680',ar:2,wp:'lance',mount:'horse',horse:'#94704f',
   mark:['橙の逆立った髪','頬の絆創膏','青い外套'],look:{age:'16歳の少年',build:'細身だが鍛えている',air:'まっすぐで負けず嫌い',wear:'新しく、少し大きい鎧'}},
- nagi:{n:'ナギ',hair:'#5a4e62',eye:'#7d6490',skin:1,main:'#554d5c',trim:'#b26a4a',scarf:1,slim:1,legs:'#443c42',boots:'#4e3a2e',wp:'sword',
+ nagi:{n:'ナギ',sideCut:126,hair:'#5a4e62',eye:'#7d6490',skin:1,main:'#554d5c',trim:'#b26a4a',scarf:1,slim:1,legs:'#443c42',boots:'#4e3a2e',wp:'sword',
   mark:['紫の短い髪','口元まである朱色の首巻き','片耳の銀の輪'],look:{age:'15歳の少女',build:'小柄で身軽',air:'斜に構えているが情に厚い',wear:'暗い紫の軽装、朱色の首巻き'}},
  vict:{n:'ヴィクト',hair:'#3d3835',eye:'#66727a',skin:1,main:'#67483c',trim:'#9d968a',ar:1,legs:'#46403e',shield:1,wp:'sword',
   mark:['黒い無造作な髪','左の眉を切る傷跡','革帯と灰色の肩当て'],look:{age:'28歳の男性',build:'引き締まった長身',air:'皮肉屋だが筋を通す',wear:'赤茶の革の上着、灰色の襟'}},

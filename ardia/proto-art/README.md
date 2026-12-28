@@ -13,9 +13,10 @@
 | `patch.js` | 開いたページの中だけで絵と色を差し替える |
 | `take.js` | 届いた画像を共通の枠に合わせて `faces/` に入れる |
 | `sheet.js` | 顔・戦闘・駒を並べた確認用の1枚を作る |
+| `review.js` | 届いた顔の受け入れ確認。上の並びと実際の画面を1枚にまとめる |
 | `compare.js` | 今の画面と案の画面を、PCとスマホの寸法で撮る |
 
-`take.js` `sheet.js` `compare.js` には Playwright が必要です。結果は `out/`（Git 対象外）に出ます。
+`take.js` `sheet.js` `compare.js` `review.js` には Playwright が必要です。結果は `out/`（Git 対象外）に出ます。
 
 ## 分かったこと
 - 顔の画像から切り出した頭を載せると、戦闘と駒でも同じ人物に見える
