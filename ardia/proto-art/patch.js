@@ -11,14 +11,15 @@ SIDEC.p='#4a6288';SIDEC.e='#a04a3c';SIDEC.n='#5f7f4c';
 const LK={armor:{ar:3,big:1,helm:1,shield:1},soldier:{ar:2,helm:1},cav:{ar:2,helm:1,horse:'#7c5a40'},merc:{ar:2,helm:1,shield:1}},WP={sword:1,lance:1,axe:1,bow:1,staff:1};
 const look=(u,w)=>{const side=SIDEC[u.side],wt=w&&D.items[w]?D.items[w].t:null,wp=wt?(WP[wt]?wt:'tome'):undefined;if(CAST[u.id]&&K2[u.id]){const k=K2[u.id];return{o:person(u.id),k:{...k,side,wp:wp||k.wp,mount:u.mt?k.mount:0}}}const L=LK[D.classes[u.cls].look];return L?{o:person('yuris'),k:{...L,main:side,side,cape:L.horse?F2.dk(side,.35):0,wp:wp||'lance',mount:L.horse&&u.mt?'horse':0}}:null};
 portrait=(id,m)=>CAST[id]?F[id]||(F[id]=tm('f',()=>shrink(face200(id),288,288))):once(P0(id,m),.6,.1);
-mapSprite=(u,fr)=>{const l=look(u);if(!l)return M0(u,fr);const k=[u.id||u.cls,u.side,!!u.mt,l.k.wp,fr%2].join();return M[k]||(M[k]=tm('m',()=>{const s=mc(320,352),x=s.getContext('2d');FIG.map(s,l.o,l.k,fr%2);return shrink(s,80,88)}))};
-battleSprite=(u,ps,w)=>{const l=look(u,w);if(!l)return B0(u,ps,w);return tm('b',()=>{const c=mc(256,192);FIG.draw(c,l.o,{...l.k,cx:52/128,gy:86/96,flat:1,wash:1},ps,2);c.half=1;return c})};
+const rigOf=(u)=>RIG.has(u.id)&&!!RIG[u.id].mount===!!u.mt;
+mapSprite=(u,fr)=>{const l=look(u);if(!l)return M0(u,fr);const k=[u.id||u.cls,u.side,!!u.mt,l.k.wp,fr%2].join();return M[k]||(M[k]=tm('m',()=>{const s=mc(320,352),x=s.getContext('2d');if(rigOf(u)){const R=RIG[u.id];x.beginPath();x.ellipse(160,326,R.mount?112:84,22,0,0,7);x.globalAlpha=.55;x.fillStyle=l.k.side;x.fill();x.globalAlpha=1;x.lineWidth=7;x.strokeStyle=F2.lt(l.k.side,.35);x.stroke();RIG.chip(s,u.id,{...P2[l.k.wp][0],arm:P2[l.k.wp][0].arm+(fr%2?3:0),cape:fr%2?2:0})}else FIG.map(s,l.o,l.k,fr%2);return shrink(s,80,88)}))};
+battleSprite=(u,ps,w)=>{const l=look(u,w);if(!l)return B0(u,ps,w);return tm('b',()=>{const c=mc(512,384);if(rigOf(u)){c.half=1;return RIG.draw(c,u.id,ps,{cx:RIG[u.id].mount?208:208,gy:345,s:RIG[u.id].mount?.31:.285})}FIG.draw(c,l.o,{...l.k,cx:52/128,gy:86/96,flat:1,wash:1},ps,4);c.half=1;return c})};
 /* 地図では近い敵のほうを向く（歩いている間は進む方向のまま）。本体は味方が右・敵が左向きの前提なので、違うときだけ裏返す */
 const DU=drawUnit,MS=mapSprite,MM=new WeakMap(),mir=c=>{let m=MM.get(c);if(!m){m=mc(c.width,c.height);const g=m.getContext('2d');g.translate(c.width,0);g.scale(-1,1);g.drawImage(c,0,0);MM.set(c,m)}return m};let onMap=0;
 const away=u=>{const o=V.off.get(u.uid);if(o&&o.face!==undefined||u.tag==='cart')return 0;const en=u.side==='e';let b=null,d=99;for(const v of S.units){if(!v.on||(v.side==='e')===en)continue;const q=Math.abs(v.x-u.x)+Math.abs(v.y-u.y);if(q<d){d=q;b=v}}return b&&b.x!==u.x&&(b.x<u.x)!==en};
 mapSprite=(u,f)=>{const c=MS(u,f);return onMap&&away(u)?mir(c):c};drawUnit=(...a)=>{onMap=1;try{return DU(...a)}finally{onMap=0}};
 paintRows=r=>r.querySelectorAll('canvas[data-c]').forEach(c=>{c.width=80;c.height=88;c.getContext('2d').drawImage(mapSprite(U(+c.dataset.c),0),0,0,80,88)});
-const cv=$('bcv');cv.width=640;cv.height=360;const st=bc.setTransform.bind(bc),di=bc.drawImage.bind(bc);bc.setTransform=(a,b,c,d,e,f)=>st(a*2,b,c,d*2,e*2,f*2);bc.drawImage=(im,x,y,w,h)=>im.half?di(im,x,y,im.width/2,im.height/2):w===undefined?di(im,x,y):di(im,x,y,w,h);
+const cv=$('bcv');cv.width=1280;cv.height=720;const st=bc.setTransform.bind(bc),di=bc.drawImage.bind(bc);bc.setTransform=(a,b,c,d,e,f)=>st(a*4,b,c,d*4,e*4,f*4);bc.drawImage=(im,x,y,w,h)=>im.half?di(im,x,y,im.width/4,im.height/4):w===undefined?di(im,x,y):di(im,x,y,w,h);
 for(const c of document.querySelectorAll('#talk>canvas')){c.width=c.height=288}
 paintUnit=(el,u)=>{const f=faceOf(u);if(f){el.width=el.height=288;drawTo(el,f)}else{el.width=el.height=88;const g=el.getContext('2d');g.drawImage(mapSprite(u,0),4,0,80,88)}};
 })();
