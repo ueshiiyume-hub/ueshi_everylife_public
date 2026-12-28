@@ -4,13 +4,14 @@
  * hs : 顔の画像から切り落とされる後ろ髪を、体の側で描き足す形
  * mark : 小さくしても残す目印（顔の画像にも必ず入れる）
  * beardCut あごひげの分だけ下まで残す / sideCut 耳の横を残す下端（首巻きが高い人だけ上げる）
+ * lock 頭に付けたまま残す範囲 [x,y,幅,高さ]（あごの線より下がる飾り紐など。画像のときだけ使う）
  * look : 顔の画像を作るときの指定。age 年ごろ / build 体つき / wear 胸元に見えるもの
  * ============================================================ */
 const SK_=[['#f1dcc4','#d3a287'],['#e4c3a0','#b98465'],['#cda27b','#996a4c']];
 const CAST={
- yuris:{n:'ユリス',hair:'#5f7590',eye:'#4f6d88',skin:0,main:'#46587a',trim:'#c4a468',cape:'#3c4b6b',sleeve:'#ddd3bf',ar:1,wp:'sword',
+ yuris:{n:'ユリス',lock:[131,95,16,64],hair:'#5c6379',eye:'#4f6d88',skin:0,main:'#56617f',trim:'#b8996a',cape:'#4d5874',sleeve:'#ddd3bf',ar:1,wp:'sword',
   mark:['毛先が茜に染まる藍の髪','左の耳前の飾り紐','赤い留め石'],look:{age:'17歳の青年',build:'細身',air:'静かで思慮深い、芯の強さ',wear:'金の襟、白い胴着、青い外套'}},
- gareth:{n:'ガレス',beardCut:14,hair:'#b7b0a2',eye:'#63707a',skin:1,main:'#7f3a36',trim:'#bd9a5c',cape:'#74332f',ar:2,wp:'lance',mount:'horse',horse:'#cfc6b4',
+ gareth:{n:'ガレス',sideCut:129,beardCut:14,hair:'#c2b19a',eye:'#63707a',skin:1,main:'#7d4238',trim:'#b8996a',cape:'#7a3f35',metal:'#a69a86',ar:2,wp:'lance',mount:'horse',horse:'#cfc6b4',
   mark:['銀髪と短いあごひげ','赤い外套','三枚重ねの肩当て'],look:{age:'60代の男性',build:'がっしり',air:'厳しさの奥の優しさ',wear:'使い込んだ銀の全身鎧、赤い外套'}},
  miley:{n:'ミレイ',hair:'#77804a',eye:'#66783c',skin:0,main:'#667048',trim:'#b78d50',sleeve:'#ded2b8',glove:'#7a553a',boots:'#6b4a34',legs:'#6b5d4c',quiver:1,slim:1,wp:'bow',
   mark:['緑の一つ結い','木の髪留め','黄土色の襟巻き'],look:{age:'18歳の女性',build:'引き締まった',air:'勝ち気で面倒見がよい',wear:'緑の狩り着、斜めがけの革帯'}},

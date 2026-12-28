@@ -9,7 +9,7 @@ const run=async(tag,size,W,H)=>{const c=await b.newContext({viewport:{width:W,he
  const w=ms=>p.waitForTimeout(ms),E=(f,a)=>p.evaluate(f,a),shot=async k=>{await p.screenshot({path:`${D}/out/${tag}_${size}_${k}.png`});const o=await E(()=>document.documentElement.scrollWidth-innerWidth);if(o>0)console.log(tag,size,k,'横はみ出し',o)};
  const until=async(f,t=15000)=>{const s=Date.now();while(Date.now()-s<t){if(await E(f))return;await w(50)}bad=1;console.log(tag,size,'待ち切れ',String(f).slice(0,80))};
  await p.addInitScript(()=>localStorage.setItem('ardia.opt',JSON.stringify({bgm:0,se:0,anim:'full',spd:1,zoom:0,autoend:0})));await p.goto(url);await w(500);
- if(tag==='new'){await p.addStyleTag({content:fs.readFileSync(D+'/ui.css','utf8')});for(const f of['face.js','cast.js','ink.js','fig.js','head.js','patch.js'])await p.addScriptTag({content:fs.readFileSync(D+'/'+f,'utf8')});await E(async im=>{for(const id in im){const i=new Image;i.src=im[id];await i.decode();i.img=1;FACES[id]=i}resetUI();titleScreen()},faces)}
+ if(tag==='new'){await p.addStyleTag({content:fs.readFileSync(D+'/ui.css','utf8')});for(const f of['face.js','cast.js','ink.js','fig.js','head.js','patch.js'])await p.addScriptTag({content:fs.readFileSync(D+'/'+f,'utf8')});await E(async im=>{for(const id in im)await setFace(id,im[id]);patchClear();resetUI();titleScreen()},faces)}
  await w(500);await shot('1title');
  await E(()=>{resetUI();newGame({casual:1});S.rng=5;for(const id of D.playable)if(!Uc(id)&&id!=='ragnar')joinAt(id);S.gold=9000;setupChapter(4);S.phase='prep';runChapter()});await until(()=>!!document.querySelector('[data-t=go]'));await w(300);await shot('2prep');
  await E(()=>{status(Uc('rosetta'),roster())});await w(400);await shot('3status');

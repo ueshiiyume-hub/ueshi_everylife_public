@@ -72,11 +72,11 @@ FIG.draw=function(cv,o,k,ps,u){ // u: 1単位の画素数
  if(!k.kimono)T.fill([up(-5.8*big,3.8),up(5.8*big,3.8),up(5.9*big,1.6),up(-5.9*big,1.6)],k.robe||k.dance?tr:'#6a4028',LN,.45);T.fill([up(1.4,4.3),up(4,4.3),up(4,1.2),up(1.4,1.2)],tr,LN,.4);
  if(k.quiver){T.fill([up(-7,17),up(-3.6,20),up(-7.6,4),up(-11,5)],T.grad(-10,-46,-4,-30,'#a8683a','#5c331e'),LN,.5);for(const a of[-6.6,-5.2,-4])T.fill([up(a-.8,18.6),up(a+.6,19.2),up(a+.8,23.4),up(a-1,22.8)],'#f0eadc',LN,.35);T.ink([up(-6,16.4),up(0,10),up(6,5)],1.3,'#5a3420')}
  // 頭
- const hd=up(1.2,19.6),hs=.112;T.fill([up(-1.8,17),up(2.4,17),up(2.2,22.6),up(-1.2,22.6)],o.skinS||'#dc9f82',LN,.45);
+ const hd=up(1.2,19.6),hs=.112*(k.hz||1);T.fill([up(-1.8,17),up(2.4,17),up(2.2,22.6),up(-1.2,22.6)],o.skinS||'#dc9f82',LN,.45);
  if(k.helm){const c=up(1,25.4),H=T.fill([[c[0]-6.6,c[1]+4.6],[c[0]-6.8,c[1]-2],[c[0]-2.6,c[1]-7],[c[0]+3,c[1]-7],[c[0]+6.4,c[1]-2.6],[c[0]+7,c[1]+1.4],[c[0]+4.4,c[1]+7],[c[0]-1,c[1]+7.4]],T.grad(c[0]+4,c[1]-7,c[0]-6,c[1]+6,'#efe9d8',m,dk(m,.5)),LN,.6);
   T.fill([[c[0]-.4,c[1]-2.4],[c[0]+7,c[1]-1.8],[c[0]+7.6,c[1]+1.6],[c[0]+4.6,c[1]+7.2],[c[0]+.6,c[1]+5.6]],T.grad(c[0]+6,c[1]-2,c[0],c[1]+6,'#ddd6c4',dk(m,.12),dk(m,.45)),LN,.5);T.fill([[c[0]+1.4,c[1]-.7,1],[c[0]+7.2,c[1]-.4,1],[c[0]+7.2,c[1]+.7,1],[c[0]+1.4,c[1]+.5,1]],'#140e1c');for(const i of[0,1,2])T.ink([[c[0]+3+i*1.3,c[1]+2.6],[c[0]+2.8+i*1.2,c[1]+4.8]],.6,'#3a3448');T.ink([[c[0]-6.4,c[1]-1],[c[0],c[1]-3.2],[c[0]+6.4,c[1]-2.6]],.9,tr);
   T.fill([[c[0]+1,c[1]-6.8],[c[0]-1,c[1]-11],[c[0]-7,c[1]-12.4],[c[0]-14-cl,c[1]-8],[c[0]-15-cl*1.4,c[1]-1],[c[0]-11,c[1]-5],[c[0]-6,c[1]-5.6]],T.grad(c[0],c[1]-12,c[0]-12,c[1],lt(M,.3),M,dk(M,.4)),LN,.55)}
- else{x.save();x.translate(...hd);x.rotate(la*.6);x.imageSmoothingQuality='high';x.drawImage(F2.head(o),-102*hs,-140*hs,200*hs,200*hs);x.restore()}
+ else{if(k.wash)FIG.wash(cv);x.save();x.translate(...hd);x.rotate(la*.6);x.imageSmoothingQuality='high';x.drawImage(F2.head(o,k.hz>1),-102*hs,-140*hs,200*hs,200*hs);x.restore()}
  // 襟
  if(k.scarf){const c=cl*.9;T.fill([up(-3,18),[up(-8,17)[0]-c*.6,up(0,17)[1]+c*.1],[up(-17,14)[0]-c*1.4,up(0,12)[1]-c*.5],[up(-20,9)[0]-c*1.7,up(0,8)[1]-c*.2],[up(-13,9)[0]-c,up(0,8)[1]],up(-4,14)],T.grad(-4,-48,-20,-38,tr,dk(tr,.35)),LN,.5);T.fill([up(-5.4,18.6),up(-3,21.4),up(4.6,21),up(6,18),up(3,15.4),up(-3,15.4)],T.grad(...up(4,21),...up(-4,15),lt(tr,.28),tr,dk(tr,.3)),LN,.5);T.ink([up(-4.4,18),up(0,17),up(5,18.4)],.8,dk(tr,.4))}
  else if(k.fur){const P=[];for(let i=0;i<=8;i++)P.push(up(-8+i*2,i%2?21:18.8));for(let i=8;i>=0;i--)P.push(up(-8+i*2,i%2?12.6:15));T.fill(P,T.grad(...up(6,20),...up(-6,13),lt(tr,.4),tr,dk(tr,.4)),LN,.5);for(const a of[-5,-1,3])T.ink([up(a,18.6),up(a+.8,16.6),up(a+.4,14.6)],.9,dk(tr,.35))}
@@ -102,6 +102,11 @@ FIG.chibi=function(cv,o,k,fr=0){const x=cv.getContext('2d'),u=cv.width/40;x.save
  else{x.imageSmoothingQuality='high';x.drawImage(F2.head(o,1),20-101*.225,by+1.4-138*.186,200*.225,200*.186)}
  x.restore();return cv};
 })();
+/* 体にも、顔の絵と同じ紙の色と細い斜線をのせる。形は変えない */
+FIG.wash=(()=>{let t;return cv=>{const x=cv.getContext('2d');if(!t){t=document.createElement('canvas');t.width=t.height=96;const g=t.getContext('2d');g.fillStyle='rgba(214,190,156,.2)';g.fillRect(0,0,96,96);let r=7;const R=()=>(r=r*16807%2147483647)/2147483647;for(let i=0;i<150;i++){const a=R()*96,b=R()*96,l=5+R()*9;g.strokeStyle=`rgba(62,38,26,${.1+R()*.2})`;g.lineWidth=.9;for(const p of[-96,0,96])for(const q of[-96,0,96]){g.beginPath();g.moveTo(a+p,b+q);g.lineTo(a+p+l,b+q-l*.8);g.stroke()}}}
+ x.save();x.setTransform(1,0,0,1,0,0);x.globalCompositeOperation='source-atop';x.fillStyle=x.createPattern(t,'repeat');x.fillRect(0,0,cv.width,cv.height);x.restore();return cv}})();
+/* 地図の駒（三頭身）。戦闘と同じ体を使い、頭を大きくする。胴は陣営の色 */
+FIG.map=(cv,o,k,fr=0)=>{const mt=k.mount,q=P2[k.wp][0],s=cv.width/320,x=cv.getContext('2d');/* 足元の輪。小さくても敵味方が分かるように陣営の色を置く */x.save();x.beginPath();x.ellipse(160*s,326*s,(mt?112:84)*s,22*s,0,0,7);x.globalAlpha=.55;x.fillStyle=k.side;x.fill();x.globalAlpha=1;x.lineWidth=7*s;x.strokeStyle=F2.lt(k.side,.35);x.stroke();x.restore();return FIG.draw(cv,o,{...k,main:k.side,cape:k.cape?F2.dk(k.side,.25):0,hz:mt?2.75:2.55,cx:mt?.46:.47,gy:.945,flat:1},{...q,lean:0,arm:q.arm+(fr?4:0),cape:fr?3:0,wa:k.wp==='lance'?-74:q.wa},(mt?3.25:3.85)*s)};
 /* 設計表から体の指定を作る。人物ごとの色はここには書かない */
 const K2={};for(const id in CAST)K2[id]={...CAST[id],side:'#4a6288'};
 K2.armor={main:'#8f3d35',side:'#a04a3c',ar:3,big:1,helm:1,wp:'lance',shield:1};
