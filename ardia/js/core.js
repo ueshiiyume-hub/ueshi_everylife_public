@@ -302,13 +302,15 @@ function attackTiles(u, r) {
 let VIS = null, visSig = '';
 function visible(x, y) {
   if (!S.fog) return true;
-  const sig = S.units.map(u => u.on && !u.by && u.side !== 'e' ? u.x + ',' + u.y + (u.torch || 0) : '').join() + S.ch + S.turn;
+  const sig = S.units.map(u => u.on && !u.by && u.side !== 'e' ? u.x + ',' + u.y + (u.torch || 0) : '').join() + S.ch + S.turn + S.fog + (S.lit || 0);
   if (sig !== visSig || !VIS) {
     visSig = sig; VIS = new Set();
     for (const u of S.units) if (u.on && !u.by && u.side !== 'e') {
       const r = S.fog + (hasSk(u, 'steal') ? 3 : 0) + (u.torch || 0);
       for (let dy = -r; dy <= r; dy++) for (let dx = -r + Math.abs(dy); dx <= r - Math.abs(dy); dx++) VIS.add(key(u.x + dx, u.y + dy));
     }
+    // 灯のともった灯籠のまわりは、ずっと見える
+    if (S.lit) for (const a of chap().acts || []) if (a.k === 'lamp' && actDone(a.id)) for (let dy = -5; dy <= 5; dy++) for (let dx = -5 + Math.abs(dy); dx <= 5 - Math.abs(dy); dx++) VIS.add(key(a.x + dx, a.y + dy));
   }
   return VIS.has(key(x, y));
 }
@@ -385,7 +387,7 @@ const chap = () => CH[S.ch];
 function setupChapter(n) {
   S.ch = n; const c = CH[n];
   S.units = S.units.filter(u => u.side === 'p' || u.keep); S.map = c.map.slice(); S.mapv = 0; S.turn = 0; S.phase = 'prep'; S.fog = c.fog || 0; S.indoor = !!c.indoor;
-  S.fired = {}; S.vis = {}; S.wv = null; S.alarm = 0; S.stg = 1; S.cv = c.ver || 1; S.obj = c.obj; S.rew = S.hard ? 1 : 3; S.saved = 0;
+  S.fired = {}; S.vis = {}; S.wv = null; S.alarm = 0; S.stg = 1; S.lit = 0; S.cv = c.ver || 1; S.obj = c.obj; S.rew = S.hard ? 1 : 3; S.saved = 0;
   for (const u of S.units) { u.on = false; u.x = u.y = -1; u.act = false; u.carry = 0; u.by = 0; u.stt = null; u.psn = 0; u.torch = 0; u.esc = 0; u.hp = u.st.hp; u.wound = 0; u.mt = !!cls(u).hs && !(S.indoor && cls(u).mt === 'horse') && !(S.indoor && cls(u).mt === 'fly'); }
   for (const e of c.units) if (!(e[6] && D.playable.includes(e[6].id) && Uc(e[6].id))) S.units.push(newFoe(e));
 }
@@ -499,6 +501,9 @@ function aiPlan(u) {
   };
   if (['guard', 'idle', 'truce'].includes(u.ai)) return plan;
   if (u.ai === 'patrol') { const q = u.rt[u.ri % u.rt.length], m = marchTo(u, [{ x: q[0], y: q[1] }], r); if (m) { go(m[0], m[1]); if (m[0] === q[0] && m[1] === q[1]) u.ri = (u.ri + 1) % u.rt.length; } return plan; }
+  if (u.ai === 'goto') { // 目的の場所へ急ぐ。道をふさがれたら戦う
+    const m = marchTo(u, u.ex.map(([x, y]) => ({ x, y })), r); if (m && (m[0] !== u.x || m[1] !== u.y)) { go(m[0], m[1]); return plan; } if (u.ex.some(([x, y]) => x === u.x && y === u.y)) return plan;
+  }
   if (u.ai === 'away') { const m = marchTo(u, u.ex.map(([x, y]) => ({ x, y })), r); if (m) { go(m[0], m[1]); if (u.ex.some(([x, y]) => x === m[0] && y === m[1])) plan.act = { k: 'leave' }; } return plan; }
   if (u.ai === 'flee') {
     const ex = []; S.map.forEach((row, y) => [...row].forEach((c, x) => { if (c === 'E') ex.push({ x, y }); }));
@@ -510,7 +515,7 @@ function aiPlan(u) {
     u.ai = 'atk';
   }
   if (tryStaff()) return plan;
-  if (u.ai === 'rng' || u.ai === 'atk' || hold) {
+  if (['rng', 'atk', 'goto'].includes(u.ai) || hold) {
     const b = bestAttack(u, r);
     if (b && b.s > -20) { go(b.x, b.y); plan.act = { k: 'fight', i: u.it.indexOf(b.w), t: b.d.uid }; if (!hold) wakeGroup(u); return plan; }
     if (u.ai === 'atk') {
@@ -589,6 +594,13 @@ function checkAlarm(point, fx) {
   for (const [x, y] of c.doors) if (ter(x, y) === 'D') setTer(x, y, '_');
   fx.push({ k: 'alarm', why: why.k, x: why.g ? why.g.x : null, y: why.g ? why.g.y : null, s: c.s[why.k] });
 }
+/* ---- その場で動かす仕掛け（落石・灯籠・橋・門・祭壇など） ---- */
+const actDone = id => !!S.fired['a' + id];
+const actOn = a => !actDone(a.id) && (!a.if || a.if());
+const actHere = u => (chap().acts || []).find(a => a.x === u.x && a.y === u.y && actOn(a));
+function runAct(u, a) { const fx = []; S.fired['a' + a.id] = 1; if (a.s) fx.push({ k: 'talk', s: typeof a.s === 'function' ? a.s(u) : a.s }); a.do(u, fx); for (const f of fx) if (f.k === 'talk') f.A = u.id; return fx; }
+/* 範囲内の者へ一律の傷。倒れはしない */
+function hurtZone(side, zone, v) { const l = []; for (const u of field()) if ((side === 'p') === (u.side !== 'e') && !isFly(u) && zone.some(([x, y]) => u.x === x && u.y === y)) { const w = Math.min(v, u.hp - 1); u.hp -= w; l.push({ uid: u.uid, v: w }); if (u.side === 'e') wakeGroup(u); } return l; }
 /* 離脱：担いでいる者もいっしょに抜ける */
 function escaped(u) { u.on = false; u.esc = 1; if (u.carry) { const c = U(u.carry); c.esc = 1; if (c.side === 'n' && c.id) { S.flags[c.id] = 1; S.saved++; } } }
 function hook(point) {

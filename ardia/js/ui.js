@@ -37,8 +37,8 @@ function paintUnit(el, u) { const f = faceOf(u); if (f) { el.width = el.height =
 const barH = (v, m, c = '') => `<div class="bar ${c} ${c || v / m > 0.25 ? '' : 'lo'}"><i style="width:${clamp(v / m * 100, 0, 100)}%"></i></div>`;
 function showInfo() {
   const b = $('info'); if (!V.on || !S || !S.map || !inMap(V.cur.x, V.cur.y) || S.hideInfo || !$('fc').hidden) { b.hidden = true; return; }
-  const { x, y } = V.cur, T = D.terrain[ter(x, y)]; let u = unitAt(x, y); if (u && !seen(u)) u = null; const w = u && eqw(u);
-  b.innerHTML = (u ? `<div class="u"><canvas id="inC"></canvas><div><div class="${u.side === 'e' ? 'red' : u.side === 'n' ? 'green' : 'blue'}">${u.n}</div><div style="font-size:14px">${cls(u).n}　Lv${u.lv}</div>${barH(u.hp, u.st.hp)}<div style="font-size:14px">HP ${u.hp}/${u.st.hp}</div></div></div><div class="t"><span>${w ? it(w).n : stavesOf(u)[0] ? it(stavesOf(u)[0]).n : '武器なし'}</span><button class="btn" id="inB">詳細</button></div>` : '') + `<div class="t"><span>${T.n}</span><span>回避${T.av >= 0 ? '+' : ''}${T.av}　守備+${T.df}${T.hl ? `　回復${T.hl}%` : ''}</span></div>`;
+  const { x, y } = V.cur, ac = (chap().acts || []).find(a => a.x === x && a.y === y), T = D.terrain[ter(x, y)]; let u = unitAt(x, y); if (u && !seen(u)) u = null; const w = u && eqw(u);
+  b.innerHTML = (u ? `<div class="u"><canvas id="inC"></canvas><div><div class="${u.side === 'e' ? 'red' : u.side === 'n' ? 'green' : 'blue'}">${u.n}</div><div style="font-size:14px">${cls(u).n}　Lv${u.lv}</div>${barH(u.hp, u.st.hp)}<div style="font-size:14px">HP ${u.hp}/${u.st.hp}</div></div></div><div class="t"><span>${w ? it(w).n : stavesOf(u)[0] ? it(stavesOf(u)[0]).n : '武器なし'}</span><button class="btn" id="inB">詳細</button></div>` : '') + `<div class="t"><span>${T.n}</span><span>回避${T.av >= 0 ? '+' : ''}${T.av}　守備+${T.df}${T.hl ? `　回復${T.hl}%` : ''}</span></div>` + (ac ? `<div class="t"><span class="gold">仕掛け：${ac.n}</span><span>${actDone(ac.id) ? '済み' : actOn(ac) ? '' : '今は使えない'}</span></div>` : '');
   b.hidden = false; if (u) { paintUnit($('inC'), u); $('inB').onclick = () => status(u, S.units.filter(o => o.on && !o.by && o.side === u.side && seen(o))); }
   const sy = (y * ts() - V.y) / V.dpr, sx = (x * ts() - V.x) / V.dpr; const low = sy > innerHeight - 260 && sx < 300; b.style.left = low ? 'auto' : ''; b.style.right = low ? '8px' : '';
 }
@@ -160,6 +160,7 @@ const HELP = `<h2>遊び方</h2><div class="help">
 <h3>戦闘</h3><ul><li>剣は斧に、斧は槍に、槍は剣に強い（命中±5）。理は光に、光は闇に、闇は理に強い</li><li>攻撃速度＝速さ－（武器の重さ－体格）。相手を4以上うわまわると追撃</li><li>追撃は「追撃必殺」の倍率だけ必殺が出やすい。最初の一撃の必殺率は最大25％</li><li>命中率は必ず1～99％。武器は使うと減り、0で壊れる</li></ul>
 <h3>捕獲と担ぐ</h3><ul><li>隣の敵を「捕獲」で倒すと、生け捕りにして武器や道具を奪える。ただし捕獲中の戦闘は能力が半分になる</li><li>捕獲できるのは、自分より体格の小さい、騎乗していない敵。武器を持たない敵や眠った敵は戦わずに捕らえられる</li><li>味方も「担ぐ」で守れる。担いでいる間は、力・魔力・技・速さ・守備が半分</li><li>捕虜を抱えたまま章を終えると、その持ち物は輸送隊に入る。敵将は捕虜にしても倒した扱い</li></ul>
 <h3>増援と足音</h3><ul><li>足跡の印が出たマスからは、次の敵の番に増援が現れる。味方が印の上に立てば食い止められる（難関では印が出ない）</li><li>増援には止め方がある。入口をふさぐ、指揮官を討つ、目的地を先に押さえるなど、会話や村で手がかりが聞ける</li><li>倒すだけが攻略ではない。避けて通る、足止めする、先回りするのも手</li></ul>
+<h3>地形の仕掛け</h3><ul><li>黄色い「！」のついた場所に立つと、落石や門の装置などを動かせる。カーソルを合わせると名前が出る</li><li>橙色のマスは、落石などに巻き込まれる場所</li></ul>
 <h3>見張り</h3><ul><li>黄色いマスは見張りの目が届く場所。番の終わりにそこにいると見つかり、警鐘が鳴る。通り抜けるだけなら平気</li><li>薄い黄色は、巡回の兵が次に見る場所</li><li>見張りを襲うなら、その番のうちに倒すか捕獲する。眠らせた見張りには見つからない</li></ul>
 <h3>疲労</h3><p>戦闘や杖で疲労がたまり、最大HPに達した者は次の章に出られません。一度休むか「活力の酒」で0に戻ります。</p>
 <h3>騎馬・飛行</h3><p>騎馬と飛行は行動後に残りの移動力で動けます。屋内では馬を降り、剣で戦います。飛行は弓と風の魔法に弱い。</p>

@@ -50,10 +50,12 @@ function draw(now) {
   const paint = (set, col, edge) => { if (!set) return; for (const q of set) { const x = q % 64, y = q >> 6; cx.fillStyle = col; cx.fillRect(px(x) + k, py(y) + k, T - 2 * k, T - 2 * k); if (edge) { cx.fillStyle = edge; for (const [dx, dy, a, b, w, h] of [[0, -1, 0, 0, T, k * 2], [0, 1, 0, T - 2 * k, T, k * 2], [-1, 0, 0, 0, 2 * k, T], [1, 0, T - 2 * k, 0, 2 * k, T]]) if (!set.has(key(x + dx, y + dy)) || x + dx < 0) cx.fillRect(px(x) + a, py(y) + b, w, h); } } };
   const pu = 0.34 + 0.08 * Math.sin(t * 4);
   if (V.sight) { paint(V.sight.nx, 'rgba(250,214,110,.24)'); paint(V.sight.now, `rgba(246,196,60,${0.26 + 0.06 * Math.sin(t * 3)})`, 'rgba(255,224,130,.85)'); }
+  if (chap().mark) { const mz = chap().mark(); if (mz) paint(new Set(mz.map(([x, y]) => key(x, y))), `rgba(236,120,40,${0.2 + 0.05 * Math.sin(t * 3)})`, 'rgba(255,170,90,.8)'); }
   if (V.danger) paint(V.danger, 'rgba(190,40,90,.24)', 'rgba(230,70,110,.8)');
   if (V.atk) paint(V.atk, `rgba(214,58,44,${pu})`); if (V.move) paint(V.move, `rgba(62,120,220,${pu + 0.06})`, 'rgba(180,215,255,.65)'); if (V.tiles) paint(V.tiles, `rgba(80,190,140,${pu + 0.1})`, 'rgba(200,255,220,.8)');
   if (V.path && V.path.length > 1) drawPath(V.path, px, py, k);
   if (S.wv && !S.hard && S.phase === 'p') for (const q of S.wv.pend) steps(px(q.x), py(q.y), k, t, !!unitAt(q.x, q.y));
+  for (const a of chap().acts || []) { const d = actDone(a.id); cx.drawImage(propSprite(a.k, d), px(a.x), py(a.y) - 8 * k, 32 * k, 40 * k); if (!d && actOn(a) && S.phase === 'p' && !unitAt(a.x, a.y)) { const o = Math.round(Math.sin(t * 4) * 1.5) * k; cx.fillStyle = '#1d1626'; cx.fillRect(px(a.x) + 13 * k, py(a.y) - 16 * k + o, 6 * k, 12 * k); cx.fillStyle = '#ffd25a'; cx.fillRect(px(a.x) + 15 * k, py(a.y) - 15 * k + o, 2 * k, 6 * k); cx.fillRect(px(a.x) + 15 * k, py(a.y) - 7 * k + o, 2 * k, 2 * k); } }
   // 駒
   const list = S.units.filter(u => u.on && !u.by && (seen(u) || V.off.has(u.uid))).concat(V.ghosts.map(g => g.u)); list.sort((a, b) => ((V.off.get(a.uid) || a).y - (V.off.get(b.uid) || b).y) || a.x - b.x);
   const beat = Math.floor(t * 2.2) % 2;

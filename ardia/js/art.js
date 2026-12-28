@@ -75,7 +75,7 @@ function blit(x, pix, px, py) { x.drawImage(pix.cv(), px, py); }
 function drawMap(map, pal) {
   const H = map.length, Wd = map[0].length, c = mk(Wd * TL, H * TL), g = c.getContext('2d'), P = PAL[pal || 'field'];
   const at = (x, y) => y < 0 || x < 0 || y >= H || x >= Wd ? null : map[y][x];
-  const isIn = ch => ch && '#_+PDCoTsW'.includes(ch);
+  const isIn = ch => ch && '#_+PDCoTsWB'.includes(ch);
   const inside = (x, y) => { const ch = at(x, y); if (isIn(ch)) return true; if (ch === 'E') return DIRS.some(([a, b]) => isIn(at(x + a, y + b)) && at(x + a, y + b) !== '#') || DIRS.every(([a, b]) => { const q = at(x + a, y + b); return !q || isIn(q); }); return false; };
   const p = new Pix(Wd * TL, H * TL);
   // 下地
@@ -99,7 +99,7 @@ function drawMap(map, pal) {
     else if (ch === 'x') ruin(p, X, Y, x, y);
     else if (ch === 'F') fort(p, X, Y); else if (ch === 'G') gate(p, X, Y);
     else if (ch === '#' || ch === 'W') wallTile(p, X, Y, x, y, (a, b) => { const q = at(x + a, y + b); return q === null || q === '#' || q === 'W'; });
-    else if (ch === 'P') pillar(p, X, Y); else if (ch === 'D') door(p, X, Y, at(x, y - 1) === '#' && at(x, y + 1) === '#');
+    else if (ch === 'B') portcullis(p, X, Y); else if (ch === 'P') pillar(p, X, Y); else if (ch === 'D') door(p, X, Y, at(x, y - 1) === '#' && at(x, y + 1) === '#');
     else if (ch === 'C' || ch === 'o') chest(p, X, Y, ch === 'o'); else if (ch === 'T') throne(p, X, Y); else if (ch === 's') stairs(p, X, Y); else if (ch === 'E') exitTile(p, X, Y);
   }
   g.drawImage(p.cv(), 0, 0); return c;
@@ -207,6 +207,20 @@ function wallTile(p, X, Y, x, y, w) {
 }
 function pillar(p, X, Y) { p.el(X + 17, Y + 27, 12, 4, STONE.fd); p.r(X + 8, Y + 23, 16, 6, STONE.wl); p.r(X + 8, Y + 27, 16, 2, STONE.wd); p.r(X + 10, Y + 2, 12, 22, STONE.w); p.r(X + 11, Y + 2, 3, 22, sh(STONE.wl, 0.2)); p.r(X + 19, Y + 2, 3, 22, STONE.wd); p.r(X + 15, Y + 4, 1, 19, STONE.wd); p.r(X + 7, Y - 2, 18, 5, STONE.wl); p.r(X + 7, Y + 2, 18, 2, STONE.wd); p.r(X + 7, Y - 2, 18, 1, '#cfc8b6'); }
 function door(p, X, Y, side) { const c = '#7f5a38', d = '#553820', l = '#a47a4c'; if (side) { p.r(X + 9, Y - 4, 14, 36, STONE.top); p.r(X + 11, Y, 10, 32, c); for (const i of [3, 6]) p.r(X + 11 + i, Y, 1, 32, d); p.r(X + 11, Y, 1, 32, l); for (const j of [6, 22]) p.r(X + 11, Y + j, 10, 2, '#a59c8c'); p.r(X + 18, Y + 15, 2, 3, '#e8c95a'); } else { p.r(X, Y, 32, 32, STONE.wd); p.r(X, Y, 32, 6, STONE.top); p.r(X + 3, Y + 6, 26, 26, c); for (let i = 0; i < 6; i++) p.r(X + 3 + i * 4, Y + 6, 1, 26, i === 3 ? '#2e1d12' : d); p.r(X + 3, Y + 6, 26, 1, l); for (const j of [11, 25]) p.r(X + 3, Y + j, 26, 2, '#a59c8c'); p.r(X + 13, Y + 18, 2, 3, '#e8c95a'); p.r(X + 17, Y + 18, 2, 3, '#e8c95a'); } }
+function portcullis(p, X, Y) { p.r(X, Y, 32, 32, '#2a2630'); p.r(X, Y, 32, 6, STONE.top); p.r(X, Y + 6, 32, 2, STONE.wd); for (let i = 0; i < 5; i++) { p.r(X + 3 + i * 6, Y + 8, 3, 21, '#6f7682'); p.r(X + 3 + i * 6, Y + 8, 1, 21, '#a4acb8'); p.r(X + 4 + i * 6, Y + 29, 1, 2, '#6f7682'); } for (const j of [13, 22]) { p.r(X, Y + j, 32, 2, '#565c68'); p.r(X, Y + j, 32, 1, '#8b93a0'); } }
+/* 仕掛けの絵（32x40、足もとが下端） */
+const PROPS = {};
+function propSprite(k, done) {
+  const id = k + (done ? 1 : 0); if (PROPS[id]) return PROPS[id]; const p = new Pix(32, 40), o = OUT, wd = '#7f5a38', wl = '#a47a4c', st = '#8f8b84', sl = '#bdb8ae', sd = '#5f5b58';
+  if (k === 'lamp') { p.r(10, 33, 12, 4, sd); p.r(11, 32, 10, 3, st); p.r(14, 22, 4, 11, st); p.r(14, 22, 1, 11, sl); p.r(9, 11, 14, 12, o); p.r(10, 12, 12, 10, done ? '#ffb84a' : '#39404a'); if (done) { p.r(13, 13, 6, 8, '#ffe49a'); p.r(15, 15, 2, 5, '#fffbe0'); } p.r(15, 12, 1, 10, sd); p.poly([[6, 12], [16, 4], [26, 12]], st, sd); p.r(15, 3, 2, 3, sl); }
+  else if (k === 'lever') { p.r(8, 29, 16, 8, o); p.r(9, 30, 14, 6, st); p.r(9, 30, 14, 1, sl); p.r(14, 31, 4, 3, o); if (done) { p.poly([[15, 32], [23, 19], [26, 21], [18, 33]], wl, o); p.el(25, 18, 3, 3, '#7ac07a'); } else { p.poly([[14, 33], [6, 21], [9, 19], [17, 32]], wl, o); p.el(7, 18, 3, 3, '#d0503c'); } }
+  else if (k === 'altar') { p.r(6, 27, 20, 10, o); p.r(7, 28, 18, 8, '#4a4058'); p.r(7, 28, 18, 2, '#6d6080'); if (done) { p.r(8, 23, 5, 5, '#4a4058'); p.r(19, 25, 4, 3, '#4a4058'); p.r(14, 30, 1, 6, o); p.r(17, 28, 1, 5, o); } else { p.r(9, 24, 14, 4, '#5a4e6c'); p.poly([[16, 4], [21, 13], [16, 23], [11, 13]], '#8a3fc0', o); p.poly([[16, 7], [18, 13], [16, 19], [14, 13]], '#d79aff', '#a45be0'); } }
+  else if (k === 'beacon') { for (const [a, b] of [[7, 30], [12, 32], [17, 30]]) { p.r(a, b, 9, 4, o); p.r(a + 1, b + 1, 7, 2, wl); } p.r(9, 27, 14, 4, o); p.r(10, 28, 12, 2, wd); if (done) { p.poly([[9, 27], [12, 14], [15, 19], [18, 7], [21, 18], [24, 27]], '#ff8a38', '#c44a20'); p.poly([[12, 27], [16, 15], [20, 27]], '#ffe08a', '#ffb84a'); } }
+  else if (k === 'rocks') { if (!done) { for (const [a, b, r] of [[10, 29, 7], [21, 30, 7], [16, 20, 7]]) { p.el(a, b, r, r - 1, o); p.el(a, b, r - 1, r - 2, st); p.el(a - 2, b - 2, 2, 2, sl); } p.r(3, 35, 26, 2, wd); } else { p.el(10, 34, 3, 2, st); p.el(20, 35, 2, 1, st); } }
+  else if (k === 'axe') { if (!done) { p.r(13, 22, 3, 14, o); p.r(14, 22, 1, 14, sl); p.r(7, 30, 20, 3, wl); p.r(7, 32, 20, 1, wd); p.poly([[17, 8], [26, 12], [25, 21], [17, 17]], '#c9d0d8', o); p.poly([[14, 6], [17, 6], [17, 28], [14, 28]], wl, o); } else p.r(12, 33, 8, 3, wd); }
+  else if (k === 'cage') { p.r(5, 12, 22, 25, o); p.r(6, 13, 20, 23, done ? '#39404a' : '#2a2630'); if (!done) for (let i = 0; i < 5; i++) p.r(7 + i * 4, 13, 2, 23, '#8b93a0'); p.r(6, 13, 20, 2, '#6f7682'); }
+  return PROPS[id] = p.cv();
+}
 function chest(p, X, Y, open) { p.el(X + 16, Y + 26, 12, 3, STONE.fd); const c = '#a3683a', d = '#6b3f22', g = '#e2bd5a'; p.r(X + 6, Y + 15, 20, 11, c); p.r(X + 6, Y + 24, 20, 2, d); if (open) { p.r(X + 6, Y + 7, 20, 5, d); p.r(X + 7, Y + 12, 18, 4, '#2a1a14'); p.r(X + 6, Y + 6, 20, 1, g); } else { p.sp([[X + 6, Y + 16], [X + 7, Y + 9], [X + 16, Y + 7], [X + 25, Y + 9], [X + 26, Y + 16]], sh(c, 0.12), d); p.r(X + 6, Y + 15, 20, 2, g); p.r(X + 14, Y + 14, 4, 5, g); p.r(X + 15, Y + 16, 2, 2, d); } p.r(X + 8, Y + 15, 2, 11, g); p.r(X + 22, Y + 15, 2, 11, g); }
 function throne(p, X, Y) { p.r(X, Y, 32, 32, '#9c3436'); p.r(X + 1, Y + 24, 30, 7, STONE.wl); p.r(X + 1, Y + 29, 30, 2, STONE.wd); const g = '#d9b04e', d = '#93702a', r = '#8c2a34'; p.poly([[X + 7, Y + 26], [X + 7, Y + 4], [X + 11, Y + 1], [X + 16, Y - 3], [X + 21, Y + 1], [X + 25, Y + 4], [X + 25, Y + 26]], g, d); p.r(X + 10, Y + 5, 12, 14, r); p.r(X + 9, Y + 18, 14, 5, sh(r, 0.15)); p.r(X + 4, Y + 14, 4, 12, g); p.r(X + 24, Y + 14, 4, 12, g); p.r(X + 7, Y + 14, 1, 12, d); p.r(X + 27, Y + 14, 1, 12, d); p.r(X + 15, Y, 2, 2, '#d8504a'); }
 function stairs(p, X, Y) { p.r(X + 2, Y + 2, 28, 28, '#2a2630'); for (let i = 0; i < 6; i++) { p.r(X + 4, Y + 25 - i * 4, 24 - i * 2, 4, mixc(STONE.fl, '#2a2630', i / 7)); p.r(X + 4, Y + 28 - i * 4, 24 - i * 2, 1, STONE.wd); } }
