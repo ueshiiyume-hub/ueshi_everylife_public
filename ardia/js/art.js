@@ -80,9 +80,9 @@ function drawMap(map, pal) {
   const p = new Pix(Wd * TL, H * TL);
   // 下地
   for (let y = 0; y < H; y++) for (let x = 0; x < Wd; x++) inside(x, y) ? floorTile(p, x, y) : grassTile(p, x, y, P);
-  const water = (x, y) => { const q = at(x, y); return q === null || 'r~='.includes(q); };
-  for (let y = 0; y < H; y++) for (let x = 0; x < Wd; x++) if ('r~='.includes(map[y][x])) waterTile(p, x, y, P, water);
-  const RD = ',=VvHSGFE'; const road = (x, y) => { const q = at(x, y); return q !== null && RD.includes(q); };
+  const water = (x, y) => { const q = at(x, y); return q === null || 'r~=w'.includes(q); };
+  for (let y = 0; y < H; y++) for (let x = 0; x < Wd; x++) if ('r~=w'.includes(map[y][x])) { waterTile(p, x, y, P, water); if (map[y][x] === 'w') fordTile(p, x * TL, y * TL); }
+  const RD = ',=VvHSGFEw'; const road = (x, y) => { const q = at(x, y); return q !== null && RD.includes(q); };
   for (let y = 0; y < H; y++) for (let x = 0; x < Wd; x++) if (map[y][x] === ',') roadTile(p, x, y, P, road);
   for (let y = 0; y < H; y++) for (let x = 0; x < Wd; x++) {
     const ch = map[y][x], X = x * TL, Y = y * TL;
@@ -103,6 +103,11 @@ function drawMap(map, pal) {
     else if (ch === 'C' || ch === 'o') chest(p, X, Y, ch === 'o'); else if (ch === 'T') throne(p, X, Y); else if (ch === 's') stairs(p, X, Y); else if (ch === 'E') exitTile(p, X, Y);
   }
   g.drawImage(p.cv(), 0, 0); return c;
+}
+/* 浅瀬：水面から出た踏み石 */
+function fordTile(p, X, Y) {
+  for (let j = 7; j < 26; j++) for (let i = 0; i < TL; i++) if ((i * 7 + j * 5) % 11 < 4) p.p(X + i, Y + j, '#8fb9bd');
+  for (const [a, b, w, h] of [[1, 12, 7, 6], [10, 9, 7, 6], [12, 19, 7, 5], [20, 13, 7, 6], [28, 17, 4, 5]]) for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { if ((i === 0 || i === w - 1) && (j === 0 || j === h - 1)) continue; p.p(X + a + i, Y + b + j, j === h - 1 ? '#5c5a50' : j < 2 ? '#cfc8b0' : '#a39c86'); }
 }
 function vnoise(x, y, s) { const X = Math.floor(x / s), Y = Math.floor(y / s), fx = x / s - X, fy = y / s - Y, u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy); const a = hash(X, Y, 9), b = hash(X + 1, Y, 9), c = hash(X, Y + 1, 9), d = hash(X + 1, Y + 1, 9); return (a + (b - a) * u) * (1 - v) + (c + (d - c) * u) * v; }
 function grassTile(p, x, y, P) {

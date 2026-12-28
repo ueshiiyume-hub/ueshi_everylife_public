@@ -6,6 +6,8 @@
  *   AI   : rng=射程内に入ると動く / atk=進軍 / hold=不動 / vill=村を襲う / flee=離脱地点へ
  * 台詞   : 「話者|本文」を1行ずつ。* は地の文
  * ============================================================ */
+/* 7章：ラグナルが旗を替えられるか（監視役が消え、部下が無事であること。竜騎兵が動いた後は、いつでも） */
+const ragReady = () => S.stg === 2 || (!alive('watch') && !S.units.some(u => u.tag === 'rider' && u.dead && !u.freedom));
 const CH = [
 /* ------------------------------------------------------------ 第1章 */
 {
@@ -70,7 +72,7 @@ gareth|そのためには、まず谷を抜けねばなりませぬ。あそこ�
 },
 /* ------------------------------------------------------------ 第2章 */
 {
-  t: '第二章', n: '山賊の谷', place: 'ロウ渓谷', bgm: 'field1', fund: 2500, scene: 'valley',
+  t: '第二章', late: ['nagi'], n: '山賊の谷', place: 'ロウ渓谷', bgm: 'field1', fund: 2500, scene: 'valley',
   obj: { k: 'seize', s: '山賊の砦の制圧（頭目を倒し、ユリスが門へ）', l: 'ユリスの敗北' },
   map: [
     'mmmmmmmmmmmmmmmmmmmm',
@@ -141,46 +143,68 @@ gareth|正面から攻めれば、囚人を盾にされましょう。夜陰に�
 },
 /* ------------------------------------------------------------ 第3章 */
 {
-  t: '第三章', n: '虜囚の砦', place: 'ベルゲン監獄砦', bgm: 'dungeon', fund: 3500, scene: 'dungeon', indoor: 1,
-  obj: { k: 'escape', s: '右上の離脱地点から全員脱出（ユリスは最後に）', l: 'ユリスの敗北' },
+  t: '第三章', n: '虜囚の砦', place: 'ベルゲン監獄砦', bgm: 'dungeon', fund: 3500, scene: 'dungeon', indoor: 1, ver: 2,
+  obj: { k: 'escape', s: '右上の通用口から脱出（ユリスは最後に）', l: 'ユリスの敗北' },
   map: [
-    '####################',
-    '#__#__#__#_____C#_E#',
-    '#__#__#__#______D__#',
-    '##D##D##D#P____P##_#',
-    '#_____________P#___#',
-    '#_P__P__P_______D__#',
-    '#_____________P#P_P#',
-    '####__####D#####___#',
-    '#C_D__#______C##___#',
-    '#__#__#_______##D###',
-    '####__#_P__P___#___#',
-    '#_____D________D___#',
-    '#_____#_P__P___#__C#',
-    '#s____#________#___#',
-    '####################',
+    '########################',
+    '#__#__#__#_____#C__C#_E#',
+    '#__#__#__#__T__#____#__#',
+    '##D##D##D###D####D###__#',
+    '#______________________#',
+    '#______________________#',
+    '#__##################__#',
+    '#__#________C_______#__#',
+    '#__#__P__________P__#__#',
+    '#______________________#',
+    '#__#__P__________P__#__#',
+    '#__#s_______________#__#',
+    '#__########DD########__#',
+    '#__#___C#______#____#__#',
+    '#__#____#______#____#__#',
+    '#__##D############D##__#',
+    '#______________________#',
+    '#_____________________s#',
+    '########################',
   ],
-  deploy: [[4, 11], [3, 11], [4, 12], [3, 12], [5, 12], [2, 11], [2, 12], [4, 13]],
+  deploy: [[4, 16], [3, 16], [4, 17], [3, 17], [2, 16], [2, 17], [1, 16], [1, 17]],
   units: [
-    ['soldier', 3, 4, 7, ['ironlance', 'doorkey'], 'rng', { drop: 1 }],
-    ['soldier', 3, 2, 4, ['ironlance'], 'rng'],
-    ['archer', 3, 7, 4, ['ironbow'], 'rng'],
-    ['soldier', 4, 9, 5, ['steellance', 'doorkey'], 'rng', { drop: 1 }],
-    ['fighter', 4, 12, 5, ['ironaxe'], 'rng'],
-    ['mage', 3, 13, 2, ['fire'], 'rng'],
-    ['armor', 3, 11, 2, ['ironlance', 'chestkey'], 'rng', { drop: 1 }],
-    ['merc', 4, 10, 9, ['ironsword'], 'rng', { grp: 2 }],
-    ['archer', 4, 12, 11, ['steelbow'], 'rng', { grp: 2 }],
-    ['priest', 3, 13, 10, ['heal'], 'rng', { grp: 2 }],
-    ['armor', 4, 9, 11, ['ironlance'], 'rng', { grp: 2 }],
-    ['thief', 4, 17, 11, ['ironsword', 'killsword'], 'rng', { drop: 1 }],
-    ['soldier', 4, 17, 7, ['javelin'], 'rng'],
-    ['archer', 4, 18, 5, ['ironbow'], 'rng'],
-    ['armor', 6, 18, 3, ['steellance', 'javelin'], 'hold', { id: 'kelben', boss: 1, st: { hp: 4, skl: 3 }, cry: 'kelben|わしの牢から、生きて出た者はおらん。お前たちの独房も、もう空けてあるぞ。', death: 'kelben|おのれ……囚人どもが、逃げる……。総督閣下に、なんと……。' }],
+    // 見張り
+    ['soldier', 3, 8, 9, ['ironlance', 'doorkey'], 'guard', { drop: 1, n: '見張り' }],
+    ['archer', 3, 15, 9, ['ironbow'], 'guard', { n: '見張り' }],
+    ['soldier', 4, 12, 8, ['ironlance', 'chestkey'], 'guard', { drop: 1, n: '見張り' }],
+    ['fighter', 3, 9, 5, ['ironaxe', 'vuln'], 'patrol', { drop: 1, n: '巡回兵', rt: [[14, 5], [9, 5], [5, 5], [9, 5]] }],
+    ['soldier', 4, 19, 4, ['javelin', 'doorkey'], 'guard', { drop: 1, n: '見張り' }],
+    ['soldier', 3, 12, 16, ['ironlance'], 'guard', { n: '見張り' }],
+    ['archer', 3, 22, 13, ['ironbow', 'chestkey'], 'guard', { drop: 1, n: '見張り' }],
+    // 詰所で休む兵
+    ['merc', 4, 10, 13, ['ironsword'], 'idle'],
+    ['archer', 4, 11, 13, ['steelbow'], 'idle'],
+    ['priest', 3, 13, 13, ['heal'], 'idle'],
+    ['armor', 4, 12, 14, ['ironlance'], 'idle'],
+    ['mage', 3, 13, 14, ['fire'], 'idle'],
+    ['armor', 6, 12, 2, ['steellance', 'javelin', 'crest'], 'idle', { id: 'kelben', boss: 1, drop: 1, st: { hp: 4, skl: 3 }, cry: 'kelben|わしの牢から、生きて出た者はおらん。お前たちの独房も、もう空けてあるぞ。', death: 'kelben|おのれ……囚人どもが、逃げる……。総督閣下に、なんと……。' }],
+    // 囚人
     ['merc', 5, 1, 1, [], 'stay', { id: 'vict', side: 'n', safe: 1 }],
     ['mage', 3, 4, 1, [], 'stay', { id: 'rosetta', side: 'n', safe: 1 }],
-    ['armor', 4, 7, 1, [], 'stay', { id: 'bram', side: 'n', safe: 1 }],
+    ['armor', 4, 17, 13, [], 'stay', { id: 'bram', side: 'n', safe: 1 }],
+    ['civ', 1, 7, 1, [], 'stay', { id: 'cal', side: 'n', safe: 1 }],
+    ['civ', 1, 8, 1, [], 'stay', { id: 'tobi', side: 'n', safe: 1 }],
   ],
+  stealth: {
+    r: 3, bell: 17, doors: [[11, 12], [12, 12], [12, 3]],
+    s: {
+      seen: 'soldierE|だ、誰だ！？　……脱獄だ！　鐘を鳴らせ！　詰所の連中を叩き起こせ！',
+      hit: 'soldierE|ぐっ……敵襲！　敵襲だ！　鐘を鳴らせ！',
+      bell: 'soldierE|交代の時間だ。おい、見張りは……？　牢が開いてるぞ！　鐘を鳴らせ！',
+    },
+  },
+  waves: [
+    { id: 'st', at: [[22, 17], [4, 11]], p: 45, cap: 12, if: () => S.alarm && S.turn > S.alarm + 1 && alive('kelben'), src: 'kelben', s: 'soldierE|こっちだ！　階段から回り込め！', srcS: '指揮官を失い、砦の兵が散り始めた。<br>もう増援は来ない', blockS: '階段をふさぎ、増援を食い止めた！',
+      list: [['soldier', 4, ['ironlance']], ['soldier', 4, ['javelin']], ['fighter', 4, ['ironaxe']], ['archer', 4, ['ironbow']], ['merc', 5, ['steelsword']], ['mage', 4, ['thunder']]] },
+  ],
+  hook(point, fx) {
+    if (point === 'p' && !S.alarm && S.turn === this.stealth.bell - 3) fx.push({ k: 'talk', s: 'nagi|まずいな、じきに見張りの交代だ。あと三回も鐘の音を数えりゃ、嫌でも見つかるよ。' });
+  },
   talks: [
     { a: '*', b: 'vict', join: 'vict', s: `vict|……見ない顔だな。新入りの牢番か？
 @A|助けに来た。立てるか。
@@ -197,12 +221,13 @@ bram|……子どもが、捕まってたんです。鍵をかけ忘れたこと
 bram|……はい。おれ、体だけは丈夫です。皆さんの、壁になります。` },
   ],
   visits: {},
-  chests: { '15,1': 'moonbook', '1,8': 'steelsword', '13,8': 'spdring', '18,12': 'crest' },
+  chests: { '16,1': 'moonbook', '19,1': 'spdring', '12,7': 'killsword', '7,13': 'steelsword' },
   events: [
-    { t: 1, side: 'p', s: '*|※扉は、鍵を持つ者か盗賊が開けられます。牢の三人には、隣から「話す」で声をかけましょう。\n*|※離脱マップでは、離脱地点に立って「離脱」を選びます。ユリスが離脱すると章が終わり、残った者は捕らえられます。' },
-    { t: 7, side: 'e', spawn: [['soldier', 4, 1, 13, ['ironlance'], 'atk'], ['soldier', 4, 2, 13, ['javelin'], 'atk']], s: 'soldierE|脱獄だ！　鐘を鳴らせ！　裏口を固めろ！' },
-    { t: 9, side: 'e', spawn: [['fighter', 5, 1, 13, ['steelaxe'], 'atk'], ['archer', 4, 2, 13, ['ironbow'], 'atk']] },
-    { t: 11, side: 'e', spawn: [['merc', 6, 1, 13, ['steelsword'], 'atk'], ['armor', 5, 2, 13, ['steellance'], 'atk'], ['mage', 5, 1, 12, ['thunder'], 'atk']] },
+    { t: 1, side: 'p', s: `nagi|いいかい、床の黄色いところが見張りの目が届く場所だ。番が終わるときに誰もそこにいなけりゃ、気づかれない。
+nagi|通り抜けるだけなら平気さ。殴るなら、その番のうちに仕留めるか捕まえること。仕留め損なうと鐘が鳴るよ。
+nagi|巡回してる奴は、薄い色のほうへ次に動く。……鐘が鳴ったら最後、詰所の扉が開いて、階段からも援軍が来る。
+gareth|階段をふさぐか、砦の長を討てば、援軍は止まりましょう。
+*|※静かに抜けるもよし、全て倒すもよし。離脱地点に立って「離脱」を選び、ユリスは最後に。\n*|※北の牢のカルとトビは戦えません。「担ぐ」で運び出しましょう。担いだまま離脱すれば救出です。` },
   ],
   base: [{ n: 'ミレイとレント', s: `miley|ちょっとレント、また一人で突っ込んだでしょ。援護する身にもなりなさいよ。
 rent|う……。手柄を立てないと、師匠に認めてもらえなくて。
@@ -212,14 +237,17 @@ miley|狩人だもの。目はいいの。`, item: 'javelin' }],
   shop: ['slimsword', 'ironsword', 'ironlance', 'javelin', 'ironaxe', 'handaxe', 'ironbow', 'heal', 'vuln', 'antidote', 'doorkey', 'chestkey', 'sdrink'],
   pre: `*|月のない夜。ユリスたちは排水路を抜け、ベルゲン砦の地下へ忍び込んだ。
 nagi|しーっ。見張りは交代したばかり。北の並びが独房、右上の通用口が出口だよ。
+nagi|真ん中の広間を突っ切るのが近道。だけど見張りが三人いる。壁沿いなら遠回りでも、目は少ない。
+yuris|南東にも、一つだけ離れた牢があるね。……全部回るには、手分けがいるかもしれない。
 yuris|みんな、無理に戦わなくていい。捕まった人を助けて、外へ出ることだけを考えよう。
 gareth|殿下は最後まで残られるおつもりですな。
 yuris|僕が先に出たら、残った人は見捨てられたと思うだろう。……違うかい。
 gareth|……いいえ。まこと、先王陛下にそっくりであらせられる。`,
-  post: `orgh|カル。トビ。……無事か。
-man|オルグ！　ああ、ユリス様も……！　俺たち、もう駄目かと……。
-yuris|よく耐えてくれた。森の隠れ里で、みんなが待ってる。
-vict|さて。追っ手はすぐに来る。街道はとうに塞がれてるだろうな。
+  post: () => `${S.flags.cal || S.flags.tobi ? `orgh|${[S.flags.cal && 'カル', S.flags.tobi && 'トビ'].filter(Boolean).join('。')}。……無事か。
+${S.flags.cal ? 'cal|オルグ！　ああ、ユリス様も……！　俺たち、もう駄目かと……。この恩は、必ず返します。' : 'tobi|オルグのおっちゃん！　おれ、泣かなかったよ。……ちょっとしか。'}
+yuris|よく耐えてくれた。森の隠れ里で、みんなが待ってる。` : `orgh|……カルと、トビは。
+yuris|すまない。連れ出せなかった。……必ず、助けに戻る。`}
+${S.alarm ? 'vict|さて。' : 'nagi|へへん。鐘ひとつ鳴らさせなかった。あたしの腕、見たかい？\nvict|大したもんだ。だが、'}追っ手はすぐに来る。街道はとうに塞がれてるだろうな。
 rosetta|残る道は、北の「霧の森」ね。黒曜教団の巣よ。……入って戻ってきた人は、いないけど。
 yuris|教団？
 rosetta|皇帝に取り入って、禁じられた闇魔法を広めてる連中よ。人さらいも、連中の「儀式」のため。
@@ -294,6 +322,10 @@ fana|……ねえ、連れていって。わたし、剣は下手だけど、踊
     { t: 9, side: 'e', spawn: [['merc', 7, 1, 12, ['steelsword'], 'atk'], ['archer', 7, 15, 14, ['steelbow'], 'atk']] },
   ],
   base: [
+    { n: 'カルの包み', flag: 'cal', s: `cal|ユリス様、間に合った！　里の猟師たちから、これを預かってきました。
+miley|長弓じゃない！　里でいちばんの……いいの？
+cal|「助けてくれた人に使ってほしい」って。俺も、次はちゃんと戦えるようになります。`, item: 'longbow' },
+
     { n: 'ナギとブラム', need: ['nagi', 'bram'], s: `nagi|おっちゃん、その鎧、脱いで寝なよ。見てるこっちが肩こるよ。
 bram|癖で……。それに、もし夜襲があったら、すぐ壁になれますから。
 nagi|……あんたの牢にいた子ども。どうなったの。
@@ -454,6 +486,10 @@ yuris|うん。……もう、逃げるための戦いは終わりにしよう�
     { t: 8, side: 'e', spawn: [['cav', 10, 10, 16, ['steelsword'], 'atk'], ['merc', 9, 12, 16, ['steelsword'], 'atk']] },
   ],
   base: [
+    { n: 'トビの宝物', flag: 'tobi', s: `tobi|王子さま！　これ、あげる。牢屋で拾ったの。きらきらしてるから、ずっと隠してたんだ。
+gareth|これは……アルディア騎士の、叙勲の証……！
+yuris|ありがとう、トビ。大事に使わせてもらうよ。`, item: 'crest' },
+
     { n: 'テレーゼの便り', need: ['therese', 'rent'], s: `rent|す、すごい……グリフォンって、触ってもいいんですか。
 therese|どうぞ。ただし、耳の後ろだけです。ほかは噛みます。
 rent|（ごくり）……あ、温かい。
@@ -486,50 +522,77 @@ gareth|わしが槍を教えた、いちばんの弟子にございます。`,
 },
 /* ------------------------------------------------------------ 第7章 */
 {
-  t: '第七章', n: '裏切りの騎士', place: 'アルディア平原', bgm: 'field2', fund: 12000, scene: 'plain',
-  obj: { k: 'boss', s: '飛竜将ジルダを倒す', l: 'ユリスの敗北' },
+  t: '第七章', n: '裏切りの騎士', place: 'アルディア平原', bgm: 'field2', fund: 12000, scene: 'plain', ver: 2,
+  obj: { k: 'reach', s: '東の古砦を奪う（砦の中央に立つ）', l: 'ユリスの敗北' },
   map: [
-    'mmmff....h....f....fmmmm',
-    'mmf....f......,,,,...ffm',
-    'mf...V....h...,..,.F..fm',
-    'f......,,,,,,,,..,,,,,..',
-    '...h...,...f......f..,..',
-    '..ff...,....r=rr..h..,.f',
-    '.....F.,..rrr,.rrr...,..',
-    'h......,rrr..,...rr..,h.',
-    '.....rrr=....,....rr.,..',
-    'rrrrrr.,,,,,,,.f...rr=rr',
-    '..f....,..h....F....,,..',
-    '.......,.....f....,,,...',
-    'f..V...,,,,,,,,,,,,..V.f',
-    '.......,...f......f....f',
-    'ff.....,..ff...h....ffff',
-    'fff....,.....ff...ffffmm',
+    'mmmfff...ffm~mffm...ffmmmm',
+    'mmf...h...f.~.h....f..ffmm',
+    'mf..V......f~h..f......ffm',
+    ',,,,,,,..f.,w,.h....f...fm',
+    '.f....,...h.~.hh..f......f',
+    '......,..f..~~.h...f.....f',
+    '.h....,......~..f...#####.',
+    '....f.,...f..~......#___#.',
+    ',,,,,,,,,,,,,=,,,,,,__F_#.',
+    '....f.,......~..,...#___#.',
+    '.h....,...f.~~..,..f#####.',
+    '......,..h..~...,....f...f',
+    'f..V,,,.....~.h.,...V....f',
+    '......,,,,,,=,,,,..f....ff',
+    '.f....f.,...~..f......h.ff',
+    ',,,,,,,,,.f.~~.....ff...fm',
+    'ff..f...f.ffm~f..ffmmmfmmm',
   ],
-  deploy: [[7, 14], [6, 14], [8, 14], [7, 13], [6, 13], [8, 13], [5, 14], [7, 15], [9, 14], [6, 15], [8, 15]],
+  deploy: [[7, 8], [6, 8], [7, 7], [7, 9], [6, 7], [6, 9], [5, 8], [8, 8], [5, 7], [5, 9], [8, 9]],
   units: [
-    ['gknight', 6, 13, 7, ['silverlance', 'handaxe', 'steelsword'], 'wait', { id: 'ragnar', ld: 2, sk: ['sol'], join: 'ragnar', grp: 5, cry: 'ragnar|アルディアの遺児か。……ならば示せ。その剣が、民を背負うに足るものかを。' }],
-    ['cav', 10, 12, 8, ['steellance'], 'wait', { grp: 5, n: '旧王国騎兵' }],
-    ['cav', 10, 14, 8, ['steelsword'], 'wait', { grp: 5, n: '旧王国騎兵' }],
-    ['cav', 10, 13, 9, ['steellance', 'javelin'], 'wait', { grp: 5, n: '旧王国騎兵' }],
-    ['soldier', 10, 8, 10, ['steellance'], 'rng'],
-    ['merc', 10, 4, 11, ['steelsword'], 'atk'],
-    ['fighter', 10, 11, 12, ['steelaxe'], 'atk'],
-    ['archer', 10, 15, 10, ['steelbow'], 'rng'],
-    ['mage', 10, 16, 12, ['thunder'], 'rng'],
-    ['armor', 10, 7, 7, ['steellance'], 'rng'],
-    ['sniper', 1, 5, 6, ['silverbow'], 'rng', { drop: 1 }],
-    ['paladin', 1, 9, 3, ['steellance', 'steelsword'], 'rng'],
-    ['dark', 10, 11, 3, ['meteor', 'shadow'], 'hold'],
-    ['general', 1, 15, 3, ['silveraxe'], 'rng', { drop: 1 }],
-    ['wyvern', 8, 18, 4, ['steellance'], 'rng', { wake: 4 }],
-    ['wyvern', 8, 20, 5, ['steelaxe', 'handaxe'], 'rng', { wake: 4 }],
-    ['priest', 10, 18, 2, ['physic', 'sleep'], 'rng', { drop: 1 }],
-    ['wyvern', 9, 17, 1, ['killlance'], 'rng', { wake: 7 }],
-    ['wyvern', 14, 19, 2, ['silverlance', 'handaxe', 'crest'], 'hold', { id: 'jilda', boss: 1, ld: 3, drop: 1, st: { hp: 10, str: 1, skl: 6, spd: 4, def: 2 }, cry: 'jilda|裏切り者も、王子様も、空から見りゃ同じ蟻さ。竜の餌になりな！', death: 'jilda|堕ちる……あたしが……？　空が……遠い……。' }],
+    ['gknight', 6, 13, 8, ['silverlance', 'handaxe', 'steelsword'], 'truce', { id: 'ragnar', ld: 2, sk: ['sol'], join: 'ragnar', grp: 5, cry: 'ragnar|アルディアの遺児か。……ならば示せ。その剣が、民を背負うに足るものかを。' }],
+    ['cav', 10, 14, 7, ['steellance'], 'truce', { grp: 5, tag: 'rider', n: '旧王国騎兵' }],
+    ['cav', 10, 14, 9, ['steelsword'], 'truce', { grp: 5, tag: 'rider', n: '旧王国騎兵' }],
+    ['cav', 10, 15, 8, ['steellance', 'javelin'], 'truce', { grp: 5, tag: 'rider', n: '旧王国騎兵' }],
+    // 丘の監視役
+    ['dark', 10, 15, 4, ['shadow', 'meteor'], 'wait', { tag: 'watch', drop: 1, n: '監視の呪術師' }],
+    ['sniper', 1, 15, 5, ['silverbow'], 'wait', { tag: 'watch', drop: 1, n: '監視の狙撃手' }],
+    // 南の橋の守備隊
+    ['soldier', 10, 10, 13, ['steellance'], 'rng'],
+    ['general', 1, 13, 13, ['silveraxe'], 'rng', { drop: 1 }],
+    ['archer', 10, 14, 12, ['steelbow'], 'rng'],
+    ['mage', 10, 14, 14, ['thunder'], 'rng'],
+    // 古砦の守備隊
+    ['armor', 11, 22, 8, ['steellance', 'handaxe'], 'hold', { n: '古砦の守将' }],
+    ['archer', 9, 22, 9, ['steelbow'], 'rng'],
+    ['priest', 10, 22, 7, ['physic', 'sleep'], 'hold', { drop: 1 }],
+    ['paladin', 1, 18, 9, ['steellance', 'steelsword'], 'rng'],
+    ['wyvern', 8, 19, 3, ['steelaxe'], 'rng', { wake: 6 }],
   ],
+  waves: [
+    { id: 'raid', from: 3, to: 3, at: [[0, 3], [0, 15]], ai: 'vill', list: [['cav', 9, ['steelsword'], { tag: 'chase', n: '追撃騎兵' }]], if: () => S.stg === 1 },
+    { id: 'van', from: 2, to: 2, at: [[1, 7], [1, 9]], list: [['cav', 9, ['steellance'], { tag: 'chase', n: '追撃騎兵' }]], if: () => S.stg === 1 },
+    { id: 'cap', from: 3, to: 3, max: 1, at: [[0, 8]], blockOff: ['chase', 'chase2'], blockS: '街道をふさいだ！<br>追撃隊長は現れず、後続も止まった', if: () => S.stg === 1, s: '*|西の街道に、土煙が上がる。帝国の追撃隊長が、騎兵を率いて現れた。',
+      list: [['paladin', 2, ['silversword', 'javelin', 'killlance'], { tag: 'cap', n: '追撃隊長', drop: 1, ld: 1, st: { hp: 4, def: 1 } }]] },
+    { id: 'chase', from: 4, to: 10, p: 60, cap: 22, at: [[0, 8]], src: 'cap', srcS: '追撃隊長を失い、後続の足が止まった。<br>もう追っ手は来ない', if: () => S.stg === 1 && alive('cap'),
+      list: [['cav', 10, ['steellance'], { tag: 'chase', n: '追撃騎兵' }], ['cav', 10, ['steelsword', 'javelin'], { tag: 'chase', n: '追撃騎兵' }]] },
+    { id: 'chase2', from: 4, to: 10, p: 35, cap: 22, at: [[0, 3], [0, 15]], if: () => S.stg === 1 && alive('cap'),
+      list: [['merc', 10, ['steelsword'], { tag: 'chase', n: '追撃兵' }], ['soldier', 10, ['javelin'], { tag: 'chase', n: '追撃兵' }], ['archer', 9, ['steelbow'], { tag: 'chase', n: '追撃兵' }]] },
+    { id: 'wing', p: 40, max: 3, at: [[25, 4]], if: () => S.stg === 2 && S.turn > S.flags.t7 + 2 && alive('jilda'), list: [['wyvern', 8, ['steellance']], ['wyvern', 8, ['steelaxe']]] },
+  ],
+  hook(point, fx) {
+    if (S.stg !== 1 || point === 'p' || point === 'eend') return; const took = field('p').some(u => u.x === 22 && u.y === 8); if (!took && !(point === 'e' && S.turn >= 11)) return;
+    S.stg = 2; S.flags.t7 = S.turn; S.obj = { k: 'boss', s: '飛竜将ジルダを倒す', l: 'ユリスの敗北' }; if (S.wv) S.wv.pend = [];
+    let run = 0; for (const u of field('e')) if (u.tag === 'chase' || u.tag === 'cap') { u.ai = 'away'; u.ex = [[0, 8], [0, 3], [0, 15]]; run = 1; }
+    const fast = took && S.turn <= 8, w = [['wyvern', 14, 24, 3, [S.hard ? 'silverlance' : 'steellance', 'handaxe', 'crest'], 'atk', { id: 'jilda', boss: 1, ld: 3, drop: 1, st: { hp: 10, str: 1, skl: 6, spd: 4, def: 2 }, cry: 'jilda|裏切り者も、王子様も、空から見りゃ同じ蟻さ。竜の餌になりな！', death: 'jilda|堕ちる……あたしが……？　空が……遠い……。' }], ['wyvern', 8, 23, 4, ['steellance'], 'atk'], ['wyvern', 8, 25, 5, ['steelaxe', 'handaxe'], 'atk']];
+    if (!fast) w.push(['wyvern', 9, 25, 2, ['steellance'], 'atk']); if (!fast && S.hard) w.push(['wyvern', 9, 22, 3, ['killlance'], 'atk']);
+    fx.push({ k: 'talk', s: took ? `yuris|砦は取った！　みんな、ここへ集まれ！${run ? '\n*|退路を断たれるのを恐れ、西の追撃隊が引き上げていく。' : ''}
+jilda|ちっ、砦ひとつ守れないのかい、役立たずども。……竜騎兵、出るよ！${fast ? '\njilda|なに、鞍もつけてない奴がいる？　もういい、動ける騎だけで来な！' : ''}` : `jilda|いつまで蟻の相手をしてるんだい！　もういい、あたしが片づける。竜騎兵、出な！${run ? '\n*|手柄を奪われるのを嫌い、西の追撃隊が引き上げていく。' : ''}` });
+    const dr = spawn(w); for (const u of dr) u.born = S.turn;
+    fx.push({ k: 'spawn', u: dr, boss: 1 }, { k: 'obj' }, { k: 'toast', s: '竜騎兵は次の敵の番から動く。守りを固めよう' });
+  },
   talks: [
-    { a: ['gareth'], b: 'ragnar', join: 'ragnar', turn: 5, s: `gareth|ラグナル。槍の握りが、また甘くなっておるぞ。
+    { a: ['gareth', 'yuris'], b: 'ragnar', hint: 1, if: () => !ragReady(), s: () => S.units.some(u => u.tag === 'rider' && u.dead && !u.freedom) ? `ragnar|……退かれよ。部下の血も乾かぬうちに、旗は替えられぬ。
+ragnar|だが、あの竜の女が動けば……もはや、王都に義理立てすることもあるまい。` : `ragnar|……それ以上、近寄るな。背に、目がある。
+*|ラグナルは顔を動かさず、東岸の丘を目で示した。
+ragnar|呪術師と、狙撃手だ。あれが見ている限り、私が剣を下ろせば、王都の人質が死ぬ。
+@A|……わかった。北の浅瀬からなら、丘に出られる。` },
+    { a: ['gareth'], b: 'ragnar', join: 'ragnar', turn: 5, if: () => ragReady(), s: `gareth|ラグナル。槍の握りが、また甘くなっておるぞ。
 ragnar|……師匠。生きて、おられたか。
 gareth|お前が帝国に降ったと聞いたとき、わしは斬りに行こうと思った。だが、鉄冠城の民が教えてくれたわ。
 gareth|お前が膝を屈したから、王都の民は殺されずに済んだのだと。……なぜ、言わなんだ。
@@ -537,7 +600,7 @@ ragnar|言えば、言い訳になりましょう。
 gareth|馬鹿弟子が。……十年、よう一人で耐えた。帰ってこい。
 ragnar|…………。
 ragnar|全騎、旗を替えよ！　我らはこれより、アルディアの騎士である！` },
-    { a: ['yuris'], b: 'ragnar', join: 'ragnar', turn: 5, s: `yuris|ラグナル卿。剣を納めてくれ。僕は、あなたを裁きに来たんじゃない。
+    { a: ['yuris'], b: 'ragnar', join: 'ragnar', turn: 5, if: () => ragReady(), s: `yuris|ラグナル卿。剣を納めてくれ。僕は、あなたを裁きに来たんじゃない。
 ragnar|私は帝国の将だ。あなたの父君を、見殺しにした男だ。
 yuris|鉄冠城の人たちに聞いた。あなたが降ったから、王都の民は生き延びたと。
 yuris|父上でも、きっと同じことを頼んだはずだ。……長い間、民を守ってくれて、ありがとう。
@@ -545,14 +608,15 @@ ragnar|…………陛下と、同じ目をしておられる。
 ragnar|全騎、旗を替えよ！　我らはこれより、アルディアの騎士である！` },
   ],
   visits: {
-    '3,12': { s: 'woman|ラグナル将軍は、あたしらには優しい方だよ。……ガレス様か王子様なら、きっと話を聞いてくれるはずさ。\nwoman|これ、将軍に預かったまま返せなかった剣だよ。持っておいき。', item: 'silversword' },
-    '21,12': { s: 'man|空の竜には弓と風の魔法だ。うちに一張りだけ、いい弓がある。使ってくれ！', item: 'killbow' },
-    '5,2': { s: 'elder|ここまで来なさったか。これは王家ゆかりの薬。王子の凱旋に、使うてくだされ。', item: 'elixir', gold: 3000 },
+    '3,12': { s: 'woman|ラグナル将軍は、あたしらには優しい方だよ。将軍の部下も、もとは王国の騎士さ。……傷つけないでやっておくれ。\nwoman|これ、将軍に預かったまま返せなかった剣だよ。持っておいき。', item: 'silversword' },
+    '4,2': { s: 'elder|西の街道から、追撃隊が来ますぞ。隊長は用心深い男でな、街道の入口をふさがれたら、決して出てはきますまい。隊長が来ねば、後ろの連中も動けん。\nelder|東の古砦を押さえれば、連中は退路を心配して逃げ帰るでしょうな。……これは王家ゆかりの薬。お持ちくだされ。', item: 'elixir', gold: 3000 },
+    '20,12': { s: 'man|空の竜には弓と風の魔法だ。古砦なら入口は一つ、竜だって屋根の下へは降りてこられねえ。\nman|うちに一張りだけ、いい弓がある。使ってくれ！', item: 'killbow' },
   },
   events: [
-    { t: 5, side: 'e', spawn: [['cav', 10, 0, 8, ['steellance'], 'atk'], ['cav', 10, 0, 10, ['steelsword'], 'atk']] },
-    { t: 7, side: 'e', spawn: [['wyvern', 9, 23, 6, ['steellance'], 'atk'], ['wyvern', 9, 23, 10, ['steelaxe'], 'atk']], s: 'jilda|ちんたらやってんじゃないよ！　第二陣、出な！' },
-    { t: 10, side: 'e', spawn: [['paladin', 1, 23, 8, ['silverlance'], 'atk'], ['merc', 11, 23, 11, ['killsword'], 'atk']] },
+    { t: 1, side: 'p', s: `gareth|西からは追撃隊、行く手にはラグナルの隊。長居はできませぬぞ。
+vict|道は三つだ。中央の橋はラグナルが塞いでる。南の橋は守備隊つき。北の浅瀬は、馬じゃ渡れねえ。
+yuris|東の古砦を奪えば、追っ手も諦めるはずだ。……足の速い者を先に行かせるか、みんなで追っ手を叩いてから進むか。
+*|※地図の足音の印は、次の敵の番に増援が現れる場所です。その上に味方が立てば、ふさぐことができます。\n*|※ラグナルの隊は、こちらから攻撃しない限り戦いません。` },
   ],
   base: [
     { n: 'ガレスの告白', need: ['gareth'], s: `gareth|殿下。もし、わしの槍がラグナルに届かなんだときは……。
@@ -569,12 +633,14 @@ theod|……参りましたね。よい生徒を持ったものです。`, item:
   pre: `*|王都を望むアルディア平原。麦の穂が揺れるはずの大地を、黒鉄の騎馬隊が埋めていた。
 ragnar|……来たか。
 jilda|何をぼさっとしてるのさ、ラグナル。昔の仲間が恋しくなったかい？
-ragnar|私の隊は中央で待つ。貴公は好きにされよ。
+ragnar|私の隊は中央の橋を守る。貴公は後ろで、好きにされよ。
+jilda|ふん。丘の上から、ちゃあんと見張らせてるからね。
 jilda|ふん。妙な真似をしたら、王都の人質がどうなるか、忘れるんじゃないよ。
 *|――同じころ、ユリスの陣。
 gareth|殿下。ラグナルのことは、わしにお任せくだされ。槍ではなく、言葉で済むのなら……。
 yuris|うん。彼の隊とは、できるだけ戦わないようにしよう。
-*|※ラグナルの隊は、こちらから攻撃しない限り、その場を動きません。ガレスかユリスで話しかけましょう。`,
+rent|殿下！　西の街道から、帝国の追撃隊です！　挟まれます！
+yuris|ここで立ち止まれば終わりだ。……東の古砦へ！`,
   alt: {
     y: `ragnar|殿下。これを。……十年間、私の寝所の床下で眠っておりました。
 gareth|こ、これは……王剣アルディオン！

@@ -11,8 +11,11 @@ const pack = () => JSON.stringify({ t: Date.now(), S });
 const parseSave = s => { try { const o = JSON.parse(s); return o && o.S && o.S.v === 1 ? o : null; } catch (e) { return null; } };
 const autosave = () => { store('auto', pack()); };
 const saveLabel = o => o ? `${CH[o.S.ch].t}「${CH[o.S.ch].n}」<small>${o.S.phase === 'p' ? `${o.S.turn}ターン目` : '出撃前'}　${o.S.hard ? '難関' : '通常'}${o.S.casual ? '・撤退' : ''}　${new Date(o.t).toLocaleString('ja-JP', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</small>` : '<span class="dim">空き</span>';
-function resetUI() { session++; ffwd = false; waiter = null; B.on = false; for (const i of ['hud', 'info', 'cmd', 'fc', 'tip', 'banner', 'battle', 'page', 'story', 'talk', 'toast']) $(i).hidden = true; $('modal').innerHTML = ''; $('modal').hidden = true; document.querySelectorAll('.tcard').forEach(e => e.remove()); Object.assign(V, { on: false, sel: null, move: null, atk: null, tgt: null, tiles: null, danger: null, path: null, fx: [], ghosts: [], shake: 0, dangerOn: false, follow: false }); V.off.clear(); $('bDanger').classList.remove('on'); $('fade').classList.remove('on'); }
-function loadState(o) { resetUI(); S = o.S; V.mapch = -1; VIS = null; turnStack = []; const st = load_('stack'); if (st && S.phase === 'p') { try { const a = JSON.parse(st); if (a.ch === S.ch && a.id === S.gid) turnStack = a.l.filter(q => JSON.parse(q).S.turn <= S.turn); } catch (e) { /* 壊れた記録は使わない */ } } runChapter().catch(oops); }
+function resetUI() { session++; ffwd = false; waiter = null; B.on = false; for (const i of ['hud', 'info', 'cmd', 'fc', 'tip', 'banner', 'battle', 'page', 'story', 'talk', 'toast']) $(i).hidden = true; $('modal').innerHTML = ''; $('modal').hidden = true; document.querySelectorAll('.tcard').forEach(e => e.remove()); Object.assign(V, { on: false, sel: null, move: null, atk: null, tgt: null, tiles: null, danger: null, sight: null, path: null, fx: [], ghosts: [], shake: 0, dangerOn: false, follow: false }); V.off.clear(); $('bDanger').classList.remove('on'); $('fade').classList.remove('on'); }
+function loadState(o) {
+  resetUI(); S = o.S; V.mapch = -1; VIS = null; turnStack = []; S.flags = S.flags || {};
+  if (S.phase !== 'story' && (S.cv || 1) !== (chap().ver || 1)) { setupChapter(S.ch); autoDeploy(); S.phase = 'prep'; setTimeout(() => toast('この章は作り直されました。<br>出撃準備からやり直します。', 2600), 900); }
+  const st = load_('stack'); if (st && S.phase === 'p') { try { const a = JSON.parse(st); if (a.ch === S.ch && a.id === S.gid) turnStack = a.l.filter(q => JSON.parse(q).S.turn <= S.turn); } catch (e) { /* 壊れた記録は使わない */ } } runChapter().catch(oops); }
 const oops = e => { console.error(e); toast('問題が起きました。題字に戻り「つづきから」で再開できます。', 4000); };
 
 /* ---------- 題字 ---------- */
@@ -48,7 +51,7 @@ async function runChapter() {
 async function prepScreen() {
   const c = chap(), p = $('page'), must = (c.must || []).concat('yuris'); let tab = 'sortie', selU = null; Snd.bgm('prep'); const max = c.deploy.length; $('fade').classList.remove('on');
   p.innerHTML = `<canvas class="bg" width="320" height="180"></canvas><div class="prep"><header><div><h1>${c.t}　${c.n}</h1><span>勝利条件：${c.obj.s}</span></div><span class="gold" id="pG" style="font-size:20px"></span></header><nav id="pN"></nav><section class="w" id="pS"></section></div>`; p.hidden = false; V.on = false; $('hud').hidden = true; const g = p.querySelector('.bg').getContext('2d'); g.drawImage(scene(c.scene), 0, 0); g.fillStyle = 'rgba(10,22,20,.55)'; g.fillRect(0, 0, 320, 180);
-  const talks = () => (c.base || []).map((b, i) => ({ b, i })).filter(({ b, i }) => !S.seen[S.ch + '-' + i] && (b.need || []).every(id => roster().some(u => u.id === id && !u.away)));
+  const talks = () => (c.base || []).map((b, i) => ({ b, i })).filter(({ b, i }) => !S.seen[S.ch + '-' + i] && (!b.flag || S.flags[b.flag]) && (b.need || []).every(id => roster().some(u => u.id === id && !u.away)));
   const render = () => {
     const n = roster().filter(u => u.on).length; $('pG').textContent = S.gold.toLocaleString() + ' G';
     $('pN').innerHTML = [['sortie', '出撃する者', `${n}/${max}`], ['pos', '配置と敵情', ''], ['items', '持ち物', ''], ['shop', '道具屋', ''], ['base', '野営の語らい', talks().length ? `<span class="gold">${talks().length}</span>` : ''], ['save', '記録する', ''], ['more', 'その他', '']].map(([k, l, s]) => `<button class="btn" data-t="${k}"${tab === k ? ' style="border-color:var(--gold)"' : ''}><span>${l}</span><span>${s}</span></button>`).join('') + '<button class="btn hot" data-t="go" style="font-size:19px"><span>出撃</span></button>';
@@ -78,21 +81,22 @@ async function placeMode() {
 }
 /* ============================================================ 戦闘本体 */
 const clearRange = () => { V.move = V.atk = V.path = V.sel = null; };
-function showRange(u) { const hold = ['hold', 'wait', 'stay'].includes(u.ai) && u.side !== 'p'; const r = hold ? new Map([[key(u.x, u.y), { x: u.x, y: u.y }]]) : reach(u); V.move = new Set([...r.values()].filter(n => canStop(u, n.x, n.y)).map(n => key(n.x, n.y))); V.atk = attackTiles(u, r); for (const k of V.move) V.atk.delete(k); }
-function calcDanger() { if (!V.dangerOn) { V.danger = null; return; } V.danger = new Set(); for (const u of field('e')) if (seen(u) && !(u.stt && u.stt.k === 'sleep')) { const h = ['hold', 'wait'].includes(u.ai); const r = h ? new Map([[0, { x: u.x, y: u.y }]]) : reach(u); for (const k of attackTiles(u, r)) V.danger.add(k); } }
-const hudOn = () => { $('hud').hidden = false; $('hTurn').textContent = S.phase === 'p' ? `${S.turn}ターン目` : '敵の番'; $('hObj').textContent = S.obj.k === 'defend' ? `あと${Math.max(0, S.obj.t - S.turn + 1)}ターン守る` : S.obj.s; $('hudR').style.visibility = S.phase === 'p' ? '' : 'hidden'; };
+function showRange(u) { const hold = ['hold', 'wait', 'stay', 'guard', 'idle', 'truce', 'patrol'].includes(u.ai) && u.side !== 'p'; const r = hold ? new Map([[key(u.x, u.y), { x: u.x, y: u.y }]]) : reach(u); V.move = new Set([...r.values()].filter(n => canStop(u, n.x, n.y)).map(n => key(n.x, n.y))); V.atk = attackTiles(u, r); for (const k of V.move) V.atk.delete(k); }
+function calcDanger() { V.sight = chap().stealth && !S.alarm ? sightSets() : null; if (!V.dangerOn) { V.danger = null; return; } V.danger = new Set(); for (const u of field('e')) if (seen(u) && !['guard', 'idle', 'truce', 'patrol'].includes(u.ai) && !(u.stt && u.stt.k === 'sleep')) { const h = ['hold', 'wait'].includes(u.ai); const r = h ? new Map([[0, { x: u.x, y: u.y }]]) : reach(u); for (const k of attackTiles(u, r)) V.danger.add(k); } }
+const hudOn = () => { $('hud').hidden = false; $('hTurn').textContent = S.phase === 'p' ? `${S.turn}ターン目` : '敵の番'; $('hObj').textContent = chap().stealth ? (S.alarm ? '見つかった！　右上の通用口から脱出' : `見つかっていない（見張りの交代まで${Math.max(0, chap().stealth.bell - S.turn)}）`) : S.obj.k === 'defend' ? `あと${Math.max(0, S.obj.t - S.turn + 1)}ターン守る` : S.obj.s; $('hudR').style.visibility = S.phase === 'p' ? '' : 'hidden'; };
 async function battleMain() {
   const c = chap(); Snd.bgm(c.bgm); $('page').hidden = true; V.on = true; V.showCur = true; resize(); const y0 = Uc('yuris'); if (y0) { centerOn(y0.x, y0.y); V.cur = { x: y0.x, y: y0.y }; } $('fade').classList.remove('on');
   if (S.turn === 0) { S.turn = 1; const e = field('e').find(u => u.boss); await sleep(300); if (e && !S.fog) { await panTo(e.x, e.y, true); await sleep(500); await panTo(y0.x, y0.y, true); } await toast(`<span class="gold">勝利条件</span><br>${c.obj.s}<br><span class="dim" style="font-size:15px">敗北条件：${c.obj.l}</span>`, 2200); if (await startPlayer()) return; }
   else hudOn();
   while (true) {
-    if (await playerPhase()) return; if (await runEvents('e')) return; hudOff();
-    if (await aiPhase('e')) return; if (field('n').some(u => u.ai !== 'stay') && await aiPhase('n')) return; S.turn++; if (await startPlayer()) return;
+    if (await playerPhase()) return; if (await runEvents('e')) return; hudOff(); await playHook('e'); if (await ended()) return;
+    if (await aiPhase('e')) return; await playHook('eend'); if (field('n').some(u => u.ai !== 'stay') && await aiPhase('n')) return; S.turn++; if (await startPlayer()) return;
   }
 }
 const hudOff = () => { $('hud').hidden = true; $('info').hidden = true; };
 async function startPlayer() {
-  const evs = beginPhase('p'); S.phase = 'p'; if (await ended()) return true; Snd.bgm(chap().bgm); Snd.jingle('turn'); await banner('自軍の番', `${S.turn}ターン目`, '#2c5a9c'); await phaseFx(evs); if (await runEvents('p')) return true;
+  const evs = beginPhase('p'); S.phase = 'p'; if (await ended()) return true; Snd.bgm(chap().bgm); Snd.jingle('turn'); await banner('自軍の番', `${S.turn}ターン目`, '#2c5a9c'); await phaseFx(evs); if (await runEvents('p')) return true; await playHook('p');
+  if (!S.hard && S.wv && S.wv.pend.length && !S.seen.wave) { S.seen.wave = 1; const q = S.wv.pend[0]; await panTo(q.x, q.y, true); await talk('gareth|……足音が近づいております。印のあたりから、敵の増援が来ますぞ。\n*|※印の上に味方が立っていれば、そこからの増援は防げます。'); }
   const y = Uc('yuris'); await panTo(y.x, y.y, true); V.cur = { x: y.x, y: y.y }; hudOn(); turnStack.push(pack()); if (turnStack.length > 6) turnStack.shift(); store('stack', JSON.stringify({ ch: S.ch, id: S.gid, l: turnStack.slice(-3) })); autosave(); showInfo(); return false;
 }
 async function phaseFx(evs) { for (const e of evs) { const u = U(e.uid); if (!seen(u)) continue; await panTo(u.x, u.y); if (e.k === 'heal') { Snd.se('heal'); sparkle(u.x, u.y, '#a0f0c8'); popText(u.x, u.y, '+' + e.v, '#a0f0b8'); } else if (e.k === 'psn') { Snd.se('bad'); popText(u.x, u.y, '-' + e.v, '#d090f0'); } else popText(u.x, u.y, e.s === 'sleep' ? '目覚めた' : '沈黙が解けた', '#ffe8a0'); await sleep(380); } }
@@ -103,9 +107,24 @@ async function runEvents(side) {
   }
   return ended();
 }
-async function doSpawn(l) { const a = spawn(l), v = a.filter(seen); if (v.length) { await panTo(v[0].x, v[0].y, true); for (const u of v) V.off.set(u.uid, { x: u.x, y: u.y, alpha: 0 }); Snd.se('fly'); await tween(420, k => v.forEach(u => { V.off.get(u.uid).alpha = k; })); v.forEach(u => V.off.delete(u.uid)); await toast(v[0].side === 'e' ? '<span class="red">敵の増援！</span>' : '味方の増援', 700); } }
+async function doSpawn(l) { await showSpawn(spawn(l)); }
+/* 章の仕掛けが返した出来事を順に見せる */
+async function playHook(point) {
+  const fx = hook(point); if (!fx.length) return; const hud = !$('hud').hidden;
+  for (const f of fx) {
+    if (f.k === 'spawn') { if (f.boss) Snd.bgm('boss'); await showSpawn(f.u); }
+    else if (f.k === 'talk') { hudOff(); await talk(f.s); }
+    else if (f.k === 'toast') { Snd.se('ok'); await toast(f.s, 1700); }
+    else if (f.k === 'block') { await panTo(f.x, f.y); sparkle(f.x, f.y, '#a0c8ff', 14); popText(f.x, f.y, '阻止！', '#bfe0ff', true); Snd.se('miss'); await sleep(500); if (f.s) await toast(f.s, 1700); }
+    else if (f.k === 'alarm') { hudOff(); V.sight = null; if (f.x !== null) { await panTo(f.x, f.y, true); popText(f.x, f.y, '！', '#ffd060', true); } Snd.se('bad'); V.shake = 5; await sleep(420); V.shake = 0; await talk(f.s); await banner('警鐘', '見つかった！', '#a8402c'); }
+    else if (f.k === 'obj') { Snd.jingle('turn'); await toast(`<span class="gold">勝利条件が変わった</span><br>${S.obj.s}`, 2200); }
+  }
+  if (S.phase === 'p' && hud) hudOn();
+}
+async function showSpawn(a) { const v = a.filter(seen); if (v.length) { await panTo(v[0].x, v[0].y, true); for (const u of v) V.off.set(u.uid, { x: u.x, y: u.y, alpha: 0 }); Snd.se('fly'); await tween(420, k => v.forEach(u => { V.off.get(u.uid).alpha = k; })); v.forEach(u => V.off.delete(u.uid)); await toast(v[0].side === 'e' ? '<span class="red">敵の増援！</span>' : '味方の増援', 700); } }
 /* 決着の確認。章が終われば true */
 async function ended() {
+  await playHook('act');
   for (const [i, e] of (chap().events || []).entries()) if (e.dead && !S.fired['ev' + i] && !S.units.some(u => u.on && u.id === e.dead && !u.capd)) { S.fired['ev' + i] = 1; hudOff(); Snd.bgm('boss'); await talk(e.s); await doSpawn(e.spawn); Snd.bgm(chap().bgm); if (S.phase === 'p') hudOn(); }
   const r = checkEnd(); if (!r) return false; if (r === 'win') await victory(); else await defeat(); return true;
 }
@@ -171,9 +190,9 @@ async function finishUnit(u, rest, r) {
 }
 const gainItem = async (u, id) => { const ok = addItem(u, mkItem(id)); Snd.jingle('item'); await toast(`<span class="gold">${D.items[id].n}</span>を手に入れた${ok ? '' : '<br><small>持ちきれず輸送隊へ送った</small>'}`, 1200); };
 async function actions(u, o) {
-  let locked = o.locked, pre = o.pre;
+  let locked = o.locked, pre = o.pre, hinted = 0;
   while (true) {
-    V.sel = u; const c = chap(), ws = weaponsOf(u).filter(w => targetsFor(u, it(w)).some(t => !t.safe)), m = []; const here = ter(u.x, u.y), cap = captureTargets(u), st = stavesOf(u).filter(i => staffTargets(u, i).length), tk = talkTargets(u), carry = u.carry ? U(u.carry) : null, vis = c.visits && c.visits[u.x + ',' + u.y];
+    V.sel = u; const c = chap(), ws = weaponsOf(u).filter(w => targetsFor(u, it(w)).some(t => !t.safe)), m = []; const here = ter(u.x, u.y), cap = captureTargets(u), st = stavesOf(u).filter(i => staffTargets(u, i).length), tk = talkTargets(u).filter(q => !(hinted && q.t.hint)), carry = u.carry ? U(u.carry) : null, vis = c.visits && c.visits[u.x + ',' + u.y];
     if (pre && ws.includes(pre.w)) { const t = pre; pre = null; const r = await attackFlow(u, [t.w, ...ws.filter(w => w !== t.w)], false, t.target); if (r) return 'acted'; if (!locked) return 'cancel'; continue; }
     if (u.id === 'yuris' && S.obj.k === 'seize' && 'GT'.includes(here)) m.push({ l: '<span class="gold">制圧</span>', v: 'seize' }); if (S.obj.k === 'escape' && here === 'E') m.push({ l: '<span class="gold">離脱</span>', v: 'esc' });
     if (tk.length) m.push({ l: '話す', v: 'talk', s: tk[0].o.n }); if (ws.length) m.push({ l: '攻撃', v: 'atk' }); if (cap.length) m.push({ l: '捕獲', v: 'cap' }); if (st.length) m.push({ l: '杖', v: 'staff' }); if (stealTargets(u).length) m.push({ l: '盗む', v: 'steal' }); if (danceTargets(u).length) m.push({ l: '舞う', v: 'dance' });
@@ -186,7 +205,7 @@ async function actions(u, o) {
     if (v === 'atk') { if (await attackFlow(u, ws, false)) return 'acted'; }
     else if (v === 'cap') { const cw = weaponsOf(u).filter(w => inRange(it(w), 1)); if (await attackFlow(u, cw, true)) return 'acted'; }
     else if (v === 'staff') { if (await staffFlow(u, st)) return 'acted'; }
-    else if (v === 'talk') { const q = tk[0]; hudOff(); S.fired['talk' + q.i] = 1; await talk(q.t.s, { A: u.id }); const n = recruit(q.o, q.t); sparkle(n.x, n.y, '#a0c8ff', 20); Snd.jingle('join'); await toast(`<span class="gold">${n.n}</span>が仲間になった！`, 1300); hudOn(); locked = true; }
+    else if (v === 'talk') { const q = tk[0]; hudOff(); if (q.t.hint) { await talk(q.t.s(), { A: u.id }); hudOn(); locked = true; hinted = 1; continue; } S.fired['talk' + q.i] = 1; await talk(q.t.s, { A: u.id }); const n = recruit(q.o, q.t); sparkle(n.x, n.y, '#a0c8ff', 20); Snd.jingle('join'); await toast(`<span class="gold">${n.n}</span>が仲間になった！`, 1300); hudOn(); locked = true; }
     else if (v === 'steal') { const t = await pickUnit(stealTargets(u), '誰から盗む？'); if (t) { const l = stealable(u, t), i = await cmdMenu(l.map(i => ({ l: it(i).n, v: i, s: i.u || '' })), u, `${t.n}の持ち物`); if (i) { t.it = t.it.filter(z => z !== i); addItem(u, i); u.ft++; if (t.drop && !t.it.length) t.drop = 0; Snd.jingle('item'); await toast(`${it(i).n}を盗んだ！`, 1000); await xpUI(addExp(u, 18)); return 'acted'; } } }
     else if (v === 'dance') { const t = await pickUnit(danceTargets(u), '誰を励ます？'); if (t) { Snd.se('dance'); for (let i = 0; i < 4; i++) { sparkle(u.x, u.y, ['#ffb0c8', '#ffe890'][i % 2], 10); V.off.set(u.uid, { x: u.x, y: u.y, face: i % 2 ? 1 : -1, jump: 3 }); await sleep(170); } V.off.delete(u.uid); t.act = false; sparkle(t.x, t.y, '#ffe890', 20); u.ft++; await xpUI(addExp(u, 16)); return 'acted'; } }
     else if (v === 'visit') { const k = u.x + ',' + u.y; hudOff(); Snd.se('door'); await talk(vis.s, { A: u.id }); S.fired['v' + k] = 1; if (here === 'V') setTer(u.x, u.y, 'v'); if (vis.gold) { S.gold += vis.gold; Snd.se('gold'); await toast(`<span class="gold">${vis.gold} G</span>を受け取った`, 1100); } if (vis.item) await gainItem(u, vis.item); if (vis.join) { const n = joinAt(vis.join, u.x, u.y); Snd.jingle('join'); sparkle(n.x, n.y, '#a0c8ff', 20); await toast(`<span class="gold">${n.n}</span>が仲間になった！`, 1300); } hudOn(); return 'acted'; }
@@ -198,7 +217,7 @@ async function actions(u, o) {
     else if (v === 'trade') { const t = tr.length > 1 ? await pickUnit(tr, '誰と交換する？') : tr[0]; if (t && await tradeUI(u, t)) locked = true; } else if (v === 'items') { const r = await itemsUI(u); if (r === 'acted') return 'acted'; if (r) locked = true; }
     else if (v === 'mount') { u.mt = !u.mt; if (stepCost(u, u.x, u.y) >= 99) { u.mt = !u.mt; await toast('ここでは乗れない', 800); continue; } Snd.se('hoof'); o.rode = true; locked = true; sparkle(u.x, u.y, '#e8d8b0', 10); await sleep(200); }
     else if (v === 'seize') { if (S.units.some(z => z.on && z.boss && z.side === 'e' && !z.capd)) { await toast('敵将が残っている。<br>まず敵将を倒さなければ。', 1300); continue; } S.flags.seized = S.ch; Snd.jingle('win'); sparkle(u.x, u.y, '#ffe890', 26); await toast('<span class="gold">制圧！</span>', 1100); return 'acted'; }
-    else if (v === 'esc') { const left = field('p').filter(z => z !== u); if (u.id === 'yuris' && left.length && await ask(`<p>ユリスが離脱すると、この章は終わります。<br><span class="red">残った${left.map(z => z.n).join('、')}は敵に捕らえられます。</span></p>`, ['離脱する', '戻る'], { hot: 1 }) !== 0) continue; Snd.se('warp'); V.off.set(u.uid, { x: u.x, y: u.y, alpha: 1 }); await tween(360, k => { V.off.get(u.uid).alpha = 1 - k; }); V.off.delete(u.uid); u.on = false; u.esc = 1; if (carry) carry.esc = 1; return 'acted'; }
+    else if (v === 'esc') { const left = field('p').filter(z => z !== u), lord = u.id === 'yuris' || (u.carry && U(u.carry).id === 'yuris'); if (lord && left.length && await ask(`<p>ユリスが離脱すると、この章は終わります。<br><span class="red">残った${left.map(z => z.n).join('、')}は敵に捕らえられます。</span></p>`, ['離脱する', '戻る'], { hot: 1 }) !== 0) continue; Snd.se('warp'); V.off.set(u.uid, { x: u.x, y: u.y, alpha: 1 }); await tween(360, k => { V.off.get(u.uid).alpha = 1 - k; }); V.off.delete(u.uid); escaped(u); if (carry && carry.side === 'n') { Snd.jingle('item'); await toast(`${carry.n}を救い出した！`, 1100); } return 'acted'; }
   }
 }
 async function attackFlow(u, ws, cap, target) {
@@ -229,11 +248,11 @@ async function doStaff(u, i, t, pos) {
 }
 /* ---------- 敵・友軍フェイズ ---------- */
 async function aiPhase(side) {
-  const evs = beginPhase(side); hudOff(); V.danger = null; V.showCur = false; if (side === 'e') { Snd.bgm('enemy'); Snd.jingle('eturn'); await banner('敵軍の番', '', '#9c3430'); } else await banner('友軍の番', '', '#3f7f40'); await phaseFx(evs);
+  const evs = beginPhase(side); hudOff(); V.danger = null; V.sight = null; V.showCur = false; if (side === 'e') { Snd.bgm('enemy'); Snd.jingle('eturn'); await banner('敵軍の番', '', '#9c3430'); } else await banner('友軍の番', '', '#3f7f40'); await phaseFx(evs);
   for (const u of S.units.filter(o => o.on && !o.by && o.side === side)) {
     if (!u.on || u.by || u.side !== side) continue; const p = aiPlan(u); const mv = p.path.length > 1; if (!mv && !p.act) { u.act = true; continue; } const vis = seen(u) || p.path.some(([x, y]) => visible(x, y)) || (p.act && ['fight', 'staff'].includes(p.act.k)); if (vis) await panTo(u.x, u.y);
     if (mv) { if (vis) { V.follow = true; await walk(u, p.path); V.follow = false; } else [u.x, u.y] = p.path[p.path.length - 1]; } if (side === 'n') VIS = null; const a = p.act;
-    if (a) { if (a.k === 'fight') { await sleep(140); await doFight(u, U(a.t), u.it[a.i], false); } else if (a.k === 'staff') await doStaff(u, u.it[a.i], U(a.t)); else if (a.k === 'raze') { setTer(u.x, u.y, 'x'); Snd.se('crash'); V.shake = 6; for (let i = 0; i < 3; i++) sparkle(u.x, u.y, '#ff9a50', 16); await sleep(500); V.shake = 0; await toast('<span class="red">村が焼き払われた……</span>', 1000); } else if (a.k === 'leave') { Snd.se('warp'); u.on = false; S.saved = (S.saved || 0) + 1; await toast(`避難民が逃げのびた（${S.saved}人）`, 800); } }
+    if (a) { if (a.k === 'fight') { await sleep(140); await doFight(u, U(a.t), u.it[a.i], false); } else if (a.k === 'staff') await doStaff(u, u.it[a.i], U(a.t)); else if (a.k === 'raze') { setTer(u.x, u.y, 'x'); Snd.se('crash'); V.shake = 6; for (let i = 0; i < 3; i++) sparkle(u.x, u.y, '#ff9a50', 16); await sleep(500); V.shake = 0; await toast('<span class="red">村が焼き払われた……</span>', 1000); } else if (a.k === 'leave') { Snd.se('warp'); u.on = false; if (u.side !== 'n') { u.act = true; continue; } S.saved = (S.saved || 0) + 1; await toast(`避難民が逃げのびた（${S.saved}人）`, 800); } }
     u.act = true; hudOff(); if (await ended()) return true;
   }
   V.showCur = true; return false;
@@ -242,7 +261,7 @@ const LAST = { yuris: 'ごめん、みんな……灯を……消さないで…
 /* ---------- 決着 ---------- */
 async function victory() {
   hudOff(); clearRange(); V.danger = null; const c = chap(), n = S.ch; Snd.bgm(null); Snd.jingle('win'); await banner('勝利', `${S.turn}ターンで達成`, '#b8862c'); const saved = S.saved || 0, r = finishChapter(); await fade(true); V.on = false; $('fade').classList.remove('on'); Snd.bgm(n === 7 ? 'ending' : 'prep');
-  let post = c.post; const hasR = () => S.units.some(u => u.id === 'ragnar' && !u.dead) || r.joined.includes('ragnar'); if (c.alt) post = post.replace('@ragnar', hasR() ? c.alt.y : c.alt.n);
+  let post = typeof c.post === 'function' ? c.post() : c.post; const hasR = () => S.units.some(u => u.id === 'ragnar' && !u.dead) || r.joined.includes('ragnar'); if (c.alt) post = post.replace('@ragnar', hasR() ? c.alt.y : c.alt.n);
   for (const id of r.joined) { joinAt(id); await talk({ isane: `isane|縄はいらない。負けた者は、勝った者の言うことを聞く。……それで、誰を斬ればいい。\nyuris|まずは、一緒に飯を食おう。`, ragnar: `ragnar|……斬れ。私は裏切り者だ。\ngareth|馬鹿弟子が。王都の民が、お前のおかげで生きておることを、わしらはもう知っておるわ。\nragnar|…………。この命、もう一度、アルディアのために。` }[id], { bg: c.scene }); Snd.jingle('join'); await toast(`<span class="gold">${D.chars[id].n}</span>が仲間になった！`, 1400); }
   await talk(post, { bg: n === 7 ? 'dawn' : c.scene, keep: true }); const got = [`軍資金 +${(c.fund || 0).toLocaleString()} G`]; S.gold += c.fund || 0; if (n === 4) { S.gold += saved * 600; if (saved) got.push(`救った避難民 ${saved}人　+${saved * 600} G`); if (saved >= 3) { S.convoy.push(mkItem('killbow')); got.push('避難民の礼：必殺の弓'); } if (saved >= 5) { S.convoy.push(mkItem('warp')); got.push('全員救出の礼：転移の杖'); } }
   if (r.got.length) got.push(`捕虜から接収：${r.got.map(k => D.items[k].n).join('、')}`); if (r.left.length) got.push(`<span class="red">敵に捕らえられた者：${r.left.map(k => U(k).n).join('、')}</span>`); const tw = S.units.filter(u => u.side === 'p' && !u.dead && tired(u)); if (tw.length) got.push(`疲労で次に出られない者：${tw.map(u => u.n).join('、')}`);

@@ -25,7 +25,7 @@ function autoZoom() { const want = r => Math.max(1, Math.round(r * V.dpr / 32));
 const ts = () => V.k * 32;
 const mapW = () => S.map[0].length * ts(), mapH = () => S.map.length * ts();
 function clampCam() {
-  if (!S || !S.map) return; const padT = 64 * V.dpr, padB = 40 * V.dpr, padX = 12 * V.dpr;
+  if (!S || !S.map) return; const padT = 64 * V.dpr, padB = (V.W < 640 * V.dpr ? 196 : 40) * V.dpr, padX = 12 * V.dpr;
   V.x = mapW() + padX * 2 <= V.W ? (mapW() - V.W) / 2 : clamp(V.x, -padX, mapW() - V.W + padX);
   V.y = mapH() + padT + padB <= V.H ? (mapH() - V.H - (padT - padB) * 0.6) / 2 : clamp(V.y, -padT, mapH() - V.H + padB);
 }
@@ -49,9 +49,11 @@ function draw(now) {
   if (!CALM) for (const [x, y] of V.waters) { const h = hash(x, y, 40), p = (t * 0.35 + h) % 1; if (p < 0.5) { cx.fillStyle = `rgba(225,240,240,${0.5 * Math.sin(p * 2 * Math.PI)})`; cx.fillRect(px(x) + (8 + h * 12) * k, py(y) + (8 + hash(x, y, 41) * 16) * k, 6 * k, k); } }
   const paint = (set, col, edge) => { if (!set) return; for (const q of set) { const x = q % 64, y = q >> 6; cx.fillStyle = col; cx.fillRect(px(x) + k, py(y) + k, T - 2 * k, T - 2 * k); if (edge) { cx.fillStyle = edge; for (const [dx, dy, a, b, w, h] of [[0, -1, 0, 0, T, k * 2], [0, 1, 0, T - 2 * k, T, k * 2], [-1, 0, 0, 0, 2 * k, T], [1, 0, T - 2 * k, 0, 2 * k, T]]) if (!set.has(key(x + dx, y + dy)) || x + dx < 0) cx.fillRect(px(x) + a, py(y) + b, w, h); } } };
   const pu = 0.34 + 0.08 * Math.sin(t * 4);
+  if (V.sight) { paint(V.sight.nx, 'rgba(250,214,110,.24)'); paint(V.sight.now, `rgba(246,196,60,${0.26 + 0.06 * Math.sin(t * 3)})`, 'rgba(255,224,130,.85)'); }
   if (V.danger) paint(V.danger, 'rgba(190,40,90,.24)', 'rgba(230,70,110,.8)');
   if (V.atk) paint(V.atk, `rgba(214,58,44,${pu})`); if (V.move) paint(V.move, `rgba(62,120,220,${pu + 0.06})`, 'rgba(180,215,255,.65)'); if (V.tiles) paint(V.tiles, `rgba(80,190,140,${pu + 0.1})`, 'rgba(200,255,220,.8)');
   if (V.path && V.path.length > 1) drawPath(V.path, px, py, k);
+  if (S.wv && !S.hard && S.phase === 'p') for (const q of S.wv.pend) steps(px(q.x), py(q.y), k, t, !!unitAt(q.x, q.y));
   // 駒
   const list = S.units.filter(u => u.on && !u.by && (seen(u) || V.off.has(u.uid))).concat(V.ghosts.map(g => g.u)); list.sort((a, b) => ((V.off.get(a.uid) || a).y - (V.off.get(b.uid) || b).y) || a.x - b.x);
   const beat = Math.floor(t * 2.2) % 2;
@@ -62,6 +64,11 @@ function draw(now) {
   if (V.tgt) for (const o of V.tgt.all) { const on = o === V.tgt.cur; frame(px(o.x), py(o.y), T, k, on ? '#ffe08a' : '#ffffff88', on ? Math.sin(t * 8) * k : 0); }
   if (V.showCur && inMap(V.cur.x, V.cur.y)) frame(px(V.cur.x), py(V.cur.y), T, k, '#fff6dc', Math.sin(t * 5) * k);
   V.fx = V.fx.filter(f => { f.t0 = f.t0 ?? t; const a = (t - f.t0) * (ffwd ? 4 : OPT.spd) / f.d; if (a >= 1) return false; f.draw(a, px, py, k, T); return true; });
+}
+/* 増援の前触れ：足音の印（味方が立っていれば青＝阻止） */
+function steps(x, y, k, t, held) {
+  const a = 0.62 + 0.3 * Math.sin(t * 5); cx.globalAlpha = a; cx.fillStyle = held ? '#2b63b0' : '#a02a1c'; cx.fillRect(x + 2 * k, y + 2 * k, 28 * k, 28 * k); cx.globalAlpha = 1; cx.fillStyle = held ? '#cfe6ff' : '#ffe2b0';
+  for (const [i, dx, dy] of [[0, 8, 17], [1, 17, 7]]) { const o = (Math.floor(t * 3) % 2 === i) ? -1 : 0; for (const [a1, b1, w, h] of [[0, 0, 6, 5], [1, -1, 4, 1], [1, 6, 4, 3]]) cx.fillRect(x + (dx + a1) * k, y + (dy + b1 + o) * k, w * k, h * k); }
 }
 function weather(c, t) {
   const w = c.scene === 'forest' ? 'mist' : c.scene === 'capital' ? 'ember' : c.scene === 'plain' ? 'wheat' : c.scene === 'village' ? 'leaf' : null; if (!w) return;

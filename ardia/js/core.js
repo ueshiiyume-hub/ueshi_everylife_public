@@ -47,7 +47,7 @@ function newFoe(a) {
   return {
     uid: S.uidn++, id: o.id || null, n: o.n || (o.id && D.chars[o.id] ? D.chars[o.id].n : c.n), cls, side, lv, xp: 0, st, hp: st.hp, it: (items || []).map(mkItem),
     wr, wx: {}, x, y, on: true, act: false, ft: 0, sk: o.sk || [], ld: o.ld || 0, ms: o.ms || 0, pcc: o.pcc || 1, mt: !!c.hs && !(S.indoor && c.mt === 'horse'),
-    stt: null, psn: 0, carry: 0, by: 0, ai: ai || 'rng', boss: o.boss ? 1 : 0, drop: o.drop ? 1 : 0, grp: o.grp || 0, wake: o.wake || 0, join: o.join || null, cry: o.cry || null, death: o.death || null, safe: o.safe || 0, kills: 0,
+    stt: null, psn: 0, carry: 0, by: 0, ai: ai || 'rng', boss: o.boss ? 1 : 0, drop: o.drop ? 1 : 0, grp: o.grp || 0, wake: o.wake || 0, join: o.join || null, tag: o.tag || '', rt: o.rt || null, ri: 0, ex: o.ex || null, cry: o.cry || null, death: o.death || null, safe: o.safe || 0, kills: 0,
   };
 }
 const U = uid => S.units.find(u => u.uid === uid);
@@ -140,6 +140,7 @@ function forecast(a, d, wi, cap) {
 
 /* ---------- 戦闘の解決（結果ログを返す） ---------- */
 function fight(a, d, wi, cap) {
+  if (a.side === 'p' && d.side === 'e') d.hitT = S.turn;
   const n = dist(a, d), dw = counterWeapon(d, n);
   const log = { a: a.uid, d: d.uid, wa: wi.id, wd: dw ? dw.id : null, hpA: a.hp, hpD: d.hp, n, cap: !!cap, ev: [] };
   if (cap && forecast(a, d, wi, true).instant) { log.instant = true; doCapture(a, d, log); a.ft += a.side === 'p' ? 1 : 0; log.xp = giveExp(a, d, true, true); return log; }
@@ -384,9 +385,9 @@ const chap = () => CH[S.ch];
 function setupChapter(n) {
   S.ch = n; const c = CH[n];
   S.units = S.units.filter(u => u.side === 'p' || u.keep); S.map = c.map.slice(); S.mapv = 0; S.turn = 0; S.phase = 'prep'; S.fog = c.fog || 0; S.indoor = !!c.indoor;
-  S.fired = {}; S.vis = {}; S.obj = c.obj; S.rew = S.hard ? 1 : 3; S.saved = 0;
+  S.fired = {}; S.vis = {}; S.wv = null; S.alarm = 0; S.stg = 1; S.cv = c.ver || 1; S.obj = c.obj; S.rew = S.hard ? 1 : 3; S.saved = 0;
   for (const u of S.units) { u.on = false; u.x = u.y = -1; u.act = false; u.carry = 0; u.by = 0; u.stt = null; u.psn = 0; u.torch = 0; u.esc = 0; u.hp = u.st.hp; u.wound = 0; u.mt = !!cls(u).hs && !(S.indoor && cls(u).mt === 'horse') && !(S.indoor && cls(u).mt === 'fly'); }
-  for (const e of c.units) S.units.push(newFoe(e));
+  for (const e of c.units) if (!(e[6] && D.playable.includes(e[6].id) && Uc(e[6].id))) S.units.push(newFoe(e));
 }
 /* 出撃可能なユニットを既定で配置する */
 const tired = u => u.id !== 'yuris' && u.ft >= u.st.hp;
@@ -410,7 +411,7 @@ function beginPhase(side) {
   }
   return ev;
 }
-function wakeGroup(u) { if (u.side !== 'e') return; if (u.ai === 'rng' || u.ai === 'wait') u.ai = 'atk'; if (u.grp) for (const o of S.units) if (o.on && o.side === 'e' && o.grp === u.grp && o.ai !== 'hold') o.ai = 'atk'; }
+function wakeGroup(u) { if (u.side !== 'e') return; if (['rng', 'wait', 'truce'].includes(u.ai)) u.ai = 'atk'; if (u.grp) for (const o of S.units) if (o.on && o.side === 'e' && o.grp === u.grp && o.ai !== 'hold') o.ai = 'atk'; }
 /* 勝敗判定 */
 function checkEnd() {
   const o = S.obj, y = S.units.find(u => u.id === 'yuris');
@@ -432,6 +433,7 @@ function finishChapter() {
   if (S.obj.k === 'escape') for (const u of S.units) if (u.side === 'p' && u.on && !u.esc && !u.by && u.id !== 'yuris') { u.away = 1; left.push(u.uid); }
   for (const u of S.units) if (u.carry) u.carry = 0;
   S.units = S.units.filter(u => u.side === 'p');
+  for (const id of chap().late || []) if (!S.units.some(u => u.id === id)) S.units.push(newChar(id)); // 話しかけ損ねた者も、章の終わりに合流
   for (const u of S.units) { u.on = false; u.by = 0; }
   S.turns[ch] = S.turn;
   return { got, left, joined };
@@ -477,6 +479,7 @@ function marchTo(u, goals, r) { // 目標へ向かう一手
 function aiPlan(u) {
   const plan = { path: [[u.x, u.y]], act: null };
   if (u.stt && u.stt.k === 'sleep') return plan;
+  if (u.born === S.turn) return plan; // 現れた番は様子を見る
   if (u.wake && S.turn >= u.wake && !['hold', 'wait'].includes(u.ai)) { u.ai = 'atk'; u.wake = 0; }
   const hold = u.ai === 'hold' || u.ai === 'wait', r = hold ? new Map([[key(u.x, u.y), { x: u.x, y: u.y, c: 0, p: null }]]) : reach(u);
   const go = (x, y) => plan.path = pathTo(r, x, y);
@@ -494,6 +497,9 @@ function aiPlan(u) {
     if (b) { go(b.x, b.y); plan.act = { k: 'staff', i: u.it.indexOf(b.i), t: b.o.uid }; return true; }
     return false;
   };
+  if (['guard', 'idle', 'truce'].includes(u.ai)) return plan;
+  if (u.ai === 'patrol') { const q = u.rt[u.ri % u.rt.length], m = marchTo(u, [{ x: q[0], y: q[1] }], r); if (m) { go(m[0], m[1]); if (m[0] === q[0] && m[1] === q[1]) u.ri = (u.ri + 1) % u.rt.length; } return plan; }
+  if (u.ai === 'away') { const m = marchTo(u, u.ex.map(([x, y]) => ({ x, y })), r); if (m) { go(m[0], m[1]); if (u.ex.some(([x, y]) => x === m[0] && y === m[1])) plan.act = { k: 'leave' }; } return plan; }
   if (u.ai === 'flee') {
     const ex = []; S.map.forEach((row, y) => [...row].forEach((c, x) => { if (c === 'E') ex.push({ x, y }); }));
     const m = marchTo(u, ex, r); if (m) { go(m[0], m[1]); if (ter(m[0], m[1]) === 'E') plan.act = { k: 'leave' }; } return plan;
@@ -528,7 +534,7 @@ function nearFree(u, x, y) {
   for (let r = 0; r < 8; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) if (Math.abs(dx) + Math.abs(dy) === r && inMap(x + dx, y + dy) && !unitAt(x + dx, y + dy) && stepCost(u, x + dx, y + dy) < 99) return [x + dx, y + dy];
   return null;
 }
-const talkTargets = u => (chap().talks || []).map((t, i) => ({ t, i })).filter(({ t, i }) => !S.fired['talk' + i] && (t.a === '*' || t.a.includes(u.id)))
+const talkTargets = u => (chap().talks || []).map((t, i) => ({ t, i })).filter(({ t, i }) => !S.fired['talk' + i] && (!t.if || t.if()) && (t.a === '*' || t.a.includes(u.id)))
   .map(({ t, i }) => ({ t, i, o: around(u).find(o => o.id === t.b && o.side !== 'p') })).filter(q => q.o);
 /* 会話による加入。元の駒を消し、仲間として置き直す */
 function recruit(o, t) {
@@ -542,3 +548,55 @@ function spawn(list) {
   return out;
 }
 function dueEvents(side) { return (chap().events || []).map((e, i) => ({ e, i })).filter(({ e, i }) => e.t === S.turn && e.side === side && !S.fired['ev' + i]); }
+
+/* ============================================================
+ * 章の仕掛け：増援の波・見張りの目・段階
+ * hook(point) は状態を進め、画面に見せる出来事の一覧を返す
+ *   point … p:自軍の番の始め  act:誰かが動いた後  e:敵の番の始め  eend:敵の番の終わり
+ * ============================================================ */
+const waves = () => S.wv || (S.wv = { pend: [], n: {}, off: {} });
+const waveOn = w => { const v = waves(); return !v.off[w.id] && S.turn >= (w.from || 1) && S.turn <= (w.to || 99) && (v.n[w.id] || 0) < (w.max || 99) && (!w.if || w.if()); };
+const alive = tag => S.units.some(u => u.on && !u.by && (u.tag === tag || u.id === tag));
+/* 次の敵の番に現れる増援を決める。印の上に味方が立てば塞げる */
+function rollWaves() {
+  const v = waves(); v.pend = [];
+  for (const w of chap().waves || []) if (waveOn(w)) for (const [x, y] of w.at) if (field('e').length + v.pend.length < (w.cap || 40) && !v.pend.some(q => q.x === x && q.y === y) && chance(w.p ?? 100)) v.pend.push({ id: w.id, x, y, k: rnd() % w.list.length });
+}
+function landWaves(fx) {
+  const v = waves(), out = [];
+  for (const q of v.pend) {
+    const w = chap().waves.find(z => z.id === q.id); if (!w || !waveOn(w)) continue;
+    const o = unitAt(q.x, q.y); if (o) { if (o.side !== 'e') { fx.push({ k: 'block', x: q.x, y: q.y, s: w.blockS && !v.off['b' + w.id] ? w.blockS : null }); v.off['b' + w.id] = 1; for (const id of w.blockOff || []) v.off[id] = 1; } continue; }
+    const [c, lv, items, opt] = w.list[q.k], e = newFoe([c, lv, q.x, q.y, items, w.ai || 'atk', opt || {}]); S.units.push(e); out.push(e); v.n[w.id] = (v.n[w.id] || 0) + 1; if (w.s && !v.off['s' + w.id]) { v.off['s' + w.id] = 1; fx.push({ k: 'talk', s: w.s }); }
+  }
+  v.pend = []; if (out.length) fx.unshift({ k: 'spawn', u: out });
+}
+/* ---- 見張り ---- */
+function sightOf(u, x = u.x, y = u.y) {
+  const R = chap().stealth.r, out = new Set([key(x, y)]); let q = [[x, y]];
+  for (let i = 0; i < R; i++) { const n = []; for (const [a, b] of q) for (const [dx, dy] of DIRS) { const X = a + dx, Y = b + dy; if (inMap(X, Y) && !'#WD'.includes(ter(X, Y)) && !out.has(key(X, Y))) { out.add(key(X, Y)); n.push([X, Y]); } } q = n; }
+  return out;
+}
+const watchers = () => !S.alarm && chap().stealth ? field('e').filter(u => (u.ai === 'guard' || u.ai === 'patrol') && !(u.stt && u.stt.k === 'sleep')) : [];
+const nextPost = u => { if (u.ai !== 'patrol') return [u.x, u.y]; const q = u.rt[u.ri % u.rt.length]; return marchTo(u, [{ x: q[0], y: q[1] }], reach(u)) || [u.x, u.y]; };
+function sightSets() { const now = new Set(), nx = new Set(); for (const u of watchers()) { for (const k of sightOf(u)) now.add(k); if (u.ai === 'patrol') for (const k of sightOf(u, ...nextPost(u))) nx.add(k); } return { now, nx }; }
+function checkAlarm(point, fx) {
+  const c = chap().stealth; if (!c || S.alarm) return; let why = null;
+  for (const g of watchers()) { const s = sightOf(g), t = field('p').find(u => s.has(key(u.x, u.y))); if (t) { why = { k: 'seen', g, t }; break; } }
+  if (!why && point === 'e') { const g = field('e').find(u => u.hitT); if (g) why = { k: 'hit', g }; else if (S.turn >= c.bell) why = { k: 'bell' }; }
+  if (!why) return;
+  S.alarm = S.turn; for (const u of field('e')) if (['guard', 'patrol', 'idle'].includes(u.ai)) u.ai = u.boss ? 'hold' : 'atk';
+  for (const [x, y] of c.doors) if (ter(x, y) === 'D') setTer(x, y, '_');
+  fx.push({ k: 'alarm', why: why.k, x: why.g ? why.g.x : null, y: why.g ? why.g.y : null, s: c.s[why.k] });
+}
+/* 離脱：担いでいる者もいっしょに抜ける */
+function escaped(u) { u.on = false; u.esc = 1; if (u.carry) { const c = U(u.carry); c.esc = 1; if (c.side === 'n' && c.id) { S.flags[c.id] = 1; S.saved++; } } }
+function hook(point) {
+  const fx = [], c = chap();
+  if (point === 'e') { checkAlarm(point, fx); landWaves(fx); }
+  if (point === 'eend') checkAlarm(point, fx);
+  if (c.hook) c.hook(point, fx);
+  if (point === 'p') rollWaves();
+  for (const w of c.waves || []) if (w.src && !waves().off['m' + w.src] && (waves().n[w.id] || waves().off['b' + w.id]) && !alive(w.src)) { waves().off['m' + w.src] = 1; if (w.srcS) fx.push({ k: 'toast', s: w.srcS }); }
+  return fx;
+}
