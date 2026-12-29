@@ -40,4 +40,10 @@ const CAST={
   mark:['麦わら色の柔らかい髪','そばかす','麦の穂の飾り'],look:{age:'17歳の少年',build:'ひょろりとした',air:'気弱だが誠実',wear:'若草色の服、借りものの胸当て'}},
 };
 for(const k in CAST){const c=CAST[k];c.id=k;c.sk=SK_[c.skin]}
-if(typeof module!=='undefined')module.exports={CAST};
+/* 会話の顔だけを持つ敵将と脇役。ゲームの名前: 画像の名前（色と印象の指定は Issue #1 の依頼にある） */
+const SUBFACE={volg:'volg',zahak:'zahak',jilda:'jilda',dreize:'dreize',heidel:'heidel',igna:'igna',kelben:'kelben',bazl:'bazl',goz:'goz',
+ taxman:'taxman',vet:'vet',pow:'pow',cal:'cal',tobi:'tobi',host1:'hosta',host2:'hostb',host3:'hostc',elder:'elder',
+ soldierE:'soldiere',man:'man',oldwoman:'oldwoman',woman:'woman',child:'child',merchant:'merchant',soldierB:'banditf',mageE:'magef',darkE:'darkf'};
+/* 取り込みと確認が済んだ人だけを読み込む。ほかは以前の顔の色を寄せて使う */
+const SUBDONE=[];
+if(typeof module!=='undefined')module.exports={CAST,SUBFACE,SUBDONE};

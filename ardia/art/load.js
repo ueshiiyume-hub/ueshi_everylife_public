@@ -1,8 +1,8 @@
 /* 絵の読み込みと、起動時の切り替え。絵が届かなくても遊べるよう、届いた分から使う */
 (()=>{const now=ART.get(),css=document.getElementById('artCss');ART.put(ART.old);
-const base=k=>!/-(run|charge|recover|recover-b)$/.test(k),keys=Object.keys(RIGMAP),faces=Object.keys(CAST);
+const base=k=>!/-(run|charge|recover|recover-b)$/.test(k),keys=Object.keys(RIGMAP),faces=[...Object.keys(CAST),...SUBDONE];
 const twice=async f=>{try{await f()}catch(e){await new Promise(r=>setTimeout(r,800));try{await f()}catch(e2){/* 届かない絵は、以前の絵か下絵で代える */}}};
-const rig=k=>twice(()=>RIG.load(k,`art/rigs/${k}.webp`,RIGMAP[k])),face=k=>twice(()=>setFace(k,`art/faces/${k}.webp`));
+const rig=k=>twice(()=>RIG.load(k,`art/rigs/${k}.webp`,RIGMAP[k])),face=k=>twice(()=>setFace(k,`art/faces/${SUBFACE[k]||k}.webp`));
 let main=null;
 ART.load=()=>main||(main=Promise.all([...faces.map(face),...keys.filter(base).map(rig)]).then(()=>{ART.ready=true;/* 騎馬の決めの姿は、遊び始めてから順に */ART.keys=(async()=>{for(const k of keys)if(!base(k))await rig(k)})()}));
 /* 章を始める前に待つ。通信が遅いときは待ち切らずに始め、届いた絵から差し替わる */

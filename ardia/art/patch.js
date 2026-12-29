@@ -18,7 +18,7 @@ const MOB={thief:c=>[{...K2.nagi,main:'#5d4b43',trim:'#8a7350'},{shape:'hood',ho
  civ:c=>[c.fem?{...K2.miley,quiver:0,main:c.main,trim:c.trim}:{...K2.yona,ar:0,main:c.main,trim:c.trim},{shape:c.fem?'miley':'yona'}]};
 const mob=(u,w,wp)=>{const n=D.classes[u.cls].look;if(!MOB[n])return null;const c=colorsOf(u),[k,h]=MOB[n](n==='civ'&&!u.id?{...c,main:['#7a6a4e','#6b5a4c','#64704f','#7d5c48'][(u.uid||0)%4]}:c),sk=c.skin;return{o:{id:'mob'+[n,h.shape,c.hair,sk[0]].join(),hair:c.hair,skin:sk[0],skinS:sk[1],mob:{hair:c.hair,sk,eye:'#5a4a40',main:k.main,trim:k.trim,look:{age:c.fem?'女':'男'},...h}},k:{...k,side:c.side,wp:n==='civ'?'none':wp||k.wp,mount:u.mt?k.mount:0}}};
 const look=(u,w)=>{const side=SIDEC[u.side],wt=w&&D.items[w]?D.items[w].t:null,wp=wt?(WP[wt]?wt:'tome'):undefined;if(CAST[u.id]&&K2[u.id]){const k=K2[u.id];return{o:person(u.id),k:{...k,side,wp:wp||k.wp,mount:u.mt?k.mount:0}}}const f=FOE[D.classes[u.cls].look],L=LK[D.classes[u.cls].look]||(f&&RIG.has(f)?{ar:1}:0);return L?{o:person('yuris'),k:{...L,main:side,side,cape:L.horse?F2.dk(side,.35):0,wp:wp||'lance',mount:L.horse&&u.mt?'horse':0}}:mob(u,w,wp)};
-portrait=(id,m)=>CAST[id]&&FACES[id]?F[id]||(F[id]=tm('f',()=>shrink(face200(id),288,288))):once(P0(id,m),.6,.1);
+portrait=(id,m)=>FACES[id]?F[id]||(F[id]=tm('f',()=>shrink(face200(id),288,288))):once(P0(id,m),.6,.1);
 /* 切り分けた絵の名前。人物はそのまま、敵は兵種で決める */
 const FOE={soldier:'soldier',bandit:'bandit',fighter:'bandit',archer:'archer',merc:'merc',myrm:'merc',cav:'cav',gcav:'cav',armor:'armor',mage:'mage',dark:'dark',wyvern:'wyvern'},rigId=u=>u.id&&CAST[u.id]?u.id:FOE[D.classes[u.cls].look],rigOf=u=>{const r=rigId(u);return RIG.has(r)&&!!RIG[r].mount===!!u.mt};
 RIG.of=rigId;
