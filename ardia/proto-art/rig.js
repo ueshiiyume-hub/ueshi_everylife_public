@@ -320,7 +320,10 @@ const RIG={
 ,
  /* 決めの姿（1枚絵）。U 元の絵の横幅の画素、座標も元の画素のまま。N 取り込む大きさ、k 立ち姿に対する拡大率、foot 地面に置く点
   * axis 付け根から先までの骨。near 手前の脚は骨に沿って曲げ、奥の脚は付け根で回すだけにする */
- 'gareth-run':{key:1,U:1536,N:900,k:1.16/1.254,foot:[650,985],tip:[1520,551],legs:{HF:[[470,715]],FF:[[1086,640]],HN:[[425,665],[255,725],[150,870],[90,930]],FN:[[975,680],[1145,800],[1240,885],[1310,925]]},tail:[[400,510],[300,505],[200,560],[90,610],[50,700]],cape:[[600,300],[450,305],[300,320],[110,350]],parts:{
+ 'gareth-run':{key:1,U:1536,N:900,k:1.16/1.254,foot:[650,985],tip:[1520,551],legs:{HF:[[470,715]],FF:[[1086,640]],HN:[[425,665],[255,725],[150,870],[90,930]],FN:[[975,680],[1145,800],[1240,885],[1310,925]]},tail:[[400,510],[300,505],[200,560],[90,610],[50,700]],neck:[[985,485],[1130,420],[1285,400],[1395,510]],cape:[[600,300],[450,305],[300,320],[110,350]],parts:{
+  lance:{poly:[[826,468],[1090,496],[1255,512],[1275,517],[1370,523],[1384,517],[1526,548],[1526,557],[1380,563],[1350,548],[1268,541],[1250,535],[826,494]],fill:[[826,460],[1112,492],[1090,524],[826,500]]},
+  neck:{poly:[[928,300],[985,262],[1440,262],[1440,540],[1330,534],[1306,508],[1290,500],[1240,498],[1190,495],[1128,487],[1106,511],[1080,540],[1060,553],[928,396]],keepl:978},
+  rein:{poly:[[1128,487],[1190,495],[1240,498],[1290,500],[1306,508],[1330,534],[1240,517],[1106,511]]},
   legFF:{poly:[[1074,628],[1190,634],[1245,680],[1300,728],[1315,780],[1306,836],[1265,825],[1240,780],[1230,750],[1200,707],[1160,692],[1078,709],[1050,676],[1068,652]]},
   legFN:{poly:[[940,692],[1000,650],[1040,668],[1062,684],[1078,699],[1112,728],[1152,756],[1185,800],[1262,860],[1315,890],[1348,925],[1345,945],[1255,945],[1230,908],[1190,870],[1100,820],[960,750],[950,722]],keep:706},
   legHN:{poly:[[346,650],[440,650],[452,706],[404,732],[372,748],[310,757],[232,814],[182,892],[115,944],[48,957],[50,895],[90,870],[118,872],[122,846],[150,833],[190,780],[208,735],[236,684],[290,682],[330,663]],keep:664},
@@ -400,16 +403,21 @@ RIG.draw=(cv,id,ps,{cx,gy,s,hs=1})=>{const x=cv.getContext('2d'),R=RIG[id],A=RIG
 /* 決めの姿を描く。o.ph 駆け足の拍子（0 伸びきった形、.5 脚を集めた形、1で一巡）、o.set 突撃のあと脚をゆるめる量、o.aim 槍を上げる角度、o.t 時刻 */
 RIG.key=(cv,id,o,{cx,gy,s})=>{const x=cv.getContext('2d'),R=RIG[id],A=RIGS[id],rd=Math.PI/180,t=o.t||0,P=n=>{const r=A.map[n];if(r)x.drawImage(A.img,...r)},rot=(p,a)=>{x.translate(...p);x.rotate(a*rd);x.translate(-p[0],-p[1])},grp=f=>{x.save();f();x.restore()};
  /* 骨に沿って細い帯に分け、少しずつ向きを変えて並べる。つなぎ目が割れず、なめらかに曲がる。th(u) 付け根からuの所の回転 */
- const bend=(n,ax,th,wd,M=14)=>{const L=[0];for(let i=1;i<ax.length;i++)L.push(L[i-1]+Math.hypot(ax[i][0]-ax[i-1][0],ax[i][1]-ax[i-1][1]));const T=L[L.length-1],at=u=>{const d=u*T;let i=1;while(i<L.length-1&&L[i]<d)i++;const k=(d-L[i-1])/(L[i]-L[i-1]);return[ax[i-1][0]+(ax[i][0]-ax[i-1][0])*k,ax[i-1][1]+(ax[i][1]-ax[i-1][1])*k]},p=[...Array(M+1)].map((_,i)=>at(i/M)),nr=p.map((_,i)=>{const a=p[Math.max(0,i-1)],b=p[Math.min(M,i+1)],d=Math.hypot(b[0]-a[0],b[1]-a[1])||1;return[(b[0]-a[0])/d,(b[1]-a[1])/d]});let q=[...p[0]];
-  for(let i=0;i<M;i++){const a=th((i+.5)/M),r=a*rd,w=wd((i+.5)/M),e0=i?3:300,e1=i<M-1?3:300,c=(j,v,e)=>[p[j][0]-nr[j][1]*v+nr[j][0]*e,p[j][1]+nr[j][0]*v+nr[j][1]*e];grp(()=>{x.translate(q[0],q[1]);x.rotate(r);x.translate(-p[i][0],-p[i][1]);x.beginPath();[c(i,-w,-e0),c(i+1,-w,e1),c(i+1,w,e1),c(i,w,-e0)].forEach((z,j)=>j?x.lineTo(...z):x.moveTo(...z));x.closePath();x.clip();P(n)});const dx=p[i+1][0]-p[i][0],dy=p[i+1][1]-p[i][1];q=[q[0]+dx*Math.cos(r)-dy*Math.sin(r),q[1]+dx*Math.sin(r)+dy*Math.cos(r)]}};
- const run=o.ph!==undefined,g=d=>run?.5-.5*Math.cos((o.ph-d)*Math.PI*2):0,z=o.set||0,sm=(u,a,b)=>{const k=Math.max(0,Math.min(1,(u-a)/(b-a)));return k*k*(3-2*k)},leg=(n,up,lo)=>bend('leg'+n,R.legs[n],u=>up*sm(u,0,.3)+lo*sm(u,.38,.62),u=>100-52*Math.min(1,u*2)),wv=(a,f,p)=>u=>a*u*Math.sin(t*f-u*4.2+p);
+ const bend=(n,ax,th,wd,M=14,ov=0)=>{const L=[0];for(let i=1;i<ax.length;i++)L.push(L[i-1]+Math.hypot(ax[i][0]-ax[i-1][0],ax[i][1]-ax[i-1][1]));const T=L[L.length-1],at=u=>{const d=u*T;let i=1;while(i<L.length-1&&L[i]<d)i++;const k=(d-L[i-1])/(L[i]-L[i-1]);return[ax[i-1][0]+(ax[i][0]-ax[i-1][0])*k,ax[i-1][1]+(ax[i][1]-ax[i-1][1])*k]},p=[...Array(M+1)].map((_,i)=>at(i/M)),nr=p.map((_,i)=>{const a=p[Math.max(0,i-1)],b=p[Math.min(M,i+1)],d=Math.hypot(b[0]-a[0],b[1]-a[1])||1;return[(b[0]-a[0])/d,(b[1]-a[1])/d]});let q=[...p[0]];/* 描かずに先の位置だけ求める */if(!n){for(let i=0;i<M;i++){const r=th((i+.5)/M)*rd,dx=p[i+1][0]-p[i][0],dy=p[i+1][1]-p[i][1];q=[q[0]+dx*Math.cos(r)-dy*Math.sin(r),q[1]+dx*Math.sin(r)+dy*Math.cos(r)]}return q}
+  for(let i=0;i<M;i++){const a=th((i+.5)/M),r=a*rd,w=wd((i+.5)/M),e0=i?3+ov*w*Math.abs(a-th((i-.5)/M))*rd:300,e1=i<M-1?3+ov*w*Math.abs(th((i+1.5)/M)-a)*rd:300,c=(j,v,e)=>[p[j][0]-nr[j][1]*v+nr[j][0]*e,p[j][1]+nr[j][0]*v+nr[j][1]*e];grp(()=>{x.translate(q[0],q[1]);x.rotate(r);x.translate(-p[i][0],-p[i][1]);x.beginPath();[c(i,-w,-e0),c(i+1,-w,e1),c(i+1,w,e1),c(i,w,-e0)].forEach((z,j)=>j?x.lineTo(...z):x.moveTo(...z));x.closePath();x.clip();P(n)});const dx=p[i+1][0]-p[i][0],dy=p[i+1][1]-p[i][1];q=[q[0]+dx*Math.cos(r)-dy*Math.sin(r),q[1]+dx*Math.sin(r)+dy*Math.cos(r)]}const E=p[M],r=th((M-.5)/M)*rd;return v=>[q[0]+(v[0]-E[0])*Math.cos(r)-(v[1]-E[1])*Math.sin(r),q[1]+(v[0]-E[0])*Math.sin(r)+(v[1]-E[1])*Math.cos(r)]};
+ const run=o.ph!==undefined||o.brk!==undefined,g=d=>o.ph!==undefined?.5-.5*Math.cos((o.ph-d)*Math.PI*2):0,z=o.set||0,sm=(u,a,b)=>{const k=Math.max(0,Math.min(1,(u-a)/(b-a)));return k*k*(3-2*k)},br=o.brk,bk=br!==undefined,
+  /* 手前の脚の角度 [上,下,ひづめ]。駆け足、制動（前脚を突っ張り、後ろ脚を腹の下へ寄せる）、突撃のあと */
+  LG=bk?{HN:[-40+10*br,-24+10*br,0],FN:[14+24*br,10+18*br,-20-22*br]}:run?{HN:[-40*g(.04),-32*g(0),0],FN:[36*g(0),62*g(.06)+16*Math.sin(Math.PI*g(0)),-34*g(0)]}:{HN:[-13*z,-5*z,0],FN:[12*z,3*z,-12*z]},
+  lt=n=>{const[a,b,c]=LG[n];return u=>a*sm(u,0,.36)+b*sm(u,.36,.62)+c*sm(u,.74,.92)},leg=n=>bend('leg'+n,R.legs[n],lt(n),u=>100-52*Math.min(1,u*2),18),pt=bk?-8*(1-br):run?Math.sin(o.ph*Math.PI*2)*2.6:0,PV=bk?[430,640]:[650,600],
+  /* 一番低いひづめが地面に着く高さ。駆け足では、地面より上なら浮いたままにする */
+  low=Math.max(...['HN','FN'].map(n=>{const p=bend(0,R.legs[n],lt(n),0,18),a=pt*rd;return PV[1]+(p[0]-PV[0])*Math.sin(a)+(p[1]-PV[1])*Math.cos(a)}))+18,ly=R.foot[1]-low,wv=(a,f,p)=>u=>a*u*Math.sin(t*f-u*4.2+p);
  x.save();x.imageSmoothingQuality='high';x.translate(cx,gy);const S=s*R.k;x.scale(S,S);x.translate(-R.foot[0],-R.foot[1]);
- if(run){const h=Math.sin(o.ph*Math.PI*2);x.translate(0,-72*Math.min(1,g(0)*2.3));rot([650,600],h*2.6)}
- else x.translate(0,-40*z);
- bend('cape',R.cape,wv(run?17:12,17,0),()=>240,16);bend('tail',R.tail,wv(run?15:10,15,1),()=>170,14);
- grp(()=>{rot(R.legs.HF[0],run?-34*g(.1):z*7);P('legHF')});grp(()=>{rot(R.legs.FF[0],run?50*g(.12):z*10);P('legFF')});
- P('body');
- if(run){leg('HN',-46*g(.04),-30*g(0));leg('FN',38*g(0),66*g(.06))}else{leg('HN',-13*z,-5*z);leg('FN',12*z,3*z)}
+ x.translate(0,bk||z?ly:run?Math.min(0,ly)-8*g(0):0);rot(PV,pt);const cp=()=>bend('cape',R.cape,u=>wv(run?17:12,17,0)(u)*(1-.6*(br||0))-(br||0)*46*sm(u,0,.9),()=>240,20,.9);
+ if(!bk)cp();bend('tail',R.tail,u=>wv(run?15:10,15,1)(u)-(br||0)*46*sm(u,0,.8),()=>170,14);
+ grp(()=>{rot(R.legs.HF[0],bk?-24:run?-34*g(.1):z*7);P('legHF')});grp(()=>{rot(R.legs.FF[0],bk?22+24*br:run?46*g(.2):z*10);P('legFF')});
+ P('body');if(bk)cp();
+ /* 首。駆け足では胴の上下に遅れてうなずき、制動では起こす */if(A.map.neck){const a=bk?4+18*br:3*Math.sin((o.ph-.16)*Math.PI*2);const at=bend('neck',R.neck,u=>-a*sm(u,0,.5)+a*.45*sm(u,.6,.85),()=>190,16),b=at([1322,508]);/* 手綱は首の動きに合わせて引き直す */x.lineCap='round';for(const[w,k]of[[15,'#3d2a24'],[10,'#74564b']]){x.lineWidth=w;x.strokeStyle=k;x.beginPath();x.moveTo(1078,487);x.quadraticCurveTo(1190,(487+b[1])/2+16,b[0],b[1]);x.stroke()}P('lance')}
+ leg('HN');leg('FN');
  if(A.map.arm)grp(()=>{rot(R.armAt,(o.aim||0)+z*4);const m=x.getTransform();P('arm')});
  x.restore();cv.tip=null;return cv};
 /* 地図の駒。縮むと線が消えるので、縁取りをして明暗を強める */
