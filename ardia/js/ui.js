@@ -17,7 +17,7 @@ function ask(html, btns = ['はい', 'いいえ'], o = {}) { return new Promise(
 async function toast(html, ms = 1100) { const t = $('toast'); t.innerHTML = html; t.hidden = false; await sleep(ms); t.hidden = true; }
 async function banner(text, sub, col) { const b = $('banner'); b.style.setProperty('--c', col); b.innerHTML = `${text}${sub ? `<small>${sub}</small>` : ''}`; b.hidden = false; b.style.animation = 'none'; void b.offsetWidth; b.style.animation = ''; await sleep(1100); b.hidden = true; }
 async function fade(on) { $('fade').classList.toggle('on', on); await new Promise(r => { const s = session; setTimeout(() => { if (s === session) r(); }, 370); }); }
-const tipOn = (h, btn) => { $('tip').innerHTML = h + (btn ? `<button class="btn" data-esc id="tipB">${btn}</button>` : ''); $('tip').hidden = false; if (btn) $('tipB').onclick = () => emit({ t: 'cancel' }); };
+const tipOn = (h, btn, hot, ev) => { $('tip').classList.toggle('hot', !!hot); $('tip').innerHTML = `<span>${h}</span>` + (btn ? `<button class="btn" data-esc id="tipB">${btn}</button>` : ''); $('tip').hidden = false; if (btn) $('tipB').onclick = () => emit({ t: ev || 'cancel' }); };
 const tipOff = () => { $('tip').hidden = true; };
 /* ---------- 行動メニュー ---------- */
 function cmdMenu(items, u, title) { // items:[{l,v,s,dis}]
@@ -40,7 +40,9 @@ function showInfo() {
   const { x, y } = V.cur, ac = (chap().acts || []).find(a => a.x === x && a.y === y), T = D.terrain[ter(x, y)]; let u = unitAt(x, y); if (u && !seen(u)) u = null; const w = u && eqw(u);
   b.innerHTML = (u ? `<div class="u"><canvas id="inC"></canvas><div><div class="${u.side === 'e' ? 'red' : u.side === 'n' ? 'green' : 'blue'}">${u.n}</div><div style="font-size:14px">${cls(u).n}　Lv${u.lv}</div>${barH(u.hp, u.st.hp)}<div style="font-size:14px">HP ${u.hp}/${u.st.hp}</div></div></div><div class="t"><span>${w ? it(w).n : stavesOf(u)[0] ? it(stavesOf(u)[0]).n : '武器なし'}</span><button class="btn" id="inB">詳細</button></div>` : '') + `<div class="t"><span>${T.n}</span><span>回避${T.av >= 0 ? '+' : ''}${T.av}　守備+${T.df}${T.hl ? `　回復${T.hl}%` : ''}</span></div>` + (ac ? `<div class="t"><span class="gold">仕掛け：${ac.n}</span><span>${actDone(ac.id) ? '済み' : actOn(ac) ? '' : '今は使えない'}</span></div>` : '');
   b.hidden = false; if (u) { paintUnit($('inC'), u); $('inB').onclick = () => status(u, S.units.filter(o => o.on && !o.by && o.side === u.side && seen(o))); }
-  const sy = (y * ts() - V.y) / V.dpr, sx = (x * ts() - V.x) / V.dpr; const low = sy > innerHeight - 260 && sx < 300; b.style.left = low ? 'auto' : ''; b.style.right = low ? '8px' : '';
+  /* 選んだ升を隠すなら反対側へ寄せる。どちらでも隠れる狭い画面では、地図のほうを持ち上げる */
+  const a = $('app').getBoundingClientRect(), T1 = ts() / V.dpr, sx = (x * ts() - V.x) / V.dpr, sy = (y * ts() - V.y) / V.dpr, over = () => { const r = b.getBoundingClientRect(), l = r.left - a.left, t = r.top - a.top; return sx + T1 > l - 4 && sx < l + r.width + 4 && sy + T1 > t - 4 ? sy + T1 - t + 6 : 0; }, side = r => { b.style.left = r ? 'auto' : ''; b.style.right = r ? 'calc(8px + var(--sar))' : ''; };
+  side(0); if (over()) { side(1); const d = over(); if (d) { side(0); if (!drag) { let k0 = 0; tween(CALM ? 1 : 160, k => { V.y += d * V.dpr * (k - k0); k0 = k; }); } } }
 }
 /* ---------- 会話 ---------- */
 function talk(script, o = {}) {

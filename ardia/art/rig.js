@@ -431,6 +431,11 @@ const RIG={
   cape:{poly:[[120,140],[620,140],[615,190],[612,230],[618,250],[618,285],[612,310],[602,330],[615,355],[630,370],[600,400],[582,430],[580,445],[540,445],[490,442],[450,452],[420,475],[380,492],[340,525],[312,560],[285,566],[262,562],[200,575],[130,625],[120,625]],keepx:560},
   over:{copy:1,poly:[[478,462],[485,448],[502,450],[668,450],[660,440],[655,410],[628,370],[602,335],[610,305],[680,305],[680,380],[700,420],[722,450],[720,480],[672,480],[668,470],[502,470],[490,474],[480,470]]}}}
 };
+/* 持ち替え。絵の武器と装備の種類が違うときは、別の人物の絵から武器だけを借りて、自分の手に持たせる
+ * wk 絵の武器、g 握った手の範囲 [左,右,高さ]（武器の向きに沿った、手首を中心に起こした座標ではなく元の絵の画素） */
+const GRIP={yuris:['sword',514,574,540],soldier:['lance',434,517,523],bandit:['axe',516,584,531],orgh:['axe',493,581,512],vict:['sword',466,528,554],nagi:['sword',522,574,543],merc:['sword',456,519,553],isane:['sword'],fana:['sword'],yona:['lance'],
+ bram:['lance',326,406,555],armor:['lance',425,502,532],rent:['lance',374,438,470],therese:['lance',424,474,470],ragnar:['lance',388,450,470],cav:['lance',422,474,465],wyvern:['lance',446,502,473],gareth:['lance',373,438,455]},
+ LEND={sword:'merc',axe:'orgh',lance:'soldier'},HILT={sword:['#7b4335',26],axe:['#8a6a4c',30],lance:['#8a6a4c',19]};
 const RIGS={};// 名前 -> {img, map}
 RIG.load=async(id,url,map)=>{const i=new Image;i.src=url;await i.decode();RIGS[id]={img:i,map,get dark(){return shade(id)}}};
 /* 奥の手足に使う暗い写し。端末の記憶を使いすぎないよう、最近の分だけ持つ */
@@ -462,7 +467,13 @@ RIG.draw=(cv,id,ps,{cx,gy,s,hs=1})=>{const x=cv.getContext('2d'),R=RIG[id],A=RIG
  const shield=(u,f,l)=>{const rd=Math.PI/180,D=RIGS[R.shield],r=D.map.shield,h=R.shh||265,w=h*r[6]/r[7]*.72,X=SH[0]+Math.cos(u*rd)*L1+Math.cos(f*rd)*L2,Y=SH[1]+Math.sin(u*rd)*L1+Math.sin(f*rd)*L2;grp(()=>{x.translate(X+6,Y);x.rotate((-l*.8-4+(q.sr||0))*rd);x.drawImage(D.img,r[0],r[1],r[2],r[3],-w/2,-h*.46,w,h)})};
  /* 奥の手で武器の柄を握る。d 手前の手からの距離 */
  const offGrip=d=>{const rd=Math.PI/180,e=tn(R.elbow,R.shoulder,au),w=tn(R.wrist,R.elbow,af),a=(aw+R.ang[2])*rd,g=[R.shoulder[0]+e[0]+w[0]+Math.cos(a)*d,R.shoulder[1]+e[1]+w[1]+Math.sin(a)*d],dx=g[0]-SH[0],dy=g[1]-SH[1],l=Math.min(L1+L2-1,Math.max(40,Math.hypot(dx,dy))),b=Math.atan2(dy,dx),u=b+Math.acos(Math.max(-1,Math.min(1,(L1*L1+l*l-L2*L2)/(2*L1*l)))),E=[SH[0]+Math.cos(u)*L1,SH[1]+Math.sin(u)*L1];offArm(u/rd,Math.atan2(SH[1]+Math.sin(b)*l-E[1],SH[0]+Math.cos(b)*l-E[0])/rd)};
- const arm=()=>{if(B)string(q.bow||0);grp(()=>{rot(R.shoulder,au);P('sleeve');rot(R.elbow,af-au);grp(()=>{rot(R.wrist,aw-af);if(R.tip){const m=x.getTransform(),z=p=>[m.a*p[0]+m.c*p[1]+m.e,m.b*p[0]+m.d*p[1]+m.f];cv.tip=z(R.tip);cv.base=z([R.wrist[0]+(R.tip[0]-R.wrist[0])*.35,R.wrist[1]+(R.tip[1]-R.wrist[1])*.35])}if(q.nw)A.map.hand?P('hand'):fist(R.wrist);else P('sword')});P('forearm')});grp(()=>{rot(R.shoulder,Math.max(-55,Math.min(20,au*.45)));P('pauldron')})};
+ const arm=()=>{if(B)string(q.bow||0);grp(()=>{rot(R.shoulder,au);P('sleeve');rot(R.elbow,af-au);grp(()=>{rot(R.wrist,aw-af);if(R.tip){const m=x.getTransform(),z=p=>[m.a*p[0]+m.c*p[1]+m.e,m.b*p[0]+m.d*p[1]+m.f];cv.tip=z(R.tip);cv.base=z([R.wrist[0]+(R.tip[0]-R.wrist[0])*.35,R.wrist[1]+(R.tip[1]-R.wrist[1])*.35])}if(q.nw)A.map.hand?P('hand'):fist(R.wrist);else if(lend)hold();else P('sword')});P('forearm')});grp(()=>{rot(R.shoulder,Math.max(-55,Math.min(20,au*.45)));P('pauldron')})};
+ /* 借りた武器を握る。元の持ち主の手の所は柄の色で埋め、自分の手を上に重ねる */
+ const me=GRIP[id],ln0=q.wk&&me&&me[1]&&me[0]!==q.wk&&LEND[q.wk],lend=ln0&&RIGS[ln0]?ln0:0;
+ const hold=()=>{const L=RIG[lend],D=RIGS[lend],g=GRIP[lend],r=D.map.sword,a=(R.ang[2]-L.ang[2])*Math.PI/180,H=[(me[1]+me[2])/2,me[3]],G=[(g[1]+g[2])/2,g[3]],[hc,hw]=HILT[q.wk],w=(g[2]-g[1])/2-4,put=p=>{const u=p[0]-G[0],v=p[1]-G[1];return[H[0]+u*Math.cos(a)-v*Math.sin(a),H[1]+u*Math.sin(a)+v*Math.cos(a)]};
+  grp(()=>{x.translate(...H);x.rotate(R.ang[2]*Math.PI/180);x.fillStyle='#3e2c25';x.fillRect(-w-4,-hw/2,w*2+8,hw);x.fillStyle=hc;x.fillRect(-w-4,-hw/2+3,w*2+8,hw-6);for(const s of[-1,1])grp(()=>{x.beginPath();s<0?x.rect(-900,-500,900-w,1e3):x.rect(w,-500,900,1e3);x.clip();x.rotate(-L.ang[2]*Math.PI/180);x.translate(-G[0],-G[1]);x.drawImage(D.img,...r)})});
+  const m=x.getTransform(),z=p=>[m.a*p[0]+m.c*p[1]+m.e,m.b*p[0]+m.d*p[1]+m.f],T=put(L.tip);cv.tip=z(T);cv.base=z([H[0]+(T[0]-H[0])*.35,H[1]+(T[1]-H[1])*.35]);
+  if(A.map.hand)P('hand');else grp(()=>{x.beginPath();x.rect(me[1]-3,me[3]-60,me[2]-me[1]+6,120);x.clip();P('sword')})};
  const head=()=>grp(()=>{rot(R.neck,-q.lean*.45);if(hs!==1){x.translate(...R.neck);x.scale(hs,hs);x.translate(-R.neck[0],-R.neck[1])}P('head')});
  if(R.mount){const w=q.gp??(q.t||0)*15,sw=(k,a)=>grp(()=>{rot(R.parts[k].pivot,a);P(k)});/* 馬の脚は付け根と中ほどの2か所で曲げる。run 走る勢い、rear 前脚を上げる量 */
   const go=q.run||0,re=q.rear||0,kn=R.knee,lg=(k,ph,fr)=>{if(q.trot)ph={legHN:0,legFF:.35,legHF:Math.PI,legFN:Math.PI+.35}[k];const FL=R.fly,s0=Math.sin(w+ph),up=Math.max(0,Math.cos(w+ph)),dg=Math.sin((q.t||0)*2.6+ph)*3,a=FL?(fr?16+go*14:16+go*16)+dg:go*(fr?-24:-20)*s0-(fr?re*34:-re*5),b=FL?(fr?22:-20)+dg:go*(fr?52:-34)*up+(fr?re*70:0),n=kn[k];grp(()=>{rot(R.parts[k].pivot,a);grp(()=>{rot(n,b);Q(k,n[1]-8,2e3)});Q(k,0,n[1]+6)})};

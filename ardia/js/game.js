@@ -139,9 +139,10 @@ async function ended() {
 async function playerPhase() {
   while (true) {
     calcDanger(); clearRange(); showInfo(); hudOn(); const ready = field('p').filter(u => !u.act && !(u.stt && u.stt.k === 'sleep'));
-    if (!ready.length) { if (OPT.autoend) { await sleep(350); return false; } $('bEnd').classList.add('on'); } else $('bEnd').classList.remove('on');
-    const ev = await waitInput();
-    if (ev.t === 'end') { if (ready.length && await ask(`<p>まだ動ける者が${ready.length}人います。ターンを終えますか？</p>`, ['終える', '戻る']) !== 0) continue; Snd.se('ok'); clearRange(); return false; }
+    $('bNext').innerHTML = `次へ<small>${ready.length || ''}</small>`; $('bEnd').classList.toggle('on', !ready.length);
+    if (!ready.length) { if (OPT.autoend) { await sleep(350); return false; } tipOn('全員の行動が済みました', 'ターン終了', 1, 'end'); }
+    const ev = await waitInput(); tipOff();
+    if (ev.t === 'end') { if (ready.length && await ask(`<p>まだ動ける者が${ready.length}人います（${ready.slice(0, 4).map(u => u.n).join('、')}${ready.length > 4 ? ' ほか' : ''}）。<br>ターンを終えますか？</p>`, ['終える', '戻る']) !== 0) continue; Snd.se('ok'); clearRange(); return false; }
     if (ev.t === 'next') { if (!ready.length) continue; const i = ready.findIndex(u => u.x === V.cur.x && u.y === V.cur.y), u = ready[(i + 1) % ready.length]; Snd.se('cur'); await panTo(u.x, u.y); V.cur = { x: u.x, y: u.y }; continue; }
     if (ev.t === 'danger') { V.dangerOn = !V.dangerOn; $('bDanger').classList.toggle('on', V.dangerOn); Snd.se('cur'); continue; }
     if (ev.t === 'menu') { if (await fieldMenu()) return true; continue; }
@@ -165,19 +166,19 @@ async function rewind(lost) {
 const pack0 = o => o && JSON.stringify(o.S) === JSON.stringify(S);
 /* ---------- 一人の行動 ---------- */
 async function control(u, canto) {
-  const ox = u.x, oy = u.y;
+  const ox = u.x, oy = u.y; let out = 0;
   while (true) {
-    const r = reach(u, canto); const stop = new Set([...r.values()].filter(n => canStop(u, n.x, n.y)).map(n => key(n.x, n.y))); V.sel = u; V.move = stop; const at = canto === undefined ? attackTiles(u, r) : new Set(); V.atk = new Set([...at].filter(k => !stop.has(k))); V.path = null; showInfo(); if (canto !== undefined) tipOn('再移動先を選ぶ', 'ここで待機');
+    const r = reach(u, canto); const stop = new Set([...r.values()].filter(n => canStop(u, n.x, n.y)).map(n => key(n.x, n.y))); V.sel = u; V.move = stop; const at = canto === undefined ? attackTiles(u, r) : new Set(); V.atk = new Set([...at].filter(k => !stop.has(k))); V.path = null; showInfo(); if (canto !== undefined) { if (V.cur.x !== u.x || V.cur.y !== u.y) { V.cur = { x: u.x, y: u.y }; showInfo(); } await panTo(u.x, u.y); /* 案内は、押せるようになってから出す */ tipOn(out ? '青いマスの外です' : `${u.n}は、まだ動けます`, 'ここで待機', 1); out = 0; }
     const ev = await waitInput((x, y) => { V.path = stop.has(key(x, y)) ? pathTo(r, x, y) : null; }); tipOff(); V.path = null;
-    if (ev.t !== 'tap') { clearRange(); if (canto === undefined) Snd.se('no'); if (['end', 'menu', 'danger', 'next'].includes(ev.t) && canto === undefined) setTimeout(() => emit(ev), 0); return; }
+    if (ev.t !== 'tap') { clearRange(); if (canto === undefined) Snd.se('no'); if (['end', 'menu', 'danger', 'next'].includes(ev.t) && (canto === undefined || ev.t === 'end')) setTimeout(() => emit(ev), 0); return; }
     const o = unitAt(ev.x, ev.y), k = key(ev.x, ev.y);
     // 敵を直接指定
     if (o && o !== u && hostile(o, u) && seen(o) && at.has(k) && !o.safe) {
       let best = null; for (const w of weaponsOf(u)) for (const n of r.values()) { if (!stop.has(key(n.x, n.y)) || !inRange(it(w), Math.abs(n.x - o.x) + Math.abs(n.y - o.y))) continue; const s = evalAttack(u, o, w, n.x, n.y) - n.c * 0.15 - weaponsOf(u).indexOf(w) * 0.6; if (!best || s > best.s) best = { s, n, w }; }
       if (best) { clearRange(); const res = await moveAct(u, pathTo(r, best.n.x, best.n.y), { target: o, w: best.w }, ox, oy); if (res) return; continue; }
     }
-    if (o && o !== u && o.side === 'p' && !stop.has(k)) { if (canto !== undefined) continue; clearRange(); setTimeout(() => emit(ev), 0); return; }
-    if (!stop.has(k)) { if (canto !== undefined) continue; Snd.se('no'); clearRange(); return; }
+    if (o && o !== u && o.side === 'p' && !stop.has(k)) { if (canto !== undefined) { out = 1; Snd.se('no'); continue; } clearRange(); setTimeout(() => emit(ev), 0); return; }
+    if (!stop.has(k)) { if (canto !== undefined) { out = 1; Snd.se('no'); continue; } Snd.se('no'); clearRange(); return; }
     Snd.se('ok'); clearRange(); const path = pathTo(r, ev.x, ev.y); if (canto !== undefined) { await walkSafe(u, path); return; }
     if (await moveAct(u, path, null, ox, oy)) return;
   }

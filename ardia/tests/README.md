@@ -44,6 +44,7 @@ node ardia/tests/run.js --full
 | bonds-1, bonds-2, bonds-extra | `ui-bonds.js` `ui-bonds-extra.js` | 縁、外伝への分岐、後の章への反映、結末 |
 | art | `ui-art.js` | 新しい絵と以前の絵をその場で切り替えられ、進行が変わらない。画像が届かない・遅い・直接開いた場合も遊べる |
 | battle | `ui-battle.js` | 戦闘の場面75通りが、止まらず最後まで再生される |
+| tap | `ui-tap.js` | 全章のどの升も、見出しや情報窓に隠れず押せる位置まで動かせる（4種類の画面寸法）。捕獲や再移動のあと、全員が行動を終えたら必ず敵の番へ進める |
 | mobile-tall, mobile-wide | `ui-mobile.js` | スマホの縦横で主な画面が横にはみ出さない |
 | bot-0〜9（`--full`） | `bot.js` | 強化した味方で、各章を操作だけでクリアできる |
 

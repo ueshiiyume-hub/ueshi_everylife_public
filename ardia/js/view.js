@@ -19,19 +19,25 @@ const PALS = ['field', 'field', 'field', 'forest', 'field', 'field', 'wheat', 'a
 
 function resize() {
   V.dpr = Math.min(3, window.devicePixelRatio || 1); const r = $('app').getBoundingClientRect(); V.W = cv.width = Math.max(1, Math.round(r.width * V.dpr)); V.H = cv.height = Math.max(1, Math.round(r.height * V.dpr));
-  autoZoom(); clampCam();
+  V.padB = 0; autoZoom(); clampCam(true);
 }
 function autoZoom() { const want = r => Math.max(1, Math.round(r * V.dpr / 32)); const w = V.W / V.dpr; const base = w < 560 ? 42 : w < 1000 ? 48 : 64; V.k = Math.max(1, want(base) + OPT.zoom); if (V.k * 32 / V.dpr < 26) V.k++; }
 const ts = () => V.k * 32;
 const mapW = () => S.map[0].length * ts(), mapH = () => S.map.length * ts();
-function clampCam() {
-  if (!S || !S.map) return; const padT = 64 * V.dpr, padB = (V.W < 640 * V.dpr ? 196 : 40) * V.dpr, padX = 12 * V.dpr;
-  V.x = mapW() + padX * 2 <= V.W ? (mapW() - V.W) / 2 : clamp(V.x, -padX, mapW() - V.W + padX);
-  V.y = mapH() + padT + padB <= V.H ? (mapH() - V.H - (padT - padB) * 0.6) / 2 : clamp(V.y, -padT, mapH() - V.H + padB);
+/* 上の見出しと左下の情報窓が隠す高さ（実測）。t 上、b 自動で映すときの下、lb 指で動かせる下の端。
+ * どの升も、必ず見出しと情報窓の間まで動かせるようにする */
+function pads() {
+  const a = $('app').getBoundingClientRect(), h = $('hud'), n = $('info'), tp = $('tip'); if (!h.hidden) V.padT = h.getBoundingClientRect().bottom - a.top + 8; if (!n.hidden) V.padB = Math.max(V.padB || 0, n.offsetHeight + 16);
+  const t = Math.max(V.padT || 64, tp.hidden ? 0 : tp.getBoundingClientRect().bottom - a.top + 8), lb = Math.min(V.padB || 150, a.height * 0.5); return { t: t * V.dpr, b: (a.width < 1000 ? lb : 40) * V.dpr, lb: lb * V.dpr };
 }
-function centerOn(x, y) { V.x = x * ts() + ts() / 2 - V.W / 2; V.y = y * ts() + ts() / 2 - V.H / 2; clampCam(); }
+function clampCam(tight) {
+  if (!S || !S.map) return; const p = pads(), padT = p.t, padB = tight ? p.b : p.lb, padX = 12 * V.dpr;
+  V.x = mapW() + padX * 2 <= V.W ? (mapW() - V.W) / 2 : clamp(V.x, -padX, mapW() - V.W + padX);
+  const y0 = -padT, y1 = mapH() - V.H + padB; V.y = tight && y1 <= y0 ? (y0 + y1) / 2 : clamp(V.y, Math.min(y0, y1), Math.max(y0, y1));
+}
+function centerOn(x, y) { V.x = x * ts() + ts() / 2 - V.W / 2; const p = pads(); V.y = y * ts() + ts() / 2 - (V.H + p.t - p.b) / 2; clampCam(true); }
 async function panTo(x, y, force) {
-  const m = ts() * 2.2, sx = x * ts() - V.x, sy = y * ts() - V.y; if (!force && sx > m && sy > m + 30 * V.dpr && sx < V.W - m - ts() && sy < V.H - m - ts()) return;
+  const m = ts() * 2.2, p = pads(), sx = x * ts() - V.x, sy = y * ts() - V.y; if (!force && sx > m && sy > Math.max(m + 30 * V.dpr, p.t) && sx < V.W - m - ts() && sy < V.H - Math.max(m, p.b) - ts()) return;
   const x0 = V.x, y0 = V.y; centerOn(x, y); const x1 = V.x, y1 = V.y; V.x = x0; V.y = y0; if (Math.hypot(x1 - x0, y1 - y0) < 4) return;
   await tween(CALM ? 1 : 220, k => { const e = k * (2 - k); V.x = x0 + (x1 - x0) * e; V.y = y0 + (y1 - y0) * e; });
 }
@@ -105,7 +111,7 @@ function sparkle(x, y, col, n = 14) { V.fx.push({ d: 0.8, draw(a, px, py, k, T) 
 async function walk(u, path) {
   if (path.length < 2) { [u.x, u.y] = path[path.length - 1]; return; }
   const o = { x: u.x, y: u.y, walk: 1, face: u.side === 'e' ? -1 : 1 }; V.off.set(u.uid, o); let lx = u.x, ly = u.y; const snd = isFly(u) ? 'fly' : u.mt ? 'hoof' : 'step';
-  for (let i = 1; i < path.length; i++) { const [x, y] = path[i]; if (x !== lx) o.face = x > lx ? 1 : -1; if (i % 2) Snd.se(snd); const a = lx, b = ly; await tween(85, k => { o.x = a + (x - a) * k; o.y = b + (y - b) * k; }); lx = x; ly = y; if (V.follow) { const sx = x * ts() - V.x, sy = y * ts() - V.y, m = ts() * 1.5; if (sx < m || sy < m || sx > V.W - m * 1.6 || sy > V.H - m * 1.6) await panTo(x, y); } }
+  for (let i = 1; i < path.length; i++) { const [x, y] = path[i]; if (x !== lx) o.face = x > lx ? 1 : -1; if (i % 2) Snd.se(snd); const a = lx, b = ly; await tween(85, k => { o.x = a + (x - a) * k; o.y = b + (y - b) * k; }); lx = x; ly = y; if (V.follow) { const sx = x * ts() - V.x, sy = y * ts() - V.y, m = ts() * 1.5, p = pads(); if (sx < m || sy < Math.max(m, p.t) || sx > V.W - m * 1.6 || sy > V.H - Math.max(m * 1.6, p.b + ts())) await panTo(x, y); } }
   u.x = lx; u.y = ly; V.off.delete(u.uid);
 }
 
@@ -121,10 +127,10 @@ const gap = () => { const [a, b] = [...ptr.values()]; return Math.hypot(a.client
 cv.addEventListener('pointermove', e => {
   if (!S || !S.map) return; if (ptr.has(e.pointerId)) ptr.set(e.pointerId, e);
   if (ptr.size === 2) { const g = gap(); if (g / pinch > 1.35) { zoom(1); pinch = g; } else if (g / pinch < 0.74) { zoom(-1); pinch = g; } return; }
-  if (drag) { const dx = e.clientX - drag.x, dy = e.clientY - drag.y; if (!drag.m && Math.hypot(dx, dy) > 9) drag.m = true; if (drag.m) { V.x = drag.vx - dx * V.dpr; V.y = drag.vy - dy * V.dpr; clampCam(); } }
+  if (drag) { const dx = e.clientX - drag.x, dy = e.clientY - drag.y; if (!drag.m && Math.hypot(dx, dy) > 9) { drag.m = true; $('info').classList.add('mv'); } if (drag.m) { V.x = drag.vx - dx * V.dpr; V.y = drag.vy - dy * V.dpr; clampCam(); } }
   else if (e.pointerType === 'mouse' && V.on) { const t = evTile(e); setCur(t.x, t.y, true); }
 });
-const pup = e => { ptr.delete(e.pointerId); if (drag && !drag.m && e.type === 'pointerup' && V.on && S && S.map) { if (drag.btn === 2) emit({ t: 'cancel' }); else { const t = evTile(e); if (inMap(t.x, t.y)) { setCur(t.x, t.y, true); emit({ t: 'tap', x: t.x, y: t.y }); } else emit({ t: 'cancel' }); } } if (!ptr.size) drag = null; };
+const pup = e => { ptr.delete(e.pointerId); if (!ptr.size) $('info').classList.remove('mv'); if (drag && !drag.m && e.type === 'pointerup' && V.on && S && S.map) { if (drag.btn === 2) emit({ t: 'cancel' }); else { const t = evTile(e); if (inMap(t.x, t.y)) { setCur(t.x, t.y, true); emit({ t: 'tap', x: t.x, y: t.y }); } else emit({ t: 'cancel' }); } } if (!ptr.size) drag = null; };
 cv.addEventListener('pointerup', pup); cv.addEventListener('pointercancel', pup); addEventListener('contextmenu', e => { e.preventDefault(); if (!$('cmd').hidden || !$('fc').hidden) escape_(); });
 cv.addEventListener('wheel', e => { e.preventDefault(); zoom(e.deltaY < 0 ? 1 : -1, e); }, { passive: false });
 let zt = 0; function zoom(d, e) { const n = performance.now(); if (n - zt < 120) return; zt = n; const cxp = e ? e.clientX * V.dpr : V.W / 2, cyp = e ? e.clientY * V.dpr : V.H / 2, tx = (V.x + cxp) / ts(), ty = (V.y + cyp) / ts(), k0 = V.k; V.k = clamp(V.k + d, Math.max(1, Math.ceil(22 * V.dpr / 32)), Math.ceil(5 * V.dpr)); if (V.k === k0) return; OPT.zoom += V.k - k0; saveOpt(); V.x = tx * ts() - cxp; V.y = ty * ts() - cyp; clampCam(); }
