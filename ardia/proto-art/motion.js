@@ -77,12 +77,12 @@ const keyed=q=>q.k==='lance'&&q.u.mt&&RIG.has(rid(q)+'-run')&&RIG.has(rid(q)+'-c
 const gallop=async(q,x,ms,big)=>{const I=pose(q,'i');q.run=1;if(big){await to(q,{...I,lean:-9,rear:1,cape:4},230);await wait(150)}await to(q,{...I,lean:12,rear:big?0:.18,cape:4},big?110:80,{x:q.x+q.dir*2});dust(q.x,7,-q.dir);const x0=q.x;let n=0;q.key={n:'run',ph:.55};
  await tween(ms,k=>{const e=k<.2?k*k*2.5:.1+(k-.2)*1.125;q.x=x0+(x-x0)*e;q.key={n:'run',ph:.55+k*1.4};const h=k>.62?2:k>.28?1:0;if(h>n){n=h;dust(q.x-q.dir*14,5,-q.dir)}});q.x=x};
 /* 突撃。槍の先が相手の胸に届く所まで踏み込み、当たった形で止める */
-const thrust=async(q,t,ms)=>{const x0=q.x,x1=t.x0-q.dir*(t.u.mt?72:75),h=(chest(t)-51.5)/71*57.3,am=-Math.max(-5,Math.min(6,h));q.key={n:'charge',aim:am-5};Snd.se('swing');dust(q.x,8,-q.dir);await tween(ms,k=>{q.x=x0+(x1-x0)*k*(2-k)*1;q.key={n:'charge',aim:am-5*(1-k)}});q.key={n:'charge',aim:am}};
+const thrust=async(q,t,ms)=>{const x0=q.x,x1=t.x0-q.dir*(t.u.mt?72:75),h=(chest(t)-51.5+(t.u.mt?16:0))/71*57.3,am=-Math.max(-5,Math.min(t.u.mt?12:6,h));q.key={n:'charge',aim:am-5};Snd.se('swing');dust(q.x,8,-q.dir);await tween(ms,k=>{q.x=x0+(x1-x0)*k*(2-k)*1;q.key={n:'charge',aim:am-5*(1-k)}});q.key={n:'charge',aim:am}};
 /* 突いたあと、槍を引き、前脚で受け止めて止まってから立ち姿に戻る */
 const settle=async(q,ms)=>{const a=q.key.aim,x0=q.x,rc=RIG.has(rid(q)+'-recover');await tween(ms*(rc?.55:.45),k=>{q.key={n:'charge',aim:a+(9-a)*k,set:k*(rc?1:.8)};q.x=x0-q.dir*2*k});
- if(rc){/* 止まる姿の絵がある人 */dust(q.x+q.dir*22,8,q.dir);await tween(ms*1.35,k=>{const e=k*(2-k);q.key={n:'recover',rc:e};q.x=x0-q.dir*(4+8*e)})}
+ if(rc){/* 止まる姿の絵がある人 */dust(q.x+q.dir*22,8,q.dir);const b=RIG.has(rid(q)+'-recover-b');await tween(ms*(b?.9:1.35),k=>{const e=k*(2-k);q.key={n:'recover',rc:e*(b?.92:1)};q.x=x0-q.dir*(4+8*e)});if(b)await tween(ms*.8,k=>{q.key={n:'recover-b',rc:k*(2-k)};q.x=x0-q.dir*(12+3*k)})}
  else{dust(q.x+q.dir*16,7,q.dir);await tween(ms,k=>{const e=k*(2-k);q.key={n:'run',brk:e};q.x=x0-q.dir*(2+9*e)});await wait(35)}
- q.key=null;q.run=0;q.pose={...pose(q,'f'),lean:rc?7:12,cape:rc?9:12,run:.18,gp:0}};
+ q.key=null;q.run=0;q.pose={...pose(q,'f'),lean:rc?(RIG.has(rid(q)+'-recover-b')?2:7):12,cape:rc?9:12,run:.18,gp:0}};
 /* 武器の通り道に残る光 */
 const swing=q=>{q.tr=[];q.sw=1};
 const colorOf=w=>({fire:'#ffb060',light:'#fff0a0',dark:'#b080ff',staff:'#a0ffe0'})[w.t]||'#fff080';
