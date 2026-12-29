@@ -79,7 +79,10 @@ const gallop=async(q,x,ms,big)=>{const I=pose(q,'i');q.run=1;if(big){await to(q,
 /* 突撃。槍の先が相手の胸に届く所まで踏み込み、当たった形で止める */
 const thrust=async(q,t,ms)=>{const x0=q.x,x1=t.x0-q.dir*(t.u.mt?72:75),h=(chest(t)-51.5)/71*57.3,am=-Math.max(-5,Math.min(6,h));q.key={n:'charge',aim:am-5};Snd.se('swing');dust(q.x,8,-q.dir);await tween(ms,k=>{q.x=x0+(x1-x0)*k*(2-k)*1;q.key={n:'charge',aim:am-5*(1-k)}});q.key={n:'charge',aim:am}};
 /* 突いたあと、槍を引き、前脚で受け止めて止まってから立ち姿に戻る */
-const settle=async(q,ms)=>{const a=q.key.aim,x0=q.x;await tween(ms*.45,k=>{q.key={n:'charge',aim:a+(9-a)*k,set:k*.8};q.x=x0-q.dir*2*k});dust(q.x+q.dir*16,7,q.dir);await tween(ms,k=>{const e=k*(2-k);q.key={n:'run',brk:e};q.x=x0-q.dir*(2+9*e)});await wait(35);q.key=null;q.run=0;q.pose={...pose(q,'f'),lean:12,cape:12,run:.18,gp:0}};
+const settle=async(q,ms)=>{const a=q.key.aim,x0=q.x,rc=RIG.has(rid(q)+'-recover');await tween(ms*(rc?.55:.45),k=>{q.key={n:'charge',aim:a+(9-a)*k,set:k*(rc?1:.8)};q.x=x0-q.dir*2*k});
+ if(rc){/* 止まる姿の絵がある人 */dust(q.x+q.dir*22,8,q.dir);await tween(ms*1.35,k=>{const e=k*(2-k);q.key={n:'recover',rc:e};q.x=x0-q.dir*(4+8*e)})}
+ else{dust(q.x+q.dir*16,7,q.dir);await tween(ms,k=>{const e=k*(2-k);q.key={n:'run',brk:e};q.x=x0-q.dir*(2+9*e)});await wait(35)}
+ q.key=null;q.run=0;q.pose={...pose(q,'f'),lean:rc?7:12,cape:rc?9:12,run:.18,gp:0}};
 /* 武器の通り道に残る光 */
 const swing=q=>{q.tr=[];q.sw=1};
 const colorOf=w=>({fire:'#ffb060',light:'#fff0a0',dark:'#b080ff',staff:'#a0ffe0'})[w.t]||'#fff080';
