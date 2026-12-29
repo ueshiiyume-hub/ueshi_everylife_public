@@ -181,6 +181,7 @@ function drawMount(p, kind, u, cx, gy, q, M, G) {
 
 /* ============================================================ 背景画 320x180 */
 function scene(kind) {
+  if (kind === 'camp') kind = 'dusk'; // 野営地の絵は art/ だけにある
   if (scene.c[kind]) return scene.c[kind]; const W = 320, Hh = 180, c = mk(W, Hh), g = c.getContext('2d');
   const sky = st => { const n = 22; for (let i = 0; i < n; i++) { const t = i / (n - 1); let k = 0; while (k < st.length - 2 && t > st[k + 1][0]) k++; const [a, ca] = st[k], [b, cb] = st[k + 1]; g.fillStyle = mixc(ca, cb, Math.max(0, Math.min(1, (t - a) / (b - a)))); g.fillRect(0, Math.floor(i * Hh / n), W, Math.ceil(Hh / n) + 1); } };
   const ridge = (y, amp, sc, col, seed) => { g.fillStyle = col; for (let x = 0; x < W; x++) { const h = y - vnoise(x + seed * 97, seed * 31, sc) * amp - vnoise(x + seed * 53, seed, sc / 3) * amp * 0.3; g.fillRect(x, h, 1, Hh - h); } };
@@ -209,3 +210,8 @@ function scene(kind) {
   return scene.c[kind] = c;
 }
 scene.c = {};
+// 会話・準備・結末の背景。画面の細かさを絵に合わせる。後から届いた絵は、同じ場面が出ている間だけ描き直す
+function backdrop(cv, kind, shade) {
+  const draw = () => { const im = scene(kind), g = cv.getContext('2d'); cv.width = im.width; cv.height = im.height; g.drawImage(im, 0, 0); if (shade) { g.fillStyle = shade; g.fillRect(0, 0, cv.width, cv.height); } };
+  cv.kind = kind; draw(); ART.bg(kind, () => { if (cv.kind === kind && cv.isConnected) draw(); });
+}

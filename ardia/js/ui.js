@@ -46,7 +46,7 @@ function showInfo() {
 function talk(script, o = {}) {
   return new Promise(res => {
     const A = o.A, lines = script.split('\n').filter(Boolean).map(l => { const i = l.indexOf('|'); return i < 0 ? { c: l } : { s: l.slice(0, i) === '@A' ? A : l.slice(0, i), t: l.slice(i + 1) }; });
-    if (o.bg) { const g = $('sbg').getContext('2d'); g.drawImage(scene(o.bg), 0, 0); $('story').hidden = false; }
+    if (o.bg) { backdrop($('sbg'), o.bg); $('story').hidden = false; }
     const box = $('talk'); box.hidden = false; box.classList.toggle('dimmed', !!o.bg); $('info').hidden = true; const tl = $('tl'), tr = $('tr'); let L = null, R = null, n = -1, typing = null, full = '', live = true; const ses = session; tl.style.visibility = tr.style.visibility = 'hidden';
     const put = (el, id, flip) => { el.style.visibility = id ? '' : 'hidden'; if (id) { drawTo(el, portrait(id)); el.style.transform = flip ? 'scaleX(-1)' : ''; } };
     const end = () => { if (!live) return; live = false; clearInterval(typing); box.hidden = true; box.onclick = null; if (o.bg && !o.keep) $('story').hidden = true; if (ses === session) res(); };

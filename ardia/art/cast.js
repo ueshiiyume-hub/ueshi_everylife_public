@@ -46,4 +46,6 @@ const SUBFACE={volg:'volg',zahak:'zahak',jilda:'jilda',dreize:'dreize',heidel:'h
  soldierE:'soldiere',man:'man',oldwoman:'oldwoman',woman:'woman',child:'child',merchant:'merchant',soldierB:'banditf',mageE:'magef',darkE:'darkf'};
 /* 取り込みと確認が済んだ人だけを読み込む。ほかは以前の顔の色を寄せて使う */
 const SUBDONE=['volg','goz','zahak','jilda','dreize','heidel','igna','kelben','bazl','taxman','vet','pow','tobi','cal','host1','host2','host3','elder','soldierE','oldwoman','woman','man','child','merchant','soldierB','mageE','darkE'];
-if(typeof module!=='undefined')module.exports={CAST,SUBFACE,SUBDONE};
+/* 会話の背景。取り込みが済んだ場面だけを読み込む。ほかは以前の絵の色を寄せて使う */
+const BGALL=['dusk','camp','village','valley','dungeon','forest','river','castle','waterway','plain','capital','dawn'],BGDONE=[];
+if(typeof module!=='undefined')module.exports={CAST,SUBFACE,SUBDONE,BGALL};

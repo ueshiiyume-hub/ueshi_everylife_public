@@ -5,7 +5,8 @@ const shrink=(s,w,h)=>{let q=s;while(q.width>w*2){const n=mc(q.width>>1,q.height
 /* 背景と地図の色を、紙と褐色の側へ寄せる。s 彩度 */
 const tone=(c,s,l)=>{const g=c.getContext('2d'),im=g.getImageData(0,0,c.width,c.height),d=im.data;for(let i=0;i<d.length;i+=4){if(!d[i+3])continue;const y=d[i]*.3+d[i+1]*.59+d[i+2]*.11;d[i]=(y+(d[i]-y)*s)*(1-l)+240*l;d[i+1]=(y+(d[i+1]-y)*s)*(1-l)+226*l;d[i+2]=(y+(d[i+2]-y)*s)*(1-l)+196*l}g.putImageData(im,0,0);return c};
 /* 以前の絵は元のまま残し、写しの色を寄せる */const toned=new WeakMap(),once=(c,s,l)=>{if(!c||!c.getContext)return c;let n=toned.get(c);if(!n){n=mc(c.width,c.height);n.getContext('2d').drawImage(c,0,0);tone(n,s,l);toned.set(c,n)}return n};
-scene=k=>once(S0(k),.56,.17);Object.assign(scene,S0);drawMap=(...a)=>once(D0(...a),.56,.15);
+/* 届いた背景があればそれを使う。地下水路は、牢と同じ場面の名前を使っている */
+ART.scenes={};ART.place=k=>k==='dungeon'&&S&&chap().cell===2?'waterway':k;scene=k=>ART.scenes[ART.place(k)]||once(S0(k),.56,.17);Object.assign(scene,S0);drawMap=(...a)=>once(D0(...a),.56,.15);
 const G0=bgFor;bgFor=()=>tone(G0(),.8,.04);
 const F={},M={};window.patchClear=()=>{for(const k in F)delete F[k];for(const k in M)delete M[k]};/* 計測用。TM を用意したときだけ記録する */const tm=(k,f)=>{if(!window.TM)return f();const t=performance.now(),r=f();TM[k].push(performance.now()-t);return r};
 SIDEC.p='#4a6288';SIDEC.e='#a04a3c';SIDEC.n='#5f7f4c';
