@@ -2,12 +2,12 @@
 // 配信用サーバーを自分で立て、終わったら閉じる。やり直しても失敗したものがあれば終了コード1。
 const http = require('http'), fs = require('fs'), path = require('path'), { spawn } = require('child_process');
 const root = path.resolve(__dirname, '..'), out = path.join(__dirname, 'out'); fs.mkdirSync(out, { recursive: true });
-const TYPE = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8' };
+const TYPE = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.webp': 'image/webp' };
 const args = process.argv.slice(2), full = args.includes('--full'), pick = args.filter(a => a !== '--full'), LIMIT = 3;
 const jobs = [
   ['validate', 'validate.js'], ['systems', 'ui-systems.js'], ['save', 'ui-save.js'], ['keyboard', 'ui-keyboard.js'], ['oldsave', 'ui-oldsave.js'],
   ['ch3-ch7', 'ui-ch3-ch7.js'], ['chapters', 'ui-chapters.js'], ['bonds-1', 'ui-bonds.js', 'abc'], ['bonds-2', 'ui-bonds.js', 'def'], ['bonds-extra', 'ui-bonds-extra.js'],
-  ['mobile-tall', 'ui-mobile.js', 'tall', 390, 844], ['mobile-wide', 'ui-mobile.js', 'wide', 844, 390],
+  ['art', 'ui-art.js'], ['battle', 'ui-battle.js'], ['mobile-tall', 'ui-mobile.js', 'tall', 390, 844], ['mobile-wide', 'ui-mobile.js', 'wide', 844, 390],
   ...(full ? [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => ['bot-' + n, 'bot.js', n, n, 'map', 1, 75000]) : []),
 ].filter(j => !pick.length || pick.some(p => j[0].includes(p)));
 const srv = http.createServer((q, r) => {

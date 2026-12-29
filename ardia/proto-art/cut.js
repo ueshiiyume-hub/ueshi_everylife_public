@@ -1,6 +1,6 @@
-/* 横向き全身の絵を rig.js の指定どおり部品に分け、rigs/名前.webp と rigs/名前.json にする
+/* 横向き全身の絵を ../art/rig.js の指定どおり部品に分け、../art/rigs/名前.webp と ../art/maps.js に入れる
  * 使い方: node ardia/proto-art/cut.js 名前 画像 */
-const {chromium}=require('playwright'),fs=require('fs');const {RIG}=require('./rig.js');const [,,id,file]=process.argv;
+const {chromium}=require('playwright'),fs=require('fs');const {RIG}=require('../art/rig.js');const [,,id,file]=process.argv;
 if(!RIG[id]||!RIG[id].parts||!fs.existsSync(file||'')){console.log('使い方: node cut.js 名前 画像\n名前: '+Object.keys(RIG).filter(k=>RIG[k].parts).join(' '));process.exit(1)}
 (async()=>{const b=await chromium.launch(),p=await b.newPage();const r=await p.evaluate(async([d,parts,tones,U,N,key])=>{const i=new Image;i.src=d;await i.decode();const K=N/U,mk=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c};const base=mk(N,N),g=base.getContext('2d',{willReadFrequently:true});g.imageSmoothingQuality='high';U===1000?g.drawImage(i,0,0,N,N):g.drawImage(i,0,0,i.width*K,i.height*K);
  {const im=g.getImageData(0,0,N,N),a=im.data;for(let j=3;j<a.length;j+=4)a[j]=a[j]<=14?0:a[j]>=236?255:a[j];g.putImageData(im,0,0)}
@@ -27,4 +27,4 @@ if(!RIG[id]||!RIG[id].parts||!fs.existsSync(file||'')){console.log('使い方: n
  grab('body',last);
  const L=Object.entries(out).sort((a,b)=>b[1].c.height-a[1].c.height);let X=0,Y=0,rh=0;const W=900,map={};for(const[n,o]of L){if(X+o.c.width>W){X=0;Y+=rh+2;rh=0}map[n]=[X,Y,o.c.width,o.c.height,...[o.x,o.y,o.c.width,o.c.height].map(v=>+(v/K).toFixed(2))];o.X=X;o.Y=Y;X+=o.c.width+2;rh=Math.max(rh,o.c.height)}
  const at=mk(W,Y+rh);for(const[,o]of L)at.getContext('2d').drawImage(o.c,o.X,o.Y);return{url:at.toDataURL('image/webp',.86),map,w:W,h:Y+rh}},['data:image/webp;base64,'+fs.readFileSync(file,'base64'),RIG[id].parts,RIG[id].tones||[],RIG[id].U||1000,RIG[id].N||600,RIG[id].key||0]);await b.close();
-fs.mkdirSync(__dirname+'/rigs',{recursive:true});const buf=Buffer.from(r.url.split(',')[1],'base64');fs.writeFileSync(`${__dirname}/rigs/${id}.webp`,buf);fs.writeFileSync(`${__dirname}/rigs/${id}.json`,JSON.stringify(r.map));console.log(`rigs/${id}.webp ${r.w}x${r.h} ${(buf.length/1024).toFixed(0)}KB 部品${Object.keys(r.map).length}`)})();
+const buf=Buffer.from(r.url.split(',')[1],'base64');const A=__dirname+'/../art/';fs.writeFileSync(`${A}rigs/${id}.webp`,buf);const M=require('../art/maps.js').RIGMAP;M[id]=r.map;fs.writeFileSync(A+'maps.js','/* 切り分けた絵の部品表。proto-art/cut.js が書き出す（手で直さない） */\nconst RIGMAP={\n'+Object.keys(M).sort().map(k=>JSON.stringify(k)+':'+JSON.stringify(M[k])).join(',\n')+'\n};\nif(typeof module!=="undefined")module.exports={RIGMAP};\n');console.log(`rigs/${id}.webp ${r.w}x${r.h} ${(buf.length/1024).toFixed(0)}KB 部品${Object.keys(r.map).length}`)})();

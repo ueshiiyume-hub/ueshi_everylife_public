@@ -1,15 +1,14 @@
-/* 今の画面と、差し替えた画面を撮り比べる。ゲーム本体は変えない
- * faces/ に画像があれば、それを使う
+/* 設定の「以前の絵」と「新しい絵」の画面を撮り比べる
  * 使い方: node ardia/proto-art/compare.js   → proto-art/out/{old,new}_{pc,sp}_*.png */
 const {chromium}=require('playwright'),fs=require('fs'),http=require('http'),path=require('path');const D=__dirname,R=path.join(D,'..');
 const MT={'.html':'text/html','.js':'text/javascript','.css':'text/css'};
-(async()=>{fs.mkdirSync(D+'/out',{recursive:true});const sv=http.createServer((q,r)=>{const f=path.join(R,decodeURIComponent(q.url.split('?')[0]).replace(/\/$/,'/index.html'));if(!f.startsWith(R)||!fs.existsSync(f)){r.writeHead(404);return r.end()}r.writeHead(200,{'content-type':MT[path.extname(f)]||'application/octet-stream'});r.end(/(ui|battle)\.js$/.test(f)?fs.readFileSync(f,'utf8').replace('const paintRows','let paintRows').replace('const moveA','let moveA'):fs.readFileSync(f))}).listen(0);await new Promise(k=>sv.once('listening',k));const url=`http://localhost:${sv.address().port}/`;
-const b=await chromium.launch();let bad=0;const rigs=fs.existsSync(D+'/rigs')?fs.readdirSync(D+'/rigs').filter(f=>/\.json$/.test(f)).map(f=>[f.slice(0,-5),'data:image/webp;base64,'+fs.readFileSync(D+'/rigs/'+f.slice(0,-5)+'.webp','base64'),JSON.parse(fs.readFileSync(D+'/rigs/'+f,'utf8'))]):[];const faces={};for(const f of fs.existsSync(D+'/faces')?fs.readdirSync(D+'/faces'):[])if(/^[a-z]+\.webp$/.test(f))faces[f.slice(0,-5)]='data:image/webp;base64,'+fs.readFileSync(D+'/faces/'+f,'base64');
+(async()=>{fs.mkdirSync(D+'/out',{recursive:true});const sv=http.createServer((q,r)=>{const f=path.join(R,decodeURIComponent(q.url.split('?')[0]).replace(/\/$/,'/index.html'));if(!f.startsWith(R)||!fs.existsSync(f)){r.writeHead(404);return r.end()}r.writeHead(200,{'content-type':MT[path.extname(f)]||'application/octet-stream'});r.end(fs.readFileSync(f))}).listen(0);await new Promise(k=>sv.once('listening',k));const url=`http://localhost:${sv.address().port}/`;
+const b=await chromium.launch();let bad=0;
 const run=async(tag,size,W,H)=>{const c=await b.newContext({viewport:{width:W,height:H},hasTouch:size==='sp',isMobile:size==='sp'}),p=await c.newPage();p.on('pageerror',e=>{bad=1;console.log(tag,size,'エラー',e.message,(e.stack||'').slice(0,300))});p.on('console',m=>{if(m.type()==='error'&&!/ERR_|Failed to load/.test(m.text())){bad=1;console.log(tag,size,m.text().slice(0,300))}});
  const w=ms=>p.waitForTimeout(ms),E=(f,a)=>p.evaluate(f,a),shot=async k=>{await p.screenshot({path:`${D}/out/${tag}_${size}_${k}.png`});const o=await E(()=>document.documentElement.scrollWidth-innerWidth);if(o>0)console.log(tag,size,k,'横はみ出し',o)};
  const until=async(f,t=15000)=>{const s=Date.now();while(Date.now()-s<t){if(await E(f))return;await w(50)}bad=1;console.log(tag,size,'待ち切れ',String(f).slice(0,80))};
- await p.addInitScript(()=>localStorage.setItem('ardia.opt',JSON.stringify({bgm:0,se:0,anim:'full',spd:1,zoom:0,autoend:0})));await p.goto(url);await w(500);
- if(tag==='new'){await p.addStyleTag({content:fs.readFileSync(D+'/ui.css','utf8')});for(const f of['face.js','cast.js','ink.js','fig.js','head.js','side.js','rig.js','patch.js','motion.js'])await p.addScriptTag({content:fs.readFileSync(D+'/'+f,'utf8')});await E(async([im,rigs])=>{for(const id in im)await setFace(id,im[id]);for(const a of rigs)await RIG.load(...a);patchClear();resetUI();titleScreen()},[faces,rigs])}
+ await p.addInitScript(a=>{window.TM={f:[],m:[],b:[]};localStorage.setItem('ardia.opt',JSON.stringify({bgm:0,se:0,anim:'full',spd:1,zoom:0,autoend:0,art:a}))},tag==='new'?1:0);await p.goto(url);await w(500);
+ if(tag==='new')await E(async()=>{await ART.load();await ART.keys;resetUI();titleScreen()});
  await w(500);await shot('1title');
  await E(()=>{resetUI();newGame({casual:1});S.rng=5;for(const id of D.playable)if(!Uc(id)&&id!=='ragnar')joinAt(id);S.gold=9000;setupChapter(4);S.phase='prep';runChapter()});await until(()=>!!document.querySelector('[data-t=go]'));await w(300);await shot('2prep');
  await E(()=>{status(Uc('rosetta'),roster())});await w(400);await shot('3status');

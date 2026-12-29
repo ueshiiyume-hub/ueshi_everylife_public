@@ -2,9 +2,9 @@
  * 使い方: node ardia/proto-art/sheet.js [名前...]   → proto-art/out/sheet.png */
 const {chromium}=require('playwright'),fs=require('fs'),path=require('path');const D=__dirname;
 (async()=>{const b=await chromium.launch(),p=await b.newPage();let bad=0;p.on('pageerror',e=>{bad=1;console.log('エラー',e.message)});await p.setContent('<body style="margin:0;background:#24352f"></body>');
-for(const f of['face.js','cast.js','ink.js','fig.js','head.js','side.js','rig.js','motion.js'])await p.addScriptTag({content:fs.readFileSync(D+'/'+f,'utf8')});
-const imgs={};for(const f of fs.existsSync(D+'/faces')?fs.readdirSync(D+'/faces'):[])if(/^[a-z]+\.webp$/.test(f))imgs[f.slice(0,-5)]='data:image/webp;base64,'+fs.readFileSync(D+'/faces/'+f,'base64');
-const rigs=fs.existsSync(D+'/rigs')?fs.readdirSync(D+'/rigs').filter(f=>/\.json$/.test(f)).map(f=>[f.slice(0,-5),'data:image/webp;base64,'+fs.readFileSync(D+'/rigs/'+f.slice(0,-5)+'.webp','base64'),JSON.parse(fs.readFileSync(D+'/rigs/'+f,'utf8'))]):[];
+const A=path.join(D,'../art');for(const f of['face','cast','ink','fig','head','side','rig','motion'])await p.addScriptTag({content:fs.readFileSync(`${f==='ink'?D:A}/${f}.js`,'utf8')});
+const imgs={};for(const f of fs.readdirSync(A+'/faces'))if(/^[a-z]+\.webp$/.test(f))imgs[f.slice(0,-5)]='data:image/webp;base64,'+fs.readFileSync(A+'/faces/'+f,'base64');
+const rigs=Object.entries(require('../art/maps.js').RIGMAP).map(([k,m])=>[k,'data:image/webp;base64,'+fs.readFileSync(`${A}/rigs/${k}.webp`,'base64'),m]);
 const size=await p.evaluate(async([imgs,ids,rigs])=>{for(const a of rigs)await RIG.load(...a);for(const id in imgs)await setFace(id,imgs[id]);
  const L=ids.length?ids:Object.keys(CAST),W=880,H=206,C=L.length>4?2:1,o=cv2(W*C,H*Math.ceil(L.length/C)),g=o.getContext('2d');o.id='o';document.body.append(o);
  const down=(s,w,h)=>{let q=s;while(q.width>w*2){const n=cv2(q.width>>1,q.height>>1),k=n.getContext('2d');k.imageSmoothingQuality='high';k.drawImage(q,0,0,n.width,n.height);q=n}const n=cv2(w,h),k=n.getContext('2d');k.imageSmoothingQuality='high';k.drawImage(q,0,0,w,h);return n};

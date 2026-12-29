@@ -3,7 +3,7 @@
  * マップ描画と入力
  * ============================================================ */
 const $ = id => document.getElementById(id);
-const OPT = { bgm: 5, se: 6, anim: 'full', spd: 1, zoom: 0, autoend: 0 };
+const OPT = { bgm: 5, se: 6, anim: 'full', spd: 1, zoom: 0, autoend: 0, art: 1 };
 try { Object.assign(OPT, JSON.parse(localStorage.getItem('ardia.opt') || '{}')); } catch (e) { /* 保存領域なし */ }
 const saveOpt = () => { try { localStorage.setItem('ardia.opt', JSON.stringify(OPT)); } catch (e) { /* 同上 */ } };
 const CALM = matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -41,7 +41,7 @@ function buildIfNeeded() {
 }
 /* ---------- 描画 ---------- */
 function draw(now) {
-  requestAnimationFrame(draw); if (!V.on || !S || !S.map) return;
+  requestAnimationFrame(draw); if (!V.on || !S || !S.map || B.on && ART.on) return; // 戦闘中は隠れているので描かない
   buildIfNeeded(); const T = ts(), t = now / 1000, k = V.k; cx.imageSmoothingEnabled = false; cx.setTransform(1, 0, 0, 1, 0, 0); cx.fillStyle = S.indoor ? '#1d1a24' : '#12231f'; cx.fillRect(0, 0, V.W, V.H);
   const shx = V.shake ? Math.round((Math.random() - 0.5) * V.shake * k) : 0, X0 = Math.round(-V.x) + shx, Y0 = Math.round(-V.y) + (V.shake ? Math.round((Math.random() - 0.5) * V.shake * k) : 0);
   cx.drawImage(V.map, X0, Y0, V.map.width * k, V.map.height * k); const px = x => X0 + x * T, py = y => Y0 + y * T;

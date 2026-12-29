@@ -432,7 +432,9 @@ const RIG={
   over:{copy:1,poly:[[478,462],[485,448],[502,450],[668,450],[660,440],[655,410],[628,370],[602,335],[610,305],[680,305],[680,380],[700,420],[722,450],[720,480],[672,480],[668,470],[502,470],[490,474],[480,470]]}}}
 };
 const RIGS={};// 名前 -> {img, map}
-RIG.load=async(id,url,map)=>{const i=new Image;i.src=url;await i.decode();const d=document.createElement('canvas');d.width=i.width;d.height=i.height;const g=d.getContext('2d');g.drawImage(i,0,0);g.globalCompositeOperation='source-atop';g.fillStyle='rgba(46,30,34,.3)';g.fillRect(0,0,d.width,d.height);RIGS[id]={img:i,dark:d,map}};
+RIG.load=async(id,url,map)=>{const i=new Image;i.src=url;await i.decode();RIGS[id]={img:i,map,get dark(){return shade(id)}}};
+/* 奥の手足に使う暗い写し。端末の記憶を使いすぎないよう、最近の分だけ持つ */
+const SHADE=new Map(),shade=id=>{let d=SHADE.get(id);if(d){SHADE.delete(id);SHADE.set(id,d);return d}const i=RIGS[id].img;d=document.createElement('canvas');d.width=i.width;d.height=i.height;const g=d.getContext('2d');g.drawImage(i,0,0);g.globalCompositeOperation='source-atop';g.fillStyle='rgba(46,30,34,.3)';g.fillRect(0,0,d.width,d.height);SHADE.set(id,d);if(SHADE.size>10){const[k,o]=SHADE.entries().next().value;SHADE.delete(k);o.width=o.height=0}return d};
 RIG.has=id=>!!(RIG[id]&&RIGS[id]);
 /* s 1単位の画素数、hs 頭の拡大率（地図用） */
 RIG.draw=(cv,id,ps,{cx,gy,s,hs=1})=>{const x=cv.getContext('2d'),R=RIG[id],A=RIGS[id],q={arm:28,wa:-52,lean:0,leg:0,cape:0,...ps},rot=(p,a)=>{x.translate(p[0],p[1]);x.rotate(a*Math.PI/180);x.translate(-p[0],-p[1])},P=n=>{const r=A.map[n];if(r)x.drawImage(A.img,r[0],r[1],r[2],r[3],r[4],r[5],r[6],r[7])},grp=f=>{x.save();f();x.restore()},

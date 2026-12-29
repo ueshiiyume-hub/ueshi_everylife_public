@@ -29,3 +29,6 @@ canvas{image-rendering:auto}#map{image-rendering:pixelated}
 .lvs i{color:#4d6b3c}.end{color:#f8efdc}.end .bond,.end .ep{background:#e9dfc8ee;color:var(--ink);text-shadow:none;border-radius:2px}
 .prep header .gold{color:#f0d291}.end h2.gold,#banner .gold{color:#f0d291}
 @media(max-width:760px){.row{font-size:15px}.row small{font-size:12px;letter-spacing:-.02em}}
+.artwait{position:absolute;left:0;right:0;bottom:24%;z-index:99;text-align:center;color:#f3ead6;font-size:17px;letter-spacing:.12em}
+/* 持ち物の図柄は淡い色なので、暗い地に置く */
+.irow svg,.ic svg{background:#51443a;border-radius:2px;padding:1px;box-shadow:0 0 0 1px #8a6b45}

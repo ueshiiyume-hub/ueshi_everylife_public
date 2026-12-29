@@ -1,4 +1,4 @@
-/* 会話・能力画面の顔。優先順位: ①届いた画像 faces/名前.webp ②プログラムでの下絵 ink.js
+/* 会話・能力画面の顔。faces/名前.webp を使う（届くまでは以前の絵。確認用の一覧では proto-art/ink.js の下絵）
  * 戦闘と地図の頭は side.js が別に描く（会話の顔は正面を向くので、体には載せない） */
 const FACES={};// 名前 -> 200x200の枠に合わせた顔（画像でも描画でもよい）
 const cv2=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c};
