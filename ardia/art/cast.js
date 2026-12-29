@@ -45,5 +45,5 @@ const SUBFACE={volg:'volg',zahak:'zahak',jilda:'jilda',dreize:'dreize',heidel:'h
  taxman:'taxman',vet:'vet',pow:'pow',cal:'cal',tobi:'tobi',host1:'hosta',host2:'hostb',host3:'hostc',elder:'elder',
  soldierE:'soldiere',man:'man',oldwoman:'oldwoman',woman:'woman',child:'child',merchant:'merchant',soldierB:'banditf',mageE:'magef',darkE:'darkf'};
 /* 取り込みと確認が済んだ人だけを読み込む。ほかは以前の顔の色を寄せて使う */
-const SUBDONE=['volg','goz','zahak','jilda','dreize','heidel','igna','kelben','bazl','taxman','vet'];
+const SUBDONE=['volg','goz','zahak','jilda','dreize','heidel','igna','kelben','bazl','taxman','vet','pow','tobi','cal','host1','host2'];
 if(typeof module!=='undefined')module.exports={CAST,SUBFACE,SUBDONE};
