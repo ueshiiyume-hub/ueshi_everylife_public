@@ -169,6 +169,10 @@ const MA=moveA;moveA=(q,ps,ms,x,ease)=>{if(x!==undefined&&x===q.x0&&ps===POSE[q.
 const AC=actor;actor=(u,wid,x,dir,hp)=>{const q=AC(u,wid,x,dir,hp);const far=Math.abs(x-160);if(far===62||far===78){q.x=q.x0=160+Math.sign(x-160)*(far===62?(u.mt?96:90):102)}q.pose=pose(q,'i');return q};
 /* 地面を広く見せる背景。奥の景色はぼかし、手前の地面は細かく描く */
 bgFor=()=>{const c=chap(),o=cv2(1280,720),g=o.getContext('2d'),sc=S.indoor||(S.ch===7&&field('p').some(u=>u.y<11))?(c.scene==='dungeon'?'dungeon':'castle'):c.scene,ind=sc==='dungeon'||sc==='castle',H=84*4;g.imageSmoothingQuality='high';const im=scene(sc);
+ /* 描いた背景は、足元の地面までそのまま使う。水路は手前が水なので、石の床を重ねる */
+ const pl=ART.place(sc);if(ART.scenes[pl]&&pl!=='waterway'){const W=1408,h1=W*im.height/im.width,Y=Math.round(GY*4+8-h1*.8),X=(1280-W)/2,a=cv2(480,270),q=a.getContext('2d');q.imageSmoothingQuality='high';q.drawImage(im,0,0,480,270);
+  /* 人物が目立つよう、少しなじませて淡くする */
+  g.drawImage(a,0,268,480,2,X,Y+h1-2,W,722-Y-h1);g.drawImage(a,X,Y,W,h1);g.globalAlpha=.55;g.drawImage(im,X,Y,W,h1);g.globalAlpha=1;g.fillStyle=ind?'rgba(120,104,96,.14)':'rgba(240,226,192,.14)';g.fillRect(0,0,1280,720);/* 終章の城内は、外の赤い空の色を少し映す */if(c.night===2&&sc!==c.scene){g.globalCompositeOperation='multiply';g.fillStyle='#ecc4b8';g.fillRect(0,0,1280,720)}return o}
  /* 奥の景色は粗い点が見えないようになじませ、薄い絵の具と紙の目を重ねる */
  {const w=240,h0=Math.round(w*im.height/im.width),a=cv2(w,h0),b=cv2(w*3,h0*3),p=a.getContext('2d'),q=b.getContext('2d');p.imageSmoothingQuality=q.imageSmoothingQuality='high';p.drawImage(im,0,0,w,h0);q.drawImage(a,0,0,w*3,h0*3);const Y=(ind?-46:-52)*4,h1=1280*im.height/im.width;g.drawImage(b,0,Y,1280,h1);g.globalAlpha=.5;g.drawImage(im,0,Y,1280,h1);g.globalAlpha=1;
   g.fillStyle=ind?'rgba(120,104,96,.16)':'rgba(240,226,192,.13)';g.fillRect(0,0,1280,H);for(let i=0;i<34;i++){const x=hash(i,61)*1280,y=hash(i*7+3,62)*H,r=60+hash(i,63)*150,G=g.createRadialGradient(x,y,0,x,y,r),c=hash(i,64)>.5?'255,246,222':'120,112,118';G.addColorStop(0,`rgba(${c},.06)`);G.addColorStop(.8,`rgba(${c},.03)`);G.addColorStop(1,`rgba(${c},0)`);g.fillStyle=G;g.fillRect(x-r,y-r,r*2,r*2)}}
