@@ -2,7 +2,7 @@
  * 使い方: node ardia/proto-art/cut.js 名前 画像 */
 const {chromium}=require('playwright'),fs=require('fs');const {RIG}=require('./rig.js');const [,,id,file]=process.argv;
 if(!RIG[id]||!RIG[id].parts||!fs.existsSync(file||'')){console.log('使い方: node cut.js 名前 画像\n名前: '+Object.keys(RIG).filter(k=>RIG[k].parts).join(' '));process.exit(1)}
-(async()=>{const b=await chromium.launch(),p=await b.newPage();const r=await p.evaluate(async([d,parts,tones,U,N])=>{const i=new Image;i.src=d;await i.decode();const K=N/U,mk=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c};const base=mk(N,N),g=base.getContext('2d',{willReadFrequently:true});g.imageSmoothingQuality='high';U===1000?g.drawImage(i,0,0,N,N):g.drawImage(i,0,0,i.width*K,i.height*K);
+(async()=>{const b=await chromium.launch(),p=await b.newPage();const r=await p.evaluate(async([d,parts,tones,U,N,key])=>{const i=new Image;i.src=d;await i.decode();const K=N/U,mk=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c};const base=mk(N,N),g=base.getContext('2d',{willReadFrequently:true});g.imageSmoothingQuality='high';U===1000?g.drawImage(i,0,0,N,N):g.drawImage(i,0,0,i.width*K,i.height*K);
  {const im=g.getImageData(0,0,N,N),a=im.data;for(let j=3;j<a.length;j+=4)a[j]=a[j]<=14?0:a[j]>=236?255:a[j];g.putImageData(im,0,0)}
  const mask=P=>{const c=mk(N,N),x=c.getContext('2d');x.scale(K,K);x.beginPath();P.forEach((q,j)=>j?x.lineTo(...q):x.moveTo(...q));x.closePath();x.fill();const a=x.getImageData(0,0,N,N).data,m=new Uint8Array(N*N);for(let j=0;j<m.length;j++)m[j]=a[j*4+3];return m};
  const TN=tones.map(([P,c])=>[mask(P),c]);
@@ -19,7 +19,12 @@ if(!RIG[id]||!RIG[id].parts||!fs.existsSync(file||'')){console.log('使い方: n
   for(const j of[...H]){let c;for(const[M,k]of TN)if(M[j]>127)c=k;if(!c)continue;const n=parseInt(c.slice(1),16);a[j*4]=n>>16;a[j*4+1]=n>>8&255;a[j*4+2]=n&255;a[j*4+3]=255;H.delete(j)}
   while(H.size){const now=[];for(const j of H){let s=[0,0,0],w=0;for(let u=q.from==='below'?0:-2;u<=2;u++)for(let v=-2;v<=2;v++){const t=j+u*N+v;if(t<0||t>=N*N||H.has(t)||a[t*4+3]<200||on&&av.some(m=>m[t]>10))continue;const k=1/(1+u*u+v*v);s[0]+=a[t*4]*k;s[1]+=a[t*4+1]*k;s[2]+=a[t*4+2]*k;w+=k}if(w)now.push([j,s[0]/w,s[1]/w,s[2]/w])}if(!now.length){if(on){on=0;continue}break}for(const[j,r,gg,bb]of now){a[j*4]=r;a[j*4+1]=gg;a[j*4+2]=bb;a[j*4+3]=255;H.delete(j)}}
   g.putImageData(im,0,0)}
- grab('body',g.getImageData(0,0,N,N));
+ const last=g.getImageData(0,0,N,N);
+ /* 決めの姿：切り口のそばに残った輪郭の細い線（幅5画素に満たないもの）を消す */
+ if(key){const a=last.data,near=new Uint8Array(N*N),dil=(m,r)=>{let o=m;for(const d of[1,N]){const t=new Uint8Array(N*N);for(let j=0;j<N*N;j++)if(o[j])for(let v=-r;v<=r;v++){const u=j+v*d;if(u>=0&&u<N*N)t[u]=1}o=t}return o},on=new Uint8Array(N*N),off=new Uint8Array(N*N);
+  for(const n in parts)if(!parts[n].copy){const m=mask(parts[n].poly);for(let j=0;j<N*N;j++)if(m[j]>10)near[j]=1}const nr=dil(near,7);
+  for(let j=0;j<N*N;j++)off[j]=a[j*4+3]>60?0:1;const gone=dil(off,2);for(let j=0;j<N*N;j++)on[j]=gone[j]?0:1;const ok=dil(on,3);for(let j=0;j<N*N;j++)if(nr[j]&&!ok[j])a[j*4+3]=0}
+ grab('body',last);
  const L=Object.entries(out).sort((a,b)=>b[1].c.height-a[1].c.height);let X=0,Y=0,rh=0;const W=900,map={};for(const[n,o]of L){if(X+o.c.width>W){X=0;Y+=rh+2;rh=0}map[n]=[X,Y,o.c.width,o.c.height,...[o.x,o.y,o.c.width,o.c.height].map(v=>+(v/K).toFixed(2))];o.X=X;o.Y=Y;X+=o.c.width+2;rh=Math.max(rh,o.c.height)}
- const at=mk(W,Y+rh);for(const[,o]of L)at.getContext('2d').drawImage(o.c,o.X,o.Y);return{url:at.toDataURL('image/webp',.86),map,w:W,h:Y+rh}},['data:image/webp;base64,'+fs.readFileSync(file,'base64'),RIG[id].parts,RIG[id].tones||[],RIG[id].U||1000,RIG[id].N||600]);await b.close();
+ const at=mk(W,Y+rh);for(const[,o]of L)at.getContext('2d').drawImage(o.c,o.X,o.Y);return{url:at.toDataURL('image/webp',.86),map,w:W,h:Y+rh}},['data:image/webp;base64,'+fs.readFileSync(file,'base64'),RIG[id].parts,RIG[id].tones||[],RIG[id].U||1000,RIG[id].N||600,RIG[id].key||0]);await b.close();
 fs.mkdirSync(__dirname+'/rigs',{recursive:true});const buf=Buffer.from(r.url.split(',')[1],'base64');fs.writeFileSync(`${__dirname}/rigs/${id}.webp`,buf);fs.writeFileSync(`${__dirname}/rigs/${id}.json`,JSON.stringify(r.map));console.log(`rigs/${id}.webp ${r.w}x${r.h} ${(buf.length/1024).toFixed(0)}KB 部品${Object.keys(r.map).length}`)})();
