@@ -317,6 +317,24 @@ const RIG={
   legFF:{poly:[[600,650],[655,650],[630,720],[614,770],[614,790],[604,820],[600,880],[608,900],[630,930],[650,970],[580,970],[580,950],[574,945],[580,920],[558,890],[567,860],[568,830],[560,806],[574,780],[580,735]],keep:712,pivot:[615,670]},
   legHF:{poly:[[215,690],[320,685],[262,757],[240,800],[242,860],[252,895],[278,932],[296,970],[222,970],[222,950],[218,945],[222,915],[200,895],[206,840],[196,785],[208,762]],keep:745,pivot:[262,700]},
   tail:{poly:[[12,470],[150,470],[150,500],[122,558],[95,622],[119,662],[118,740],[112,905],[12,905]],keep:500,pivot:[146,490]}}}
+,
+ /* 決めの姿（1枚絵）。U 元の絵の横幅の画素、座標も元の画素のまま。N 取り込む大きさ、k 立ち姿に対する拡大率、foot 地面に置く点
+  * axis 付け根から先までの骨。near 手前の脚は骨に沿って曲げ、奥の脚は付け根で回すだけにする */
+ 'gareth-run':{key:1,U:1536,N:900,k:1.16/1.254,foot:[650,985],tip:[1520,551],legs:{HF:[[470,715]],FF:[[1086,640]],HN:[[425,665],[255,725],[150,870],[90,930]],FN:[[975,680],[1145,800],[1240,885],[1310,925]]},tail:[[400,510],[300,505],[200,560],[90,610],[50,700]],cape:[[600,300],[450,305],[300,320],[110,350]],parts:{
+  legFF:{poly:[[1074,628],[1190,634],[1245,680],[1300,728],[1315,780],[1306,836],[1265,825],[1240,780],[1230,750],[1200,707],[1160,692],[1078,709],[1050,676],[1068,652]]},
+  legFN:{poly:[[940,692],[1000,650],[1040,668],[1062,684],[1078,699],[1112,728],[1152,756],[1185,800],[1262,860],[1315,890],[1348,925],[1345,945],[1255,945],[1230,908],[1190,870],[1100,820],[960,750],[950,722]],keep:706},
+  legHN:{poly:[[346,650],[440,650],[452,706],[404,732],[372,748],[310,757],[232,814],[182,892],[115,944],[48,957],[50,895],[90,870],[118,872],[122,846],[150,833],[190,780],[208,735],[236,684],[290,682],[330,663]],keep:664},
+  legHF:{poly:[[372,749],[404,733],[453,708],[500,692],[545,698],[500,730],[460,744],[412,754],[394,768],[412,790],[468,816],[468,850],[420,905],[375,930],[358,920],[366,870],[383,850],[402,845],[392,826],[350,803],[318,788],[322,762],[345,751]]},
+  tail:{poly:[[0,455],[330,455],[374,487],[442,480],[420,505],[388,545],[352,560],[347,605],[300,628],[240,662],[125,710],[98,762],[0,762]],keepx:388},
+  cape:{poly:[[90,160],[592,160],[592,420],[562,430],[545,447],[500,447],[445,476],[380,476],[370,442],[290,447],[165,497],[90,500]],keepx:560}}},
+ 'gareth-charge':{key:1,U:1536,N:900,k:1.16/1.254,foot:[600,937],tip:[1505,306],armAt:[806,300],legs:{HF:[[480,700]],FF:[[1000,660]],HN:[[375,670],[225,750],[140,885],[150,930]],FN:[[905,700],[1015,790],[1090,885],[1130,925]]},tail:[[345,528],[250,510],[150,580],[70,650],[60,780]],cape:[[505,280],[380,290],[240,310],[60,350]],parts:{
+  arm:{poly:[[793,262],[800,256],[870,255],[960,272],[1000,278],[1520,278],[1520,335],[793,335]]},
+  legFF:{poly:[[1016,604],[1130,613],[1162,655],[1168,740],[1110,787],[1080,818],[1062,800],[1072,748],[1108,740],[1113,686],[1080,674],[1000,710],[972,704],[968,684],[996,632]]},
+  legFN:{poly:[[866,684],[950,655],[972,686],[988,722],[1032,770],[1048,812],[1104,870],[1152,893],[1184,936],[1086,943],[1082,905],[1048,900],[1036,870],[988,815],[955,780],[858,725],[854,705]],keep:700},
+  legHN:{poly:[[293,650],[384,656],[408,706],[350,737],[290,759],[240,800],[166,892],[198,934],[196,944],[100,944],[106,915],[110,868],[150,833],[193,770],[206,735],[214,720],[260,713],[285,688]],keep:684},
+  legHF:{poly:[[414,713],[440,694],[520,688],[537,712],[517,747],[475,770],[482,784],[562,808],[582,838],[612,862],[628,918],[600,920],[547,892],[552,866],[522,862],[498,842],[420,818],[392,798],[397,768],[428,740]]},
+  tail:{poly:[[0,460],[270,460],[322,506],[370,508],[350,530],[332,546],[292,570],[290,628],[215,668],[170,692],[166,732],[122,768],[106,828],[0,828]],keepx:334},
+  cape:{poly:[[30,140],[498,140],[498,386],[460,396],[420,442],[380,462],[312,458],[308,441],[240,445],[120,472],[85,508],[30,392]],keepx:470}}}
 };
 const RIGS={};// 名前 -> {img, map}
 RIG.load=async(id,url,map)=>{const i=new Image;i.src=url;await i.decode();const d=document.createElement('canvas');d.width=i.width;d.height=i.height;const g=d.getContext('2d');g.drawImage(i,0,0);g.globalCompositeOperation='source-atop';g.fillStyle='rgba(46,30,34,.3)';g.fillRect(0,0,d.width,d.height);RIGS[id]={img:i,dark:d,map}};
@@ -379,6 +397,21 @@ RIG.draw=(cv,id,ps,{cx,gy,s,hs=1})=>{const x=cv.getContext('2d'),R=RIG[id],A=RIG
   grp(()=>{x.translate(0,cr);rot(H,lo);/* 長衣は裾を地面に残して腰だけ落とす */if(R.robe||R.long){const z=R.foot[1]-W0[1]-20;x.translate(0,W0[1]);x.scale(1,(z-cr)/z);x.translate(0,-W0[1])}strips('body',v=>[-(q.cape*2.2)*v*v,1+sp*v],W0[1]-6)});
   upper(()=>{if(R.bow&&N>.02)pullArm(N);headF(()=>{if(A.map.pony&&!R.hairFront){rot(R.parts.pony.pivot,q.cape*1.6-2-la*.3);P('pony')}});Q('body',0,W0[1]+12);if(R.scarf&&A.map.cape)cape();if(R.hairFront)headF(()=>{rot(R.parts.pony.pivot,q.cape*1.2-la*.3+Math.sin((q.t||0)*2.6)*.8);P('pony')});headF(()=>P('head'));if(A.map.braid)headF(()=>{rot([494,150],q.cape*1.4-la*.2);P('braid')});if(SHD)shield(shp[0]-ln,shp[1]-ln,ln);arm()})}
  x.restore();return cv};
+/* 決めの姿を描く。o.ph 駆け足の拍子（0 伸びきった形、.5 脚を集めた形、1で一巡）、o.set 突撃のあと脚をゆるめる量、o.aim 槍を上げる角度、o.t 時刻 */
+RIG.key=(cv,id,o,{cx,gy,s})=>{const x=cv.getContext('2d'),R=RIG[id],A=RIGS[id],rd=Math.PI/180,t=o.t||0,P=n=>{const r=A.map[n];if(r)x.drawImage(A.img,...r)},rot=(p,a)=>{x.translate(...p);x.rotate(a*rd);x.translate(-p[0],-p[1])},grp=f=>{x.save();f();x.restore()};
+ /* 骨に沿って細い帯に分け、少しずつ向きを変えて並べる。つなぎ目が割れず、なめらかに曲がる。th(u) 付け根からuの所の回転 */
+ const bend=(n,ax,th,wd,M=14)=>{const L=[0];for(let i=1;i<ax.length;i++)L.push(L[i-1]+Math.hypot(ax[i][0]-ax[i-1][0],ax[i][1]-ax[i-1][1]));const T=L[L.length-1],at=u=>{const d=u*T;let i=1;while(i<L.length-1&&L[i]<d)i++;const k=(d-L[i-1])/(L[i]-L[i-1]);return[ax[i-1][0]+(ax[i][0]-ax[i-1][0])*k,ax[i-1][1]+(ax[i][1]-ax[i-1][1])*k]},p=[...Array(M+1)].map((_,i)=>at(i/M)),nr=p.map((_,i)=>{const a=p[Math.max(0,i-1)],b=p[Math.min(M,i+1)],d=Math.hypot(b[0]-a[0],b[1]-a[1])||1;return[(b[0]-a[0])/d,(b[1]-a[1])/d]});let q=[...p[0]];
+  for(let i=0;i<M;i++){const a=th((i+.5)/M),r=a*rd,w=wd((i+.5)/M),e0=i?3:300,e1=i<M-1?3:300,c=(j,v,e)=>[p[j][0]-nr[j][1]*v+nr[j][0]*e,p[j][1]+nr[j][0]*v+nr[j][1]*e];grp(()=>{x.translate(q[0],q[1]);x.rotate(r);x.translate(-p[i][0],-p[i][1]);x.beginPath();[c(i,-w,-e0),c(i+1,-w,e1),c(i+1,w,e1),c(i,w,-e0)].forEach((z,j)=>j?x.lineTo(...z):x.moveTo(...z));x.closePath();x.clip();P(n)});const dx=p[i+1][0]-p[i][0],dy=p[i+1][1]-p[i][1];q=[q[0]+dx*Math.cos(r)-dy*Math.sin(r),q[1]+dx*Math.sin(r)+dy*Math.cos(r)]}};
+ const run=o.ph!==undefined,g=d=>run?.5-.5*Math.cos((o.ph-d)*Math.PI*2):0,z=o.set||0,sm=(u,a,b)=>{const k=Math.max(0,Math.min(1,(u-a)/(b-a)));return k*k*(3-2*k)},leg=(n,up,lo)=>bend('leg'+n,R.legs[n],u=>up*sm(u,0,.3)+lo*sm(u,.38,.62),u=>100-52*Math.min(1,u*2)),wv=(a,f,p)=>u=>a*u*Math.sin(t*f-u*4.2+p);
+ x.save();x.imageSmoothingQuality='high';x.translate(cx,gy);const S=s*R.k;x.scale(S,S);x.translate(-R.foot[0],-R.foot[1]);
+ if(run){const h=Math.sin(o.ph*Math.PI*2);x.translate(0,-72*Math.min(1,g(0)*2.3));rot([650,600],h*2.6)}
+ else x.translate(0,-40*z);
+ bend('cape',R.cape,wv(run?17:12,17,0),()=>240,16);bend('tail',R.tail,wv(run?15:10,15,1),()=>170,14);
+ grp(()=>{rot(R.legs.HF[0],run?-34*g(.1):z*7);P('legHF')});grp(()=>{rot(R.legs.FF[0],run?50*g(.12):z*10);P('legFF')});
+ P('body');
+ if(run){leg('HN',-46*g(.04),-30*g(0));leg('FN',38*g(0),66*g(.06))}else{leg('HN',-13*z,-5*z);leg('FN',12*z,3*z)}
+ if(A.map.arm)grp(()=>{rot(R.armAt,(o.aim||0)+z*4);const m=x.getTransform();P('arm')});
+ x.restore();cv.tip=null;return cv};
 /* 地図の駒。縮むと線が消えるので、縁取りをして明暗を強める */
 RIG.chip=(cv,id,ps)=>{const w=cv.width,h=cv.height,k=w/320,m=RIG[id].mount,mk=()=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c},f=RIG.draw(mk(),id,ps,m?{cx:142*k,gy:332*k,s:.282*k,hs:1.95}:{cx:150*k,gy:334*k,s:.285*k,hs:1.85}),e=mk(),g=e.getContext('2d'),x=cv.getContext('2d');g.drawImage(f,0,0);g.globalCompositeOperation='source-in';g.fillStyle='#33211c';g.fillRect(0,0,w,h);for(let i=0;i<12;i++)x.drawImage(e,Math.cos(i*Math.PI/6)*3.4*k,Math.sin(i*Math.PI/6)*3.4*k);const t=f.getContext('2d');t.globalCompositeOperation='soft-light';t.globalAlpha=.75;const c2=mk();c2.getContext('2d').drawImage(f,0,0);t.drawImage(c2,0,0);x.drawImage(f,0,0);return cv};
 if(typeof module!=='undefined')module.exports={RIG};
