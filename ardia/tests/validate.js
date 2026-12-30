@@ -18,6 +18,9 @@ itm(c.shop||[]);(c.waves||[]).forEach(w=>w.at.forEach(([x,y])=>w.list.forEach(l=
 [c.pre,...(c.events||[]).map(e=>typeof e.s==='function'?e.s():e.s).filter(Boolean),...BONDS.flatMap(b=>['s','e'].filter(k=>b[k]).map(k=>'*|'+bondText(b,k))),typeof c.post==='function'?c.post():c.post,...Object.values((c.stealth||{s:{}}).s),...(c.waves||[]).map(w=>w.s).filter(Boolean),...(c.base||[]).map(b=>b.s),...(c.talks||[]).map(b=>typeof b.s==='function'?(S.units=[],S.stg=1,b.s()):b.s),...Object.values(c.visits).map(b=>b.s)].forEach(s=>s.split('\n').forEach(l=>{const m=l.split('|')[0];if(!'*@'.includes(m[0])&&!D.chars[m])console.log(i+1,'speaker',l)}));
 });console.log('done');
 /*acts検査*/CH.forEach((c,i)=>{(c.acts||[]).forEach(a=>{const t=c.map[a.y][a.x];if(D.terrain[t].c[0]>=99)console.log(i+1,'act',a.id,t);if(c.units.some(u=>u[2]===a.x&&u[3]===a.y&&(u[6]||{}).side==='n'))console.log(i+1,'act on npc',a.id)})});
+// 会話の中の合図：書き方と、音や曲の名前
+{const fs=require('fs'),rd=f=>fs.readFileSync(__dirname+'/../js/'+f+'.js','utf8'),au=rd('audio'),src=rd('chapters')+rd('gaiden')+rd('pairs'),K={bgm:/^(title|prep|camp|sad|ending|field1|field2|dungeon|final|enemy|battle|boss)$/,look:/^(red|dawn|dark|off)$/,amb:/^(fire|wind|water|drip|night|crowd|off)$/,wait:/^\d+$/,se:{test:v=>new RegExp('\\b'+v+': t =>').test(au)},quiet:/^$/,shock:/^$/};let n=0;
+for(const m of src.matchAll(/(?:^|['`\n]|\\n|\})@([a-z]+) ?([a-z0-9]*)(?=\n|\\n)/gm)){if(m[1]==='ragnar')continue;n++;if(!K[m[1]]||!K[m[1]].test(m[2]||''))console.log('会話の合図',m[0].trim())}if(n<60)console.log('会話の合図が少ない',n)}
 {const src=require('fs').readFileSync(__dirname+'/../js/chapters.js','utf8')+require('fs').readFileSync(__dirname+'/../js/gaiden.js','utf8')+require('fs').readFileSync(__dirname+'/../js/pairs.js','utf8');for(const m of src.matchAll(/(?:^|['`\n]|\\n)([a-zA-Z]+)\|/gm))if(!D.chars[m[1]]&&m[1]!=='n')console.log('話者不明',m[1])}
 
 // 二人の語らい：人物・番号・話者・長さ

@@ -69,6 +69,7 @@ function draw(now) {
   if (S.fog) { cx.fillStyle = 'rgba(16,22,40,.56)'; for (let y = 0; y < S.map.length; y++) for (let x = 0; x < S.map[0].length; x++) if (!visible(x, y)) cx.fillRect(px(x), py(y), T, T); }
   const c = chap(); if (c.night) { cx.globalCompositeOperation = 'multiply'; cx.fillStyle = c.night === 1 ? '#8fa4c8' : '#e2a596'; cx.fillRect(0, 0, V.W, V.H); cx.globalCompositeOperation = 'source-over'; }
   if (!CALM) weather(c, t);
+  stageDraw(px, py, k, T, t);
   if (V.tgt) for (const o of V.tgt.all) { const on = o === V.tgt.cur; frame(px(o.x), py(o.y), T, k, on ? '#ffe08a' : '#ffffff88', on ? Math.sin(t * 8) * k : 0); }
   if (V.showCur && inMap(V.cur.x, V.cur.y)) frame(px(V.cur.x), py(V.cur.y), T, k, '#fff6dc', Math.sin(t * 5) * k);
   V.fx = V.fx.filter(f => { f.t0 = f.t0 ?? t; const a = (t - f.t0) * (ffwd ? 4 : OPT.spd) / f.d; if (a >= 1) return false; f.draw(a, px, py, k, T); return true; });

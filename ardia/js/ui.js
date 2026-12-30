@@ -69,12 +69,12 @@ function talk(script, o = {}) {
   return new Promise(res => {
     const A = o.A, lines = script.split('\n').filter(Boolean).map(l => { const i = l.indexOf('|'); return i < 0 ? { c: l } : { s: l.slice(0, i) === '@A' ? A : l.slice(0, i), t: l.slice(i + 1) }; });
     if (o.bg) { backdrop($('sbg'), o.bg); $('story').hidden = false; }
-    const box = $('talk'); box.hidden = false; box.classList.toggle('dimmed', !!o.bg); $('info').hidden = true; const tl = $('tl'), tr = $('tr'); let L = null, R = null, n = -1, typing = null, full = '', live = true; const ses = session; tl.style.visibility = tr.style.visibility = 'hidden';
+    const box = $('talk'); box.hidden = false; box.classList.toggle('dimmed', !!o.bg); $('info').hidden = true; const tl = $('tl'), tr = $('tr'); let L = null, R = null, n = -1, typing = null, hold = 0, full = '', live = true; const st = stageTalk(o.bg); const ses = session; tl.style.visibility = tr.style.visibility = 'hidden';
     const put = (el, id, flip) => { el.style.visibility = id ? '' : 'hidden'; if (id) { drawTo(el, portrait(id)); el.style.transform = flip ? 'scaleX(-1)' : ''; } };
-    const end = () => { if (!live) return; live = false; clearInterval(typing); box.hidden = true; box.onclick = null; if (o.bg && !o.keep) $('story').hidden = true; if (ses === session) res(); };
+    const end = () => { if (!live) return; live = false; clearInterval(typing); clearTimeout(hold); box.classList.remove('hush'); st.end(); box.hidden = true; box.onclick = null; if (o.bg && !o.keep) $('story').hidden = true; if (ses === session) res(); };
     const next = () => {
-      if (typing) { clearInterval(typing); typing = null; $('ttext').textContent = full; return; } if (++n >= lines.length) return end(); const q = lines[n];
-      if (q.c) { if (q.c === '@shock') { Snd.se('crash'); Snd.bgm('enemy'); box.animate && !CALM && $('app').animate([{ transform: 'translate(0,0)' }, { transform: 'translate(-9px,5px)' }, { transform: 'translate(8px,-5px)' }, { transform: 'translate(0,0)' }], { duration: 320 }); } return next(); }
+      if (typing) { clearInterval(typing); typing = null; $('ttext').textContent = full; return; } if (hold) { clearTimeout(hold); hold = 0; } box.classList.remove('hush'); if (++n >= lines.length) return end(); const q = lines[n];
+      if (q.c) { const w = st.cue(q.c); if (w) { box.classList.add('hush'); hold = setTimeout(() => { hold = 0; if (live && ses === session) next(); }, w / OPT.spd); return; } return next(); }
       const nar = q.s === '*'; $('tbox').classList.toggle('nar', nar); full = q.t; $('tname').textContent = nar ? '' : D.chars[q.s].n;
       if (!nar) { if (q.s !== L && q.s !== R) { if (!L) L = q.s; else if (!R) R = q.s; else { const last = lines.slice(0, n).reverse().find(z => z.s && z.s !== '*' && z.s !== q.s); if (last && last.s === L) R = q.s; else L = q.s; } } put(tl, L, false); put(tr, R, true); tl.classList.toggle('off', L !== q.s); tr.classList.toggle('off', R !== q.s); } else { tl.classList.add('off'); tr.classList.add('off'); }
       let i = 0; const el = $('ttext'); el.textContent = ''; typing = setInterval(() => { i += 2; el.textContent = full.slice(0, i); if (i % 6 === 0 && !nar) Snd.se('xp'); if (i >= full.length) { clearInterval(typing); typing = null; } }, 32);

@@ -22,7 +22,7 @@ canvas{image-rendering:auto}#map{image-rendering:pixelated}
 #tskip{background:#e9dfc8e8;border:1px solid #5d4632;border-radius:2px;color:var(--ink)}
 #page{background:#d9ccb0}.prep header{text-shadow:none}.prep header h1{color:#f8efdc;text-shadow:0 1px 3px #2b1a12}.prep header{color:#f3ead6;text-shadow:0 1px 2px #2b1a12}
 .title h1{color:#fbf3e2;text-shadow:0 2px 10px #3b221699}.title h2{color:#f3e4c8;text-shadow:0 1px 6px #3b2216}.title footer{color:#efe2ca;text-shadow:0 1px 3px #2b1a12}
-.tcard{background:#e6dac0;color:var(--ink)}
+.tcard{background:#e6dac0;color:var(--ink)}.jcard{background:#1e1712a6}.jcard .jb{background:#ece1c8f7;color:var(--ink)}
 .ly{background:#241c17b0}
 .row,.irow{border:1px solid #b39b7499;border-radius:2px;background:#f6efdf88}button.row:hover:not(:disabled),.row.on,button.irow:hover:not(:disabled),.irow.on{border-color:#8a6b45;background:#d2b98566}
 .tag,.seg{border-radius:2px}.seg button.on{background:#96463a;color:#fbf3e2}

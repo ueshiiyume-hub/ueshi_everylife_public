@@ -42,10 +42,13 @@ const Snd = (() => {
       const dl = ac.createDelay(1), fb = ac.createGain(), wt = ac.createGain(); dl.delayTime.value = 0.23; fb.gain.value = 0.28; wt.gain.value = 0.2; bg.connect(dl); dl.connect(fb); fb.connect(dl); dl.connect(wt); wt.connect(mg);
       noise = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
       const pw = du => { const n = 24, re = new Float32Array(n), im = new Float32Array(n); for (let i = 1; i < n; i++) im[i] = 2 / (i * Math.PI) * Math.sin(i * Math.PI * du); return ac.createPeriodicWave(re, im); }; wave25 = pw(0.25); wave12 = pw(0.5);
-      if (want) { const w = want; want = null; bgm(w); }
+      if (want) { const w = want; want = null; bgm(w); } if (wamb) { const w = wamb; wamb = null; amb(w); }
     } catch (e) { ac = null; }
   }
-  function vol() { if (!ac) return; bg.gain.value = OPT.bgm / 10 * 0.5; fg.gain.value = OPT.bgm / 10 * FGAIN; if (el) el.volume = Math.min(1, OPT.bgm / 10 * FGAIN); sg.gain.value = OPT.se / 10 * 0.8; if (cur && cur.off && OPT.bgm) playFile(cur); }
+  function vol() { if (!ac) return; for (const g of [bg, fg]) g.gain.cancelScheduledValues(0); bg.gain.value = OPT.bgm / 10 * 0.5; fg.gain.value = OPT.bgm / 10 * FGAIN; quiet = 0; if (el) el.volume = Math.min(1, OPT.bgm / 10 * FGAIN); sg.gain.value = OPT.se / 10 * 0.8; if (cur && cur.off && OPT.bgm) playFile(cur); }
+  /* 曲を止めずに、音だけを消す・戻す（話の間） */
+  let quiet = 0;
+  function hush(on) { if (!ac || quiet === (on ? 1 : 0)) return; quiet = on ? 1 : 0; const v = quiet ? 0 : OPT.bgm / 10, t = ac.currentTime; for (const [g, m] of [[bg, 0.5], [fg, FGAIN]]) { g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(g.gain.value, t); g.gain.setTargetAtTime(v * m, t, on ? 0.28 : 0.2); } if (el) el.volume = Math.min(1, v * FGAIN); }
   function tone(f, t, d, v, type, out, sl) { const o = ac.createOscillator(), g = ac.createGain(); if (type === 'p25') o.setPeriodicWave(wave25); else if (type === 'p50') o.setPeriodicWave(wave12); else o.type = type; o.frequency.setValueAtTime(f, t); if (sl) o.frequency.exponentialRampToValueAtTime(Math.max(20, sl), t + d); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + 0.012); g.gain.setTargetAtTime(v * 0.55, t + 0.03, 0.12); g.gain.setTargetAtTime(0.0001, t + d * 0.85, 0.05); o.connect(g); g.connect(out); o.start(t); o.stop(t + d + 0.25); }
   function nz(t, d, v, f, out, q = 0.8, ty = 'bandpass') { const s = ac.createBufferSource(), g = ac.createGain(), b = ac.createBiquadFilter(); s.buffer = noise; b.type = ty; b.frequency.value = f; b.Q.value = q; g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.0008, t + d); s.connect(b); b.connect(g); g.connect(out); s.start(t, Math.random() * 0.5, d + 0.05); }
   function parse(k) { const s = SONGS[k]; if (s.ev) return s; const e8 = 30 / s.b, ev = []; let t = 0; for (const x of s.m.trim().split(/\s+/)) { const [n, l] = x.split(':'); if (n !== '-') ev.push([t, 'm', mid(n), +l * e8]); t += +l * e8; } s.len = s.c.split(' ').length * 8 * e8;
@@ -71,14 +74,14 @@ const Snd = (() => {
     const f = c.f.f, at = () => (c.f.keep && pos[f]) || 0;
     load(f).then(buf => { if (cur !== c) return; c.buf = buf; const a = at() < buf.duration - 8 ? at() : 0; c.g.gain.setValueAtTime(a ? 0.0001 : 1, ac.currentTime); if (a) c.g.gain.linearRampToValueAtTime(1, ac.currentTime + c.f.keep); startFile(c, buf, a); if (c.f.war) ready(c); })
       .catch(() => { if (location.protocol === 'file:') { const e = new Audio('music/' + f + '.mp3'); e.loop = true; e.volume = Math.min(1, OPT.bgm / 10 * FGAIN); return e.play().then(() => { if (cur !== c) { e.pause(); return; } el = c.el = e; e.currentTime = at(); }); } throw 0; }) // 直接開いたときは fetch が使えない
-      .catch(() => { missing[f] = 1; if (cur === c) { cur = null; bgm(c.k); } });
+      .catch(() => { missing[f] = 1; if (cur === c) { cur = null; bgm(c.k, 1); } });
   }
   function stopFile(c) { // 曲の途中なら場所を覚えて、短く消す
     if (c.el) { pos[c.f.f] = c.el.currentTime; c.el.pause(); el = null; return; } if (!c.buf) return;
     const t = ac.currentTime - c.t0; pos[c.f.f] = t < 0 ? 0 : t; for (const o of c.src) try { o.stop(ac.currentTime + 1.2); } catch (e) { /* 止まっている */ }
   }
-  function bgm(k) {
-    if (!ac) { want = k; return; } const F = k && FILES[k] && !missing[FILES[k].f] ? FILES[k] : null;
+  function bgm(k, same) {
+    if (k && !same) hush(0); if (!ac) { want = k; return; } const F = k && FILES[k] && !missing[FILES[k].f] ? FILES[k] : null;
     if (cur && (cur.k === k || (F && cur.f && cur.f.f === F.f))) { cur.k = k; return; }
     if (cur) { const o = cur.g; if (cur.f) stopFile(cur); o.gain.cancelScheduledValues(ac.currentTime); o.gain.setTargetAtTime(0.0001, ac.currentTime, cur.f ? 0.25 : 0.12); setTimeout(() => o.disconnect(), cur.f ? 1600 : 900); cur = null; }
     if (!k) { for (const f in pos) delete pos[f]; return; } // 章が終わったら、次は頭から
@@ -87,12 +90,34 @@ const Snd = (() => {
     g.connect(bg); cur = { k, s: parse(k), i: 0, t0: ac.currentTime + 0.12, g };
   }
   function jingle(k) { if (!ac || !OPT.se) return; const [m, b] = JING[k], e = 30 / b; let t = ac.currentTime + 0.02; for (const x of m.split(' ')) { const [n, l] = x.split(':'); tone(fq(mid(n)), t, l * e, 0.16, 'p25', sg); tone(fq(mid(n) - 12), t, l * e, 0.12, 'triangle', sg); t += l * e; } }
+  /* 鐘の一打ち、人の声のざわめき */
+  function ring(t, f, v) { [[1, 1, 2.6], [2, 0.55, 1.9], [2.4, 0.42, 1.5], [3, 0.3, 1.1], [4.5, 0.2, 0.7]].forEach(([m, a, d]) => { const o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = f * m; g.gain.setValueAtTime(v * a, t); g.gain.exponentialRampToValueAtTime(0.0002, t + d); o.connect(g); g.connect(sg); o.start(t); o.stop(t + d); }); nz(t, 0.04, v * 0.6, 2600, sg); }
+  function voice(t, v, out) { const o = ac.createOscillator(), b = ac.createBiquadFilter(), g = ac.createGain(), f = 150 + Math.random() * 230, d = 0.35 + Math.random() * 0.7; o.type = 'sawtooth'; o.frequency.setValueAtTime(f, t); o.frequency.linearRampToValueAtTime(f * 1.25, t + d * 0.4); o.frequency.linearRampToValueAtTime(f * 0.9, t + d); b.type = 'bandpass'; b.Q.value = 2.2; b.frequency.value = 600 + Math.random() * 800; g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + d * 0.35); g.gain.linearRampToValueAtTime(0.0001, t + d); o.connect(b); b.connect(g); g.connect(out); o.start(t); o.stop(t + d + 0.02); }
+  /* 環境音。b 下に流し続ける音 [型, 高さ, 鋭さ, 大きさ]　e 間隔(ミリ秒)ごとに重ねる音 */
+  const R = Math.random, AMB = {
+    fire: { b: ['lowpass', 260, 0.5, 0.2], n: 110, e: (t, g) => { if (R() < 0.55) nz(t + R() * 0.08, 0.015 + R() * 0.04, 0.15 + R() * 0.45, 1800 + R() * 3200, g, 1.2); } },
+    wind: { b: ['bandpass', 420, 0.8, 0.16], n: 900, e: (t, g, f) => f.frequency.setTargetAtTime(260 + R() * 420, t, 0.9) },
+    water: { b: ['bandpass', 800, 0.5, 0.07], n: 500, e: (t, g, f) => f.frequency.setTargetAtTime(600 + R() * 500, t, 0.4) },
+    drip: { b: ['lowpass', 180, 0.5, 0.09], n: 900, e: (t, g) => { if (R() < 0.6) tone(900 + R() * 700, t + R() * 0.4, 0.05, 0.05, 'sine', g, 500); } },
+    night: { b: ['bandpass', 350, 0.7, 0.05], n: 620, e: (t, g) => { if (R() < 0.75) for (let i = 0; i < 4; i++) tone(3900, t + i * 0.045, 0.02, 0.014, 'sine', g); } },
+    crowd: { b: ['bandpass', 500, 0.6, 0.02], n: 150, e: (t, g) => voice(t + R() * 0.1, 0.05, g) },
+  };
+  let ab = null, wamb = null;
+  function amb(k) {
+    if (!ac) { wamb = k; return; } if (ab && ab.k === k) return;
+    if (ab) { const o = ab; ab = null; clearInterval(o.iv); o.g.gain.cancelScheduledValues(ac.currentTime); o.g.gain.setTargetAtTime(0.0001, ac.currentTime, 0.25); setTimeout(() => { o.s.stop(); o.g.disconnect(); }, 1300); }
+    const a = k && OPT.se && AMB[k]; if (!a) return; const g = ac.createGain(), s = ac.createBufferSource(), f = ac.createBiquadFilter(), v = ac.createGain(); g.gain.setValueAtTime(0.0001, ac.currentTime); g.gain.linearRampToValueAtTime(1, ac.currentTime + 0.9); g.connect(sg);
+    s.buffer = noise; s.loop = true; f.type = a.b[0]; f.frequency.value = a.b[1]; f.Q.value = a.b[2]; v.gain.value = a.b[3]; s.connect(f); f.connect(v); v.connect(g); s.start(); ab = { k, g, s, iv: setInterval(() => a.e(ac.currentTime + 0.02, g, f), a.n) };
+  }
   const FX = {
+    bell: t => { for (let i = 0; i < 3; i++) ring(t + i * 0.75, 392, 0.22); }, toll: t => { ring(t, 196, 0.26); ring(t + 1.3, 196, 0.22); }, steps: t => { for (let i = 0; i < 7; i++) { nz(t + i * 0.17, 0.12, 1.5, 300 + i % 2 * 90, sg, 0.7, 'lowpass'); nz(t + i * 0.17, 0.05, 0.5, 1100, sg); }; }, hooves: t => { for (let i = 0; i < 12; i++) nz(t + (i >> 2) * 0.36 + [0, 0.08, 0.15, 0.2][i % 4], 0.09, 0.7 + (i >> 2) * 0.35, 420 + i % 3 * 90, sg, 0.7, 'lowpass'); },
+    horn: t => { tone(196, t, 0.45, 0.2, 'sawtooth', sg); tone(294, t + 0.42, 1, 0.2, 'sawtooth', sg); tone(147, t + 0.42, 1, 0.14, 'triangle', sg); }, gate: t => { nz(t, 1.6, 1.6, 240, sg, 0.6, 'lowpass'); for (let i = 0; i < 6; i++) nz(t + i * 0.16, 0.1, 0.9, 700, sg, 2); nz(t + 1, 0.5, 2, 200, sg, 0.5, 'lowpass'); tone(62, t + 1, 0.4, 0.3, 'sine', sg); }, rustle: t => { for (let i = 0; i < 4; i++) nz(t + i * 0.11 + i % 2 * 0.05, 0.16, 0.5, 3000 + i * 400, sg, 0.8); },
+    puff: t => { nz(t, 0.35, 0.16, 900, sg, 0.6); tone(330, t + 0.02, 0.5, 0.05, 'sine', sg, 165); }, blaze: t => { nz(t, 1.9, 1.5, 420, sg, 0.5, 'lowpass'); nz(t, 1.4, 0.35, 1500, sg, 0.4); for (let i = 0; i < 16; i++) nz(t + 0.1 + i * 0.055 + R() * 0.04, 0.05, 0.4 + R() * 0.6, 1600 + R() * 2600, sg, 1.2); }, cheer: t => { for (let i = 0; i < 26; i++) voice(t + R() * 0.8, 0.13, sg); },
     cur: t => tone(880, t, 0.03, 0.06, 'p50', sg), ok: t => { tone(660, t, 0.05, 0.1, 'p25', sg); tone(990, t + 0.05, 0.07, 0.1, 'p25', sg); }, no: t => tone(300, t, 0.09, 0.1, 'p25', sg, 190), step: t => nz(t, 0.05, 0.12, 700, sg), hoof: t => { nz(t, 0.05, 0.2, 420, sg); nz(t + 0.07, 0.04, 0.14, 520, sg); }, fly: t => nz(t, 0.16, 0.12, 500, sg, 0.5),
     swing: t => nz(t, 0.13, 0.2, 1700, sg, 1.4), hit: t => { nz(t, 0.14, 0.5, 900, sg); tone(190, t, 0.12, 0.35, 'square', sg, 60); }, clang: t => { tone(1250, t, 0.16, 0.12, 'square', sg, 1100); tone(1870, t, 0.12, 0.08, 'square', sg); }, crit: t => { nz(t, 0.35, 0.7, 700, sg, 0.5); tone(320, t, 0.3, 0.4, 'sawtooth', sg, 45); nz(t + 0.05, 0.25, 0.4, 3000, sg); }, miss: t => nz(t, 0.18, 0.14, 2600, sg, 2), bow: t => { tone(500, t, 0.07, 0.16, 'p25', sg, 1300); nz(t + 0.04, 0.12, 0.16, 3200, sg, 2); },
     fire: t => { nz(t, 0.6, 0.5, 500, sg, 0.4); tone(110, t, 0.5, 0.25, 'sawtooth', sg, 50); }, thunder: t => { for (let i = 0; i < 5; i++) nz(t + i * 0.05, 0.12, 0.55, 1200 + i * 500, sg, 0.4); tone(70, t, 0.5, 0.4, 'square', sg, 35); }, wind: t => { nz(t, 0.5, 0.35, 1800, sg, 2.5); nz(t + 0.12, 0.4, 0.3, 2600, sg, 3); }, light: t => { for (let i = 0; i < 6; i++) tone(700 + i * 220, t + i * 0.045, 0.2, 0.09, 'triangle', sg); nz(t + 0.25, 0.3, 0.25, 4000, sg); }, dark: t => { tone(90, t, 0.7, 0.4, 'sawtooth', sg, 40); tone(133, t, 0.6, 0.2, 'square', sg, 60); nz(t + 0.1, 0.5, 0.25, 300, sg); },
     heal: t => { [72, 76, 79, 84, 88].forEach((n, i) => tone(fq(n), t + i * 0.07, 0.3, 0.1, 'triangle', sg)); }, bad: t => { [70, 66, 63, 58].forEach((n, i) => tone(fq(n), t + i * 0.09, 0.2, 0.1, 'p25', sg)); }, warp: t => { tone(300, t, 0.5, 0.15, 'triangle', sg, 2400); }, die: t => { tone(240, t, 0.5, 0.2, 'p25', sg, 50); nz(t, 0.3, 0.2, 400, sg); }, door: t => { nz(t, 0.25, 0.4, 250, sg); tone(90, t + 0.05, 0.25, 0.25, 'square', sg, 60); }, gold: t => { tone(1320, t, 0.07, 0.1, 'p25', sg); tone(1760, t + 0.07, 0.16, 0.1, 'p25', sg); }, up: t => tone(880, t, 0.09, 0.12, 'p25', sg, 1320), xp: t => tone(1200, t, 0.02, 0.05, 'p50', sg), crash: t => { nz(t, 0.8, 0.8, 200, sg, 0.3, 'lowpass'); nz(t, 0.4, 0.4, 900, sg, 0.4); }, skill: t => { [79, 83, 86, 91].forEach((n, i) => tone(fq(n), t + i * 0.03, 0.14, 0.1, 'p25', sg)); }, dance: t => { [76, 79, 83, 79, 86].forEach((n, i) => tone(fq(n), t + i * 0.1, 0.16, 0.1, 'triangle', sg)); },
   };
   const se = k => { if (ac && OPT.se && FX[k]) try { FX[k](ac.currentTime + 0.005); } catch (e) { /* 音は失敗しても無視 */ } };
-  return { init, bgm, se, jingle, vol, get now() { return cur ? cur.k : want; }, get src() { return cur && (cur.buf || cur.el) ? cur.f.f : cur && cur.s ? 'synth' : ''; }, get at() { return cur && cur.buf ? ac.currentTime - cur.t0 : cur && cur.el ? cur.el.currentTime : 0; }, get held() { return [...songs].filter(x => x[1].n).map(x => [x[0], x[1].n]); }, SONGS, FILES, parse };
+  return { init, bgm, hush, amb, get quiet() { return quiet; }, get bed() { return ab ? ab.k : ''; }, se, jingle, vol, get now() { return cur ? cur.k : want; }, get src() { return cur && (cur.buf || cur.el) ? cur.f.f : cur && cur.s ? 'synth' : ''; }, get at() { return cur && cur.buf ? ac.currentTime - cur.t0 : cur && cur.el ? cur.el.currentTime : 0; }, get held() { return [...songs].filter(x => x[1].n).map(x => [x[0], x[1].n]); }, SONGS, FILES, parse };
 })();
