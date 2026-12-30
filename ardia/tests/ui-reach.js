@@ -1,0 +1,32 @@
+// どの画面でも、閉じる・決めるなどの主なボタンが、スクロールしなくても見えて押せるか（5種類の画面の大きさ）
+const { chromium } = require('playwright'), U = process.env.ARDIA_URL || 'http://localhost:8123/ardia/';
+const SIZES = [[390, 844], [375, 600], [844, 390], [667, 330], [1280, 720]];
+(async () => {
+  const b = await chromium.launch(), bad = []; let n = 0;
+  const one = async (w, h) => {
+    const p = await b.newPage({ viewport: { width: w, height: h }, hasTouch: w < 1000, isMobile: w < 1000 }), E = (f, a) => p.evaluate(f, a); p.on('pageerror', e => console.log('ERR', w, (e.stack || e.message).slice(0, 300)));
+    await p.addInitScript(() => localStorage.setItem('ardia.opt', JSON.stringify({ bgm: 0, se: 0, anim: 'map', spd: 20, zoom: 0, autoend: 0 }))); await p.goto(U); await p.waitForSelector('[data-a=new]'); await E(() => document.fonts.ready.then(() => 0));
+    // 見えているか：四隅の内側と中央が画面の中にあり、その点を押すとそのボタンに届く
+    const see = async (name, sel, shot) => {
+      await p.waitForTimeout(160); n++; if (shot) await p.screenshot({ path: `reach-${name}-${w}x${h}.png` });
+      const r = await E(sel => { const l = [...document.querySelectorAll(sel)].filter(e => !e.closest('[hidden]')); if (!l.length) return ['ボタンがない']; return l.filter(e => { const q = e.getBoundingClientRect(); return ![[0.5, 0.5], [0.1, 0.2], [0.9, 0.8]].every(([a, c]) => { const x = q.left + q.width * a, y = q.top + q.height * c; if (x < 0 || y < 0 || x > innerWidth || y > innerHeight) return false; const t = document.elementFromPoint(x, y); return t && (t === e || e.contains(t)); }); }).map(e => e.textContent.trim().slice(0, 12)); }, sel);
+      if (r.length) { bad.push(name); console.log('NG', `${w}x${h}`, name, r.join('・')); if (!shot) await p.screenshot({ path: `reach-ng-${name}-${w}x${h}.png` }); }
+    };
+    const win = '#modal .ly:last-child .acts button', open = async (name, f, sel = win, shot) => { await E(f); await see(name, sel, shot); if (sel === win) { await E(() => { const q = document.querySelector('#modal .ly:last-child .wb'); if (q) q.scrollTop = 9999; }); await see(name + '（下まで動かしたあと）', sel); } };
+    const innerTabs = '.sttab button', wipe = () => E(() => { $('modal').innerHTML = ''; $('modal').hidden = true; });
+    await see('題字', '.title nav button', 1);
+    for (const [k, f] of [['難易度', () => { newGameUI(); }], ['記録を読む', () => { loadUI(); }], ['遊び方', () => { helpUI(); }], ['設定', () => { settingsUI(); }]]) { await open(k, f); await wipe(); }
+    await E(() => { resetUI(); newGame({ casual: 1 }); S.rng = 5; for (const id of D.playable) if (!Uc(id) && id !== 'ragnar') joinAt(id); S.gold = 9000; for (const k of ['ironsword', 'vuln', 'fire', 'heal', 'steelaxe', 'javelin', 'ironbow', 'antidote']) S.convoy.push(mkItem(k)); Object.assign(S.flags, { valley: 1, grain: 4, goz: 1, lamps: 1, people: 6, knights: 3, quiet: 1, cal: 1, tobi: 1 }); setupChapter(4); S.phase = 'prep'; runChapter(); });
+    await p.waitForFunction(() => !$('page').hidden && document.querySelector('[data-t=go]')); await p.waitForTimeout(500);
+    await see('野営', '.prep nav button,.ptop button', 1); for (const t of ['sortie', 'items', 'shop', 'base']) { await E(t => document.querySelector(`[data-t=${t}]`).click(), t); await p.waitForTimeout(500); await see('野営・' + t, '.prep nav button', t === 'items' || t === 'shop'); await E(() => { $('page').scrollTop = 9999; }); await see('野営・' + t + '（下まで）', '.prep nav button'); }
+    for (const [k, f, s, q] of [['能力', () => { status(Uc('yuris'), roster()); }, 1], ['部隊一覧', () => { unitList(); }], ['結んだ縁', () => { bondsUI(); }], ['道具屋', () => { shopUI(chap().shop); document.querySelector('#modal [data-i="3"]').click(); }, 1], ['買うボタン', () => { shopUI(chap().shop); const l = document.querySelectorAll('#modal [data-i]'); l[l.length - 1].click(); }, 0, '#modal [data-ok],#modal .acts button'], ['記録する', () => { saveUI(); }], ['その他', () => { ask('<h2>その他</h2>', ['部隊一覧', '結んだ縁', '遊び方', '設定', '題字へ戻る', '閉じる'], { menu: ['', '', '', '', ''] }); }], ['能力の面', () => { status(Uc('yuris'), roster()); }, 0, innerTabs], ['その他の一覧', () => { ask('<h2>その他</h2>', ['部隊一覧', '結んだ縁', '遊び方', '設定', '題字へ戻る', '閉じる'], { menu: ['', '', '', '', ''] }); }, 0, '#modal .mi']]) { if (q === innerTabs && w >= 900) continue; await open(k, f, q || win, s); await wipe(); }
+    await E(() => { resetUI(); autoDeploy(); commitDeploy(); S.phase = 'p'; S.turn = 0; $('page').hidden = true; battleMain(); }); await p.waitForFunction(() => { if (!$('talk').hidden) $('tskip').click(); return !!waiter && !$('hud').hidden && S.turn === 1; }, null, { timeout: 15000 }); await p.waitForTimeout(300);
+    await see('戦場', '#hudR button'); await E(() => emit({ t: 'menu' })); await see('メニュー', '#cmd button', 1); await E(() => $('cmd').oncancel_()); await p.waitForTimeout(150);
+    for (const [k, f, s] of [['持ち物', () => { itemsUI(Uc('yuris')); }], ['交換', () => { tradeUI(Uc('yuris'), Uc('gareth')); }], ['能力（戦場）', () => { status(field('e')[0], field('e')); }], ['成長', () => { const u = Uc('yuris'); levelUI(u, { lv: 2, up: { hp: 1, str: 1, skl: 1, spd: 1, lck: 1, def: 1 } }); }], ['巻き戻し', () => { const q = pack(); turnStack = [1, 2, 3, 4, 5, 6, 7, 8].map(t => { const o = JSON.parse(JSON.stringify(q)); (typeof o === 'string' ? JSON.parse(o) : o).S.turn = t; return o; }); rewind(); }, 1], ['章の終わり', () => { ask(`<h2>第五章　完</h2><p>${Array.from({ length: 14 }, (_, i) => '手に入れたもの ' + i).join('<br>')}</p>`, ['先へ進む']); }], ['敗北', () => { ask('<h2>灯は、まだ消えていない</h2><p>もう一度、立ち上がりますか？</p>', ['巻き戻す（残り3回）', 'この章をやり直す', '題字へ']); }]]) { try { await open(k, f, k === '成長' ? '#modal .ly:last-child button' : win, s); } catch (e) { console.log('NG', k, e.message.slice(0, 120)); } await wipe(); }
+    // 戦う前の見積もりと、行動の一覧（いちばん長い場合）
+    await E(() => { const y = Uc('yuris'), e = field('e')[0]; y.x = e.x - 1; y.y = e.y; if (!inMap(y.x, y.y)) y.x = e.x + 1; forecastUI(y, weaponsOf(y).filter(q => inRange(it(q), 1)), () => [e], false); }); await see('戦う前', '#fc button', 1); await E(() => { $('fc').hidden = true; waiter = null; });
+    for (const [x, y] of [[0, 0], [20, 12]]) { await E(([x, y]) => { cmdMenu(['制圧', '話す', '訪ねる', '攻撃', '杖', '捕獲', '担ぐ', '交換', '持ち物', '待機'].map(l => ({ l, v: l })), { x, y }); }, [x, y]); await see('行動 ' + x, '#cmd button'); await E(() => { $('cmd').hidden = true; waiter = null; }); }
+    await p.close();
+  };
+  await Promise.all(SIZES.map(s => one(...s))); console.log(bad.length ? `隠れているところ ${bad.length}か所` : 'ok すべて見える', `（${n}か所を確認）`); await b.close();
+})().catch(e => { console.log('ERR', e.message); process.exit(1); });

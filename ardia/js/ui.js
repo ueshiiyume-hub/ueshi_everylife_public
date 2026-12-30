@@ -10,10 +10,30 @@ const IC = {
 };
 const iconOf = d => `<svg viewBox="0 0 24 24" aria-hidden="true">${IC[d.t] || IC[{ heal: 'heal', cure: 'heal', fat: 'heal', torch: 'torch', door: 'key', chest: 'key', pick: 'key', promo: 'crest', st: 'ring' }[d.fx]] || IC.book}</svg>`;
 const itemDesc = d => d.k === 'w' ? `威力${d.m} 命中${d.h}${d.c ? ` 必殺${d.c}` : ''} 重さ${d.w} 射程${d.g[0] === d.g[1] ? d.g[0] : d.g[0] + '～' + d.g[1]}（${D.WTYPE[d.t]}${d.prf ? '' : D.RANK[d.r]}）${d.d ? '　' + d.d : ''}` : d.d;
-const itemRow = (i, u, o = {}) => { const d = it(i), use = !u || !['w', 's'].includes(d.k) || canUse(u, i); return `<${o.div ? 'div' : 'button'} class="irow${use ? '' : ' no'}${o.on ? ' on' : ''}" data-i="${o.k ?? ''}"${o.dis ? ' disabled' : ''}>${iconOf(d)}<span>${o.eq ? '<b class="gold">装</b> ' : ''}${d.n}<small>${itemDesc(d)}</small></span><span>${o.r ?? (d.u ? `${i.u}<small>/${d.u}</small>` : '')}</span></${o.div ? 'div' : 'button'}>`; };
+const itemRow = (i, u, o = {}) => { const d = it(i), use = !u || !['w', 's'].includes(d.k) || canUse(u, i); return `<${o.div ? 'div' : 'button'} class="irow${use ? '' : ' no'}${o.on ? ' on' : ''}" data-i="${o.k ?? ''}"${o.dis ? ' disabled' : ''}>${iconOf(d)}<span>${o.eq ? '<b class="gold">装</b> ' : ''}${d.n}<small>${o.sm ? (d.k === 'w' ? `威力${d.m} 命中${d.h}` : d.d) : itemDesc(d)}</small></span><span>${o.r ?? (d.u ? `${i.u}<small>/${d.u}</small>` : '')}</span></${o.div ? 'div' : 'button'}>`; };
 /* ---------- モーダル ---------- */
-function modal(html, o = {}) { const l = document.createElement('div'); l.className = 'ly'; l.innerHTML = `<div class="w" style="--mw:${o.mw || 720}px" role="dialog">${html}</div>`; $('modal').hidden = false; $('modal').append(l); const w = l.firstChild; return { l, w, close() { l.remove(); if (!$('modal').children.length) $('modal').hidden = true; } }; }
-function ask(html, btns = ['はい', 'いいえ'], o = {}) { return new Promise(r => { const m = modal(`${html}<div class="acts">${btns.map((b, i) => `<button class="btn${i === (o.hot ?? 0) ? ' hot' : ''}" data-b="${i}"${i === btns.length - 1 ? ' data-esc' : ''}>${b}</button>`).join('')}</div>`, { mw: o.mw || 460 }); m.w.onclick = e => { const b = e.target.closest('[data-b]'); if (!b) return; Snd.se(+b.dataset.b === btns.length - 1 && btns.length > 1 ? 'no' : 'ok'); m.close(); r(+b.dataset.b); }; const f = m.w.querySelector('.acts button'); if (f) f.focus({ preventScroll: true }); }); }
+/* 窓は「題（.wh）・中身（.wb）・ボタン（.acts）」の三つ。動くのは中身だけなので、題とボタンはいつも見える */
+const win = (h, body, acts, side = '') => `<div class="wh"><h2>${h}</h2>${side}</div><div class="wb">${body}</div><div class="acts">${acts}</div>`;
+const xBtn = (l = '閉じる') => `<button class="btn" data-esc data-x>${l}</button>`;
+function modal(html, o = {}) {
+  const l = document.createElement('div'); l.className = 'ly'; l.innerHTML = `<div class="w${o.c ? ' ' + o.c : ''}" style="--mw:${o.mw || 720}px" role="dialog" aria-modal="true">${html}</div>`; $('modal').hidden = false; $('modal').append(l); const w = l.firstChild;
+  const more = () => { const b = w.querySelector('.wb'); w.classList.toggle('more', !!b && b.scrollHeight - b.scrollTop - b.clientHeight > 6); }; // 続きがあるときは下の端をぼかして知らせる
+  l.addEventListener('scroll', more, true); const ob = new ResizeObserver(more); ob.observe(w); new MutationObserver(() => { more(); strip(w); }).observe(w, { childList: true }); more();
+  return { l, w, close() { ob.disconnect(); l.remove(); if (!$('modal').children.length) $('modal').hidden = true; } };
+}
+/* 横に並ぶ名前の札は、選ばれている札が見える所まで送る */
+const strip = root => root.querySelectorAll('.strip').forEach(q => { const h = q.querySelector('.hot'); if (h) q.scrollLeft = h.offsetLeft - (q.clientWidth - h.offsetWidth) / 2; });
+/* 問いの窓。選ぶものが多いとき（o.menu）は縦の一覧にし、最後の一つだけを下のボタンにする */
+function ask(html, btns = ['はい', 'いいえ'], o = {}) {
+  return new Promise(r => {
+    const n = btns.length, t = html.match(/^<h2>(.*?)<\/h2>/), body = t ? html.slice(t[0].length) : html, last = n > 1 || /^(閉じる|戻る)$/.test(btns[0]), end = n - 1;
+    const b = (l, i) => `<button class="btn${!o.menu && i === (o.hot ?? 0) && !(last && n === 1) ? ' hot' : ''}" data-b="${i}"${i === end ? ' data-esc' : ''}>${l}</button>`;
+    const list = o.menu ? `<div class="mlist">${btns.slice(0, end).map((l, i) => `<button class="mi" data-b="${i}"><span>${l}</span>${o.menu[i] ? `<small>${o.menu[i]}</small>` : ''}</button>`).join('')}</div>` : '';
+    const m = modal(`${t ? `<div class="wh">${t[0]}</div>` : ''}${body || list ? `<div class="wb">${body}${list}</div>` : ''}<div class="acts">${o.menu ? b(btns[end], end) : btns.map(b).join('')}</div>`, { mw: o.mw || 460 });
+    m.l.onclick = e => { const q = e.target === m.l && last ? end : +(e.target.closest('[data-b]')?.dataset.b ?? -1); if (q < 0) return; Snd.se(q === end && last ? 'no' : 'ok'); m.close(); r(q); };
+    const f = m.w.querySelector(o.menu ? '.mi' : '.acts button'); if (f) f.focus({ preventScroll: true });
+  });
+}
 async function toast(html, ms = 1100) { const t = $('toast'); t.innerHTML = html; t.hidden = false; await sleep(ms); t.hidden = true; }
 async function banner(text, sub, col) { const b = $('banner'); b.style.setProperty('--c', col); b.innerHTML = `${text}${sub ? `<small>${sub}</small>` : ''}`; b.hidden = false; b.style.animation = 'none'; void b.offsetWidth; b.style.animation = ''; await sleep(1100); b.hidden = true; }
 async function fade(on) { $('fade').classList.toggle('on', on); await new Promise(r => { const s = session; setTimeout(() => { if (s === session) r(); }, 370); }); }
@@ -23,7 +43,7 @@ const tipOff = () => { $('tip').hidden = true; };
 function cmdMenu(items, u, title) { // items:[{l,v,s,dis}]
   return new Promise(r => {
     const c = $('cmd'); c.innerHTML = (title ? `<h3>${title}</h3>` : '') + items.map((x, i) => `<button data-k="${i}"${x.dis ? ' disabled' : ''}>${x.l}${x.s ? `<small>${x.s}</small>` : ''}</button>`).join('') + `<button data-k="-1" data-esc class="dim">戻る</button>`; c.hidden = false;
-    const W = innerWidth, H = innerHeight, cw = c.offsetWidth, ch = c.offsetHeight; let x, y; if (u && u.x >= 0 && V.on) { const sx = (u.x * ts() - V.x) / V.dpr, sy = (u.y * ts() - V.y) / V.dpr, T = ts() / V.dpr; x = sx + T + 14; if (x + cw > W - 8) x = sx - cw - 14; if (x < 8) x = W - cw - 8; y = clamp(sy - 20, 66, Math.max(66, H - ch - 10)); } else { x = W - cw - 10; y = 66; } c.style.left = x + 'px'; c.style.top = y + 'px';
+    const W = innerWidth, H = innerHeight, cw = c.offsetWidth, ch = c.offsetHeight; let x, y; if (u && u.x >= 0 && V.on) { const sx = (u.x * ts() - V.x) / V.dpr, sy = (u.y * ts() - V.y) / V.dpr, T = ts() / V.dpr; x = sx + T + 14; if (x + cw > W - 8) x = sx - cw - 14; if (x < 8) x = W - cw - 8; y = clamp(sy - 20, 66, H - ch - 10); } else { x = W - cw - 10; y = 66; } y = Math.max(8, Math.min(y, H - ch - 8)); c.style.left = x + 'px'; c.style.top = y + 'px';
     const fin = v => { c.hidden = true; c.onclick = null; c.oncancel_ = null; r(v); }; c.oncancel_ = () => { Snd.se('no'); fin(null); };
     c.onclick = e => { const b = e.target.closest('button'); if (!b || b.disabled) return; const k = +b.dataset.k; if (k < 0) { Snd.se('no'); fin(null); } else { Snd.se('ok'); fin(items[k].v); } }; const f = c.querySelector('button:not(:disabled)'); if (f && matchMedia('(hover:hover)').matches) f.focus({ preventScroll: true });
     // 余白タップで戻る
@@ -85,32 +105,46 @@ function forecastUI(u, ws, targetsOf, cap, pre) { // -> {w,t} | null
 async function pickUnit(list, msg) { V.tgt = { all: list, cur: list[0] }; if (list.length) setCur(list[0].x, list[0].y, true); tipOn(msg, '戻る'); while (true) { const ev = await waitInput((x, y) => { const o = unitAt(x, y); if (list.includes(o)) V.tgt.cur = o; }); if (ev.t === 'cancel') { Snd.se('no'); V.tgt = null; tipOff(); return null; } if (ev.t === 'tap') { const o = unitAt(ev.x, ev.y); if (list.includes(o)) { Snd.se('ok'); V.tgt = null; tipOff(); return o; } } } }
 async function pickTile(list, msg) { V.tiles = new Set(list.map(([x, y]) => key(x, y))); const mv = V.move, at = V.atk; V.move = V.atk = null; tipOn(msg, '戻る'); while (true) { const ev = await waitInput(); const done = v => { V.tiles = null; V.move = mv; V.atk = at; tipOff(); return v; }; if (ev.t === 'cancel') { Snd.se('no'); return done(null); } if (ev.t === 'tap' && V.tiles.has(key(ev.x, ev.y))) { Snd.se('ok'); return done([ev.x, ev.y]); } } }
 /* ---------- ステータス ---------- */
+let stTab = 'a'; // 見ている面。人を替えても、開き直しても同じ面を見せる
 function status(u, list) {
-  if (!list || !list.includes(u)) list = [u]; const m = modal('', { mw: 860 });
+  if (!list || !list.includes(u)) list = [u]; const m = modal('', { mw: 1040, c: 'st' }), many = list.length > 1;
   const render = () => {
-    const e = est(u), w = eqw(u), c = u.id && D.chars[u.id], mine = u.side === 'p'; const sup = c && c.sup ? Object.entries(c.sup).filter(([k]) => mine && S.units.some(o => o.id === k && o.side === 'p')).map(([k, v]) => `<span class="tag">${D.chars[k].n} +${v}</span>`).join('') : '';
-    const cap = u.carry ? U(u.carry) : null, pl = mine && u.id ? PAIRS.filter(p => (p.a === u.id || p.b === u.id) && pairHere(p) && pairState(p)) : [];
-    const pr = pl.length ? `<div style="margin-top:8px"><span class="dim">二人の語らい</span>${pl.map(p => `<div>${D.chars[p.a === u.id ? p.b : p.a].n}　<small>${pairState(p)}</small></div>`).join('')}</div>` : '';
-    m.w.innerHTML = `<div class="sthead"><canvas id="stC"></canvas><div><h2 style="margin:0">${u.n}</h2><div>${cls(u).n}　Lv ${u.lv}${mine ? `　<span class="dim">経験値 ${u.xp}</span>` : ''}</div><div>HP ${u.hp} / ${u.st.hp}</div>${barH(u.hp, u.st.hp)}${mine && u.id !== 'yuris' ? `<div style="margin-top:4px">疲労 ${u.ft} / ${u.st.hp}${tired(u) ? ' <span class="red">（次の戦は休ませる必要がある）</span>' : ''}</div>${barH(u.ft, u.st.hp, 'sp')}` : ''}${u.stt ? `<div class="red">${u.stt.k === 'sleep' ? '眠り' : '沈黙'}（あと${u.stt.t + 1}ターン）</div>` : ''}${u.psn ? '<div class="red">毒</div>' : ''}${cap ? `<div class="gold">${cap.side === 'e' ? '捕虜' : '担いでいる'}：${cap.n}（能力半減）</div>` : ''}</div></div>
-    <div class="cols"><div class="sec"><div class="stats">${['str', 'mag', 'skl', 'spd', 'lck', 'def', 'bld'].map(k => `<span class="dim">${D.SNAME[k]}</span><b class="${e[k] > u.st[k] ? 'green' : e[k] < u.st[k] ? 'red' : ''}">${e[k]}</b>${barH(e[k], 20, 'sp')}`).join('')}<span class="dim">移動</span><b>${mvOf(u)}</b><span></span></div>
-    <dl class="kv" style="margin:12px 0 0">${w ? `<dt>攻撃</dt><dd>${(D.MAGIC[it(w).t] || it(w).mg ? e.mag : e.str) + it(w).m}　<span class="dim">命中</span> ${it(w).h + e.skl * 2 + e.lck}　<span class="dim">必殺</span> ${it(w).c + e.skl}</dd>` : ''}<dt>攻撃速度</dt><dd>${asOf(u, w)}　<span class="dim">回避</span> ${asOf(u, w) * 2 + e.lck}</dd><dt>追撃必殺</dt><dd>×${u.pcc}</dd><dt>指揮</dt><dd class="gold">${'★'.repeat(u.ld) || '―'}</dd><dt>再行動</dt><dd class="gold">${'★'.repeat(u.ms) || '―'}</dd></dl></div>
-    <div class="sec"><div class="list">${u.it.map(i => itemRow(i, u, { div: 1, eq: i === w })).join('') || '<span class="dim">持ち物はない</span>'}</div>${sup ? `<div style="margin-top:8px"><span class="dim">支援（３マス以内で命中・回避+）</span><br>${sup}</div>` : ''}${pr}</div>
-    <div class="sec"><div class="sk">${unitSkills(u).map(k => `<div><span class="gold">${D.skills[k].n}</span><small>${D.skills[k].d}</small></div>`).join('') || '<span class="dim">スキルなし</span>'}</div><div style="margin-top:10px">${wtypes(u).map(t => `<span class="tag">${D.WTYPE[t]} <b class="gold">${D.RANK[u.wr[t] ?? 0]}</b></span>`).join('')}</div>${c && c.bio ? `<p class="dim" style="margin-top:10px">${c.bio}</p>` : ''}</div></div>
-    <div class="acts">${list.length > 1 ? '<button class="btn" data-s="-1">前へ</button><button class="btn" data-s="1">次へ</button>' : ''}<button class="btn" data-esc data-s="0">閉じる</button></div>`; paintUnit($('stC'), u);
+    const e = est(u), w = eqw(u), c = u.id && D.chars[u.id], mine = u.side === 'p', nm = k => D.chars[k].n;
+    const sup = c && c.sup && mine ? Object.entries(c.sup).filter(([k]) => S.units.some(o => o.id === k && o.side === 'p')) : [], pl = mine && u.id ? PAIRS.filter(p => (p.a === u.id || p.b === u.id) && pairHere(p) && pairState(p)) : [], cap = u.carry ? U(u.carry) : null;
+    const tile = (l, v) => `<div><span>${l}</span><b>${v}</b></div>`, star = n => n ? '★'.repeat(n) : '―';
+    const people = `${sup.length ? `<h3>支援 <small>3マス以内にいると命中・回避が上がる</small></h3><div>${sup.map(([k, v]) => `<span class="tag">${nm(k)} +${v}</span>`).join('')}</div>` : ''}${pl.length ? `<h3>二人の語らい</h3><div class="plist">${pl.map(p => `<span>${nm(p.a === u.id ? p.b : p.a)}</span><small>${pairState(p)}</small>`).join('')}</div>` : ''}${c && c.bio ? `<h3>人物</h3><p>${c.bio}</p>` : ''}`;
+    const tabs = [['a', '能力'], ['b', `持ち物 <small>${u.it.length}</small>`], ...(people ? [['c', 'つながり']] : [])], at = tabs.some(([k]) => k === stTab) ? stTab : 'a'; m.w.dataset.at = at;
+    m.w.innerHTML = `<div class="sthead"><canvas id="stC"></canvas><div><h2 class="${mine ? '' : 'red'}">${u.n}</h2><div class="stcl"><span>${cls(u).n}</span><span>Lv ${u.lv}</span>${mine ? `<span class="dim">経験値 ${u.xp}</span>` : ''}</div>
+      <div class="stb"><span>HP</span>${barH(u.hp, u.st.hp)}<b>${u.hp}<small>/${u.st.hp}</small></b>${mine && u.id !== 'yuris' ? `<span>疲労</span>${barH(u.ft, u.st.hp, tired(u) ? 'lo' : 'sp')}<b class="${tired(u) ? 'red' : ''}">${u.ft}<small>/${u.st.hp}</small></b>` : ''}</div>
+      ${tired(u) && mine ? '<div class="red stn">疲れ切っていて、次の戦には出られない</div>' : ''}${u.stt ? `<div class="red stn">${u.stt.k === 'sleep' ? '眠り' : '沈黙'}（あと${u.stt.t + 1}ターン）</div>` : ''}${u.psn ? '<div class="red stn">毒</div>' : ''}${cap ? `<div class="gold stn">${cap.side === 'e' ? '捕虜' : '担いでいる'}：${cap.n}（能力半減）</div>` : ''}</div></div>
+    <div class="sttab" role="tablist">${tabs.map(([k, l]) => `<button role="tab" aria-selected="${k === at}" data-tab="${k}" class="${k === at ? 'on' : ''}">${l}</button>`).join('')}</div>
+    <div class="wb"><section data-p="a"><div class="cbt">${w ? tile('攻撃', (D.MAGIC[it(w).t] || it(w).mg ? e.mag : e.str) + it(w).m) + tile('命中', it(w).h + e.skl * 2 + e.lck) + tile('必殺', it(w).c + e.skl) : ''}${tile('攻撃速度', asOf(u, w))}${tile('回避', asOf(u, w) * 2 + e.lck)}</div>
+      <div class="stats">${[...['str', 'mag', 'skl', 'spd', 'lck', 'def', 'bld'].map(k => [D.SNAME[k], e[k], u.st[k]]), ['移動', mvOf(u), mvOf(u)]].map(([l, v, z]) => `<div><span>${l}</span><b class="${v > z ? 'green' : v < z ? 'red' : ''}">${v}</b>${barH(v, 20, 'sp')}</div>`).join('')}</div>
+      <div class="stx">${w ? `<span>装備 <b>${it(w).n}</b></span>` : ''}<span>追撃必殺 <b>×${u.pcc}</b></span><span>指揮 <b class="gold">${star(u.ld)}</b></span><span>再行動 <b class="gold">${star(u.ms)}</b></span></div>
+      <div class="stw">${wtypes(u).map(t => `<span class="tag">${D.WTYPE[t]} <b class="gold">${D.RANK[u.wr[t] ?? 0]}</b></span>`).join('')}</div>
+      <div class="sk">${unitSkills(u).map(k => `<div><span class="gold">${D.skills[k].n}</span><small>${D.skills[k].d}</small></div>`).join('') || '<span class="dim">スキルなし</span>'}</div></section>
+    <section data-p="b"><h3 class="wide">持ち物</h3><div class="list">${u.it.map(i => itemRow(i, u, { div: 1, eq: i === w })).join('') || '<span class="dim">持ち物はない</span>'}</div></section>${people ? `<section data-p="c">${people}</section>` : ''}</div>
+    <div class="acts">${many ? `<span class="nav"><button class="btn" data-s="-1" aria-label="前の人">◀</button><small>${list.indexOf(u) + 1} / ${list.length}</small><button class="btn" data-s="1" aria-label="次の人">▶</button></span>` : ''}<button class="btn" data-esc data-s="0">閉じる</button></div>`; paintUnit($('stC'), u);
   };
-  return new Promise(r => { m.l.onclick = e => { const b = e.target.closest('[data-s]'); if (e.target === m.l || (b && b.dataset.s === '0')) { Snd.se('no'); m.close(); r(); return; } if (b) { u = list[(list.indexOf(u) + +b.dataset.s + list.length) % list.length]; Snd.se('cur'); render(); } }; render(); });
+  const go = d => { if (!many) return; u = list[(list.indexOf(u) + d + list.length) % list.length]; Snd.se('cur'); render(); };
+  return new Promise(r => {
+    let t0 = null; m.l.addEventListener('touchstart', e => { t0 = e.touches.length === 1 ? e.touches[0] : null; }, { passive: true }); // 横にはらうと、前後の人へ
+    m.l.addEventListener('touchend', e => { if (!t0) return; const q = e.changedTouches[0], dx = q.clientX - t0.clientX, dy = q.clientY - t0.clientY; t0 = null; if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 2) go(dx < 0 ? 1 : -1); }, { passive: true });
+    m.l.onclick = e => { const b = e.target.closest('[data-s]'), t = e.target.closest('[data-tab]'); if (t) { stTab = t.dataset.tab; Snd.se('cur'); render(); return; } if (e.target === m.l || (b && b.dataset.s === '0')) { Snd.se('no'); m.close(); r(); return; } if (b) { const d = b.dataset.s; go(+d); m.w.querySelector(`[data-s="${d}"]`)?.focus({ preventScroll: true }); } }; render();
+  });
 }
-const uRow = (u, right, o = {}) => `<button class="row${o.on ? ' on' : ''}" data-u="${u.uid}"${o.dis ? ' disabled' : ''}><canvas data-c="${u.uid}" width="40" height="44"></canvas><span class="n"><span>${u.n}</span><small>${cls(u).n} Lv${u.lv}</small></span><span class="x"><small>HP ${u.hp}/${u.st.hp}${u.id === 'yuris' ? '' : `　疲労 <span class="${tired(u) ? 'red' : ''}">${u.ft}</span>`}</small>${barH(u.ft, u.st.hp, 'sp')}</span><span>${right || ''}</span></button>`;
+/* 一人ぶんの行。o.inf を付けると、右端に能力を見るボタンが付く */
+const uRow = (u, right, o = {}) => { const r = `<button class="row${o.on ? ' on' : ''}${o.off ? ' off' : ''}" data-u="${u.uid}"${o.dis ? ' disabled' : ''}><canvas data-c="${u.uid}" width="40" height="44"></canvas><span class="n"><span>${u.n}</span><small>${cls(u).n} Lv${u.lv}</small></span><span class="x">${u.id === 'yuris' ? '' : `<small>疲労 <span class="${tired(u) ? 'red' : ''}">${u.ft}/${u.st.hp}</span></small>${barH(u.ft, u.st.hp, tired(u) ? 'lo' : 'sp')}`}</span><span class="z">${right || ''}</span></button>`; return o.inf ? `<div class="urow">${r}<button class="btn inf" data-inf="${u.uid}" aria-label="${u.n}の能力">能力</button></div>` : r; };
 let paintRows = root => root.querySelectorAll('canvas[data-c]').forEach(c => { const u = U(+c.dataset.c); const x = c.getContext('2d'); x.drawImage(mapSprite(u, 0), 0, 0); });
-async function unitList() { const l = roster(); return new Promise(r => { const m = modal(`<h2>部隊一覧</h2><div class="list">${l.map(u => uRow(u, u.on ? '<span class="blue">出撃</span>' : u.away ? '<span class="red">虜囚</span>' : '<span class="dim">待機</span>')).join('')}</div><div class="acts"><button class="btn" data-esc data-x>閉じる</button></div>`); paintRows(m.w); m.l.onclick = e => { const q = e.target.closest('[data-u]'); if (q) status(U(+q.dataset.u), l); else if (e.target === m.l || e.target.closest('[data-x]')) { Snd.se('no'); m.close(); r(); } }; }); }
+async function unitList() { const l = roster(); return new Promise(r => { const m = modal(win('部隊一覧', `<div class="list two">${l.map(u => uRow(u, u.on ? '<span class="blue">出撃</span>' : u.away ? '<span class="red">虜囚</span>' : '<span class="dim">待機</span>')).join('')}</div>`, xBtn(), '<small class="dim">押すと能力を見られます</small>'), { mw: 900 }); paintRows(m.w); m.l.onclick = e => { const q = e.target.closest('[data-u]'); if (q) status(U(+q.dataset.u), l); else if (e.target === m.l || e.target.closest('[data-x]')) { Snd.se('no'); m.close(); r(); } }; }); }
 /* ---------- 持ち物 ---------- */
 function itemsUI(u) { // -> 'acted' | 'free' | null
   return new Promise(r => {
     let ch = false; const m = modal('', { mw: 560 }); const fin = v => { m.close(); r(v); };
-    const render = () => { const w = eqw(u); m.w.innerHTML = `<h2>${u.n}の持ち物</h2><div class="list">${u.it.map((i, k) => itemRow(i, u, { k, eq: i === w })).join('') || '<span class="dim">何も持っていない</span>'}</div><div class="acts"><button class="btn" data-esc data-x>閉じる</button></div>`; };
+    const render = () => { const w = eqw(u); m.w.innerHTML = win(`${u.n}の持ち物`, `<div class="list">${u.it.map((i, k) => itemRow(i, u, { k, eq: i === w })).join('') || '<span class="dim">何も持っていない</span>'}</div>`, xBtn(), `<small class="dim">${u.it.length} / ${MAXITEM}</small>`); };
     m.l.onclick = async e => {
       if (e.target === m.l || e.target.closest('[data-x]')) { Snd.se('no'); fin(ch ? 'free' : null); return; } const b = e.target.closest('[data-i]'); if (!b) return; const i = u.it[+b.dataset.i], d = it(i), o = []; Snd.se('cur');
-      if (d.k === 'w' && canUse(u, i) && i !== eqw(u)) o.push('装備する'); if (d.k === 'i' && canUseItem(u, i)) o.push('使う'); o.push('捨てる', '戻る'); const q = o[await ask(`<h2>${d.n}</h2><p>${itemDesc(d)}</p>`, o)];
+      if (d.k === 'w' && canUse(u, i) && i !== eqw(u)) o.push('装備する'); if (d.k === 'i' && canUseItem(u, i)) o.push('使う'); o.push('捨てる', '戻る'); const q = o[await ask(`<h2>${d.n}</h2><p>${itemDesc(d)}</p>`, o, { hot: o[0] === '捨てる' ? 9 : 0 })];
       if (q === '装備する') { u.it = [i, ...u.it.filter(z => z !== i)]; ch = true; render(); } else if (q === '捨てる') { if (await ask(`<p>${d.n}を捨てます。よろしいですか？</p>`, ['捨てる', 'やめる'], { hot: 1 }) === 0) { u.it = u.it.filter(z => z !== i); ch = true; render(); } } else if (q === '使う') { m.close(); await useItemUI(u, i); r('acted'); }
     }; render();
   });
@@ -123,20 +157,39 @@ async function useItemUI(u, i) {
 }
 function tradeUI(a, b, captive) {
   return new Promise(r => {
-    let ch = false; const m = modal('', { mw: 860 }); const render = () => { m.w.innerHTML = `<h2>${captive ? '捕虜から奪う' : '交換'}</h2><div class="cols">${[a, b].map((u, s) => `<div><h3 style="font-weight:400;margin-bottom:6px" class="${u.side === 'e' ? 'red' : 'blue'}">${u.n} <small class="dim">${u.it.length}/${MAXITEM}</small></h3><div class="list">${u.it.map((i, k) => itemRow(i, u, { k: s + ':' + k, eq: i === eqw(u) })).join('') || '<span class="dim">なし</span>'}</div></div>`).join('')}</div><p class="dim" style="margin-top:10px">${captive ? '捕虜の品を押すと、こちらに移ります。' : '品物を押すと相手に渡します。'}</p><div class="acts"><button class="btn" data-esc data-x>閉じる</button></div>`; };
+    let ch = false; const m = modal('', { mw: 860 }); const render = () => { m.w.innerHTML = win(captive ? '捕虜から奪う' : '交換', `<div class="trade">${[a, b].map((u, s) => `<div><h3 class="${u.side === 'e' ? 'red' : 'blue'}">${u.n} <small class="dim">${u.it.length}/${MAXITEM}</small></h3><div class="list">${u.it.map((i, k) => itemRow(i, u, { k: s + ':' + k, eq: i === eqw(u), sm: 1, dis: captive && !s })).join('') || '<span class="dim">なし</span>'}</div></div>`).join('')}</div>`, xBtn(), `<small class="dim">${captive ? '捕虜の品を押すと、こちらに移ります' : '押した品を、相手に渡します'}</small>`); };
     m.l.onclick = e => { if (e.target === m.l || e.target.closest('[data-x]')) { Snd.se('no'); m.close(); r(ch); return; } const q = e.target.closest('[data-i]'); if (!q) return; const [s, k] = q.dataset.i.split(':').map(Number), f = s ? b : a, t = s ? a : b; if (captive && !s) return; if (t.it.length >= MAXITEM) { Snd.se('no'); toast(`${t.n}はこれ以上持てない`, 800); return; } Snd.se('ok'); t.it.push(f.it.splice(k, 1)[0]); ch = true; render(); }; render();
   });
 }
 /* ---------- 店 ---------- */
+/* 店の中身。野営の画面にも、戦場の窓にも置ける。品を押すと、今の武器との違いと「買う」が出る */
+function shopView(list, buyer, redraw) {
+  let tab = 'buy', to = buyer || null, sel = -1, sells = []; const units = () => roster().filter(u => !u.away);
+  const df = (l, v, up) => v ? `<span>${l} <b class="${(v > 0) === up ? 'up' : 'dn'}">${v > 0 ? '+' : ''}${v}</b></span>` : '';
+  const cmp = d => { if (!to) return '<span class="dim">輸送隊に入ります。野営の「持ち物」で渡せます</span>'; const out = []; if (to.it.length >= MAXITEM) out.push(`<span class="red">${to.n}は持ちきれないので、輸送隊に入ります</span>`); if (['w', 's'].includes(d.k) && !canUse(to, mkItem(d.id))) out.push(`<span class="red">${to.n}は使えません</span>`); else if (d.k === 'w') { const w = eqw(to), q = w && it(w); if (q) out.push(`<span class="dim">${q.n}と比べて</span>`, df('威力', d.m - q.m, true) + df('命中', d.h - q.h, true) + df('必殺', d.c - q.c, true) + df('重さ', d.w - q.w, false) || '<span>違いなし</span>'); } return out.join(''); };
+  return {
+    head: () => `<span class="seg"><button data-bs="buy" class="${tab === 'buy' ? 'on' : ''}">買う</button><button data-bs="sell" class="${tab === 'sell' ? 'on' : ''}">売る</button></span>`,
+    html() {
+      sells = tab === 'sell' ? (buyer ? [[buyer, buyer.it]] : [[null, S.convoy], ...units().map(u => [u, u.it])]).flatMap(([u, l]) => l.map(i => [u, i])).filter(([, i]) => sellPrice(i) > 0) : [];
+      const box = (n, info, l, dis) => n === sel ? `<div class="buy"><div>${info}</div><button class="btn hot" data-ok${dis ? ' disabled' : ''}>${l}</button></div>` : '';
+      return `${tab === 'buy' && !buyer ? `<div class="strip"><button class="btn${to ? '' : ' hot'}" data-to="0">輸送隊へ</button>${units().map(u => `<button class="btn${to === u ? ' hot' : ''}" data-to="${u.uid}">${u.n} <small>${u.it.length}/${MAXITEM}</small></button>`).join('')}</div>` : ''}<div class="list">${tab === 'buy' ? list.map((k, n) => { const d = D.items[k], po = S.gold < d.p; return itemRow(mkItem(k), to, { k: n, on: n === sel, r: `<span class="${po ? 'red' : 'gold'}">${d.p.toLocaleString()} G</span>` }) + box(n, cmp(d) + (po ? '<span class="red">お金が足りません</span>' : ''), '買う', po); }).join('') : sells.map(([u, i], n) => itemRow(i, null, { k: n, on: n === sel, r: `<span class="gold">${sellPrice(i).toLocaleString()} G</span><small>${u ? u.n : '輸送隊'}</small>` }) + box(n, `<span class="dim">${u ? u.n + 'の持ち物' : '輸送隊の品'}　残り${i.u ?? '―'}回</span>`, '売る')).join('') || '<span class="dim">売れる物がない</span>'}</div>`;
+    },
+    async click(e) { // 店の中を押したら true
+      const q = k => e.target.closest(`[data-${k}]`); let b;
+      if (b = q('bs')) { tab = b.dataset.bs; sel = -1; Snd.se('cur'); } else if (b = q('to')) { to = +b.dataset.to ? U(+b.dataset.to) : null; Snd.se('cur'); } else if (b = q('i')) { const n = +b.dataset.i; sel = sel === n ? -1 : n; Snd.se('cur'); }
+      else if (q('ok')) {
+        if (tab === 'buy') { const d = D.items[list[sel]]; if (S.gold < d.p) { Snd.se('no'); return true; } S.gold -= d.p; Snd.se('gold'); const got = addItem(to, mkItem(d.id)); toast(`${d.n}を買った${to && !got ? '<br><small>持ちきれず輸送隊へ送った</small>' : ''}`, 700); }
+        else { const [u, i] = sells[sel]; if (it(i).p >= 3000 && await ask(`<p>${it(i).n}を${sellPrice(i)}Gで売りますか？</p>`, ['売る', 'やめる']) !== 0) return true; S.gold += sellPrice(i); Snd.se('gold'); if (u) u.it = u.it.filter(z => z !== i); else S.convoy.splice(S.convoy.indexOf(i), 1); toast(`${it(i).n}を売った`, 600); sel = -1; }
+      } else return false;
+      redraw(); return true;
+    },
+  };
+}
 function shopUI(list, buyer) {
   return new Promise(r => {
-    const m = modal('', { mw: 820 }); let tab = 'buy', to = buyer || null;
-    const render = () => { const y = m.w.scrollTop, units = roster().filter(u => !u.away);
-      const sells = tab === 'sell' ? (buyer ? [[buyer, buyer.it]] : [[null, S.convoy], ...units.map(u => [u, u.it])]).flatMap(([u, l]) => l.map(i => [u, i])).filter(([, i]) => sellPrice(i) > 0) : [];
-      m.w.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px"><h2 style="margin:0">道具屋</h2><span class="gold" style="font-size:20px">${S.gold.toLocaleString()} G</span><span class="seg"><button data-t="buy" class="${tab === 'buy' ? 'on' : ''}">買う</button><button data-t="sell" class="${tab === 'sell' ? 'on' : ''}">売る</button></span></div>${tab === 'buy' && !buyer ? `<div style="display:flex;gap:8px;overflow-x:auto;padding-bottom:8px;margin-bottom:6px"><button class="btn${to ? '' : ' hot'}" data-to="0" style="flex:none">輸送隊へ</button>${units.map(u => `<button class="btn${to === u ? ' hot' : ''}" data-to="${u.uid}" style="flex:none">${u.n} <small>${u.it.length}/${MAXITEM}</small></button>`).join('')}</div>` : ''}
-      <div class="list">${tab === 'buy' ? list.map((k, n) => itemRow(mkItem(k), to, { k: n, r: `<span class="${S.gold < D.items[k].p ? 'red' : 'gold'}">${D.items[k].p}</span>` })).join('') : sells.map(([u, i], n) => itemRow(i, null, { k: n, r: `<span class="gold">${sellPrice(i)}</span><small>${u ? u.n : '輸送隊'}</small>` })).join('') || '<span class="dim">売れる物がない</span>'}</div><div class="acts stick"><button class="btn" data-esc data-x>店を出る</button></div>`; m.sells = sells; m.w.scrollTop = y; };
-    m.l.onclick = async e => { if (e.target.closest('[data-x]')) { Snd.se('no'); m.close(); r(); return; } const t = e.target.closest('[data-t]'); if (t) { tab = t.dataset.t; Snd.se('cur'); render(); return; } const tt = e.target.closest('[data-to]'); if (tt) { to = +tt.dataset.to ? U(+tt.dataset.to) : null; Snd.se('cur'); render(); return; } const b = e.target.closest('[data-i]'); if (!b) return; const n = +b.dataset.i;
-      if (tab === 'buy') { const d = D.items[list[n]]; if (S.gold < d.p) { Snd.se('no'); toast('お金が足りない', 700); return; } S.gold -= d.p; Snd.se('gold'); const got = addItem(to, mkItem(d.id)); toast(`${d.n}を買った${to && !got ? '<br><small>持ちきれず輸送隊へ送った</small>' : ''}`, 700); } else { const [u, i] = m.sells[n]; if (it(i).p >= 3000 && await ask(`<p>${it(i).n}を${sellPrice(i)}Gで売りますか？</p>`, ['売る', 'やめる']) !== 0) return; S.gold += sellPrice(i); Snd.se('gold'); if (u) u.it = u.it.filter(z => z !== i); else S.convoy.splice(S.convoy.indexOf(i), 1); } render(); }; render();
+    const m = modal('', { mw: 820 }), v = shopView(list, buyer, () => render());
+    const render = () => { const y = m.w.querySelector('.wb')?.scrollTop || 0; m.w.innerHTML = win('道具屋', v.html(), xBtn('店を出る'), `<span class="gold big">${S.gold.toLocaleString()} G</span>${v.head()}`); m.w.querySelector('.wb').scrollTop = y; m.w.querySelector('.buy')?.scrollIntoView({ block: 'nearest' }); };
+    m.l.onclick = e => { if (e.target === m.l || e.target.closest('[data-x]')) { Snd.se('no'); m.close(); r(); } else v.click(e); }; render();
   });
 }
 /* ---------- 成長 ---------- */
@@ -144,7 +197,7 @@ async function xpUI(r) {
   if (!r) return; const u = U(r.uid); const t = $('toast'); t.innerHTML = `${u.n}　経験値 <span class="gold">+${r.x}</span><div class="bar" style="width:200px;height:12px;margin-top:6px"><i style="width:${r.x0}%"></i></div>`; t.hidden = false; const b = t.querySelector('i'); await tween(Math.min(520, 160 + r.x * 6), k => { b.style.width = ((r.x0 + r.x * k) % 100) + '%'; if (Math.random() < 0.3) Snd.se('xp'); }); await sleep(170); t.hidden = true; for (const up of r.ups) await levelUI(u, up);
 }
 async function levelUI(u, up) {
-  Snd.jingle('level'); const m = modal(`<h2>${u.n}　Lv ${up.lv}</h2><div class="lv"><canvas id="lvC"></canvas><div class="lvs">${D.STATS.map(k => `<span class="dim">${D.SNAME[k]}</span><b style="font-weight:400;text-align:right">${u.st[k]}</b><i data-u="${k}">${up.up[k] ? '+' + up.up[k] : ''}</i>`).join('')}</div></div><div class="acts"><button class="btn hot" data-esc data-x>続ける</button></div>`, { mw: 520 }); paintUnit($('lvC'), u);
+  Snd.jingle('level'); const m = modal(`<div class="wh"><h2>${u.n}　Lv ${up.lv}</h2></div><div class="wb"><div class="lv"><canvas id="lvC"></canvas><div class="lvs">${D.STATS.map(k => `<span class="dim">${D.SNAME[k]}</span><b style="font-weight:400;text-align:right">${u.st[k]}</b><i data-u="${k}">${up.up[k] ? '+' + up.up[k] : ''}</i>`).join('')}</div></div></div><div class="acts"><button class="btn hot" data-esc data-x>続ける</button></div>`, { mw: 520 }); paintUnit($('lvC'), u);
   m.w.querySelectorAll('.lvs i').forEach(i => { const k = i.dataset.u; if (up.up[k]) i.previousElementSibling.textContent = u.st[k] - up.up[k]; });
   await Promise.race([new Promise(r => { m.l.onclick = () => r(); m.w.querySelector('[data-x]').focus({ preventScroll: true }); }), (async () => { await sleep(350); for (const k in up.up) { const i = m.w.querySelector(`[data-u=${k}]`); if (!i) break; i.classList.add('s'); i.previousElementSibling.textContent = u.st[k]; i.previousElementSibling.className = 'gold'; Snd.se('up'); await sleep(170); } await never(); })()]); m.close();
 }
@@ -153,8 +206,8 @@ async function promoUI(u, p) { Snd.jingle('join'); await fade(true); await fade(
 function settingsUI() {
   return new Promise(r => {
     const m = modal('', { mw: 520 }), seg = (k, o) => `<span class="seg">${o.map(([v, l]) => `<button data-k="${k}" data-v="${v}" class="${String(OPT[k]) === String(v) ? 'on' : ''}">${l}</button>`).join('')}</span>`;
-    const render = () => { m.w.innerHTML = `<h2>設定</h2><div class="set"><span>戦闘画面</span>${seg('anim', [['full', 'あり'], ['map', '簡易']])}<span>進行の速さ</span>${seg('spd', [[1, '普通'], [1.7, '速い'], [3, '最速']])}<span>全員行動後</span>${seg('autoend', [[0, '自分で終了'], [1, '自動終了']])}<span>絵と画面</span>${seg('art', [[1, '新しい絵'], [0, '以前の絵']])}<label for="oB">音楽</label><input id="oB" type="range" min="0" max="10" value="${OPT.bgm}"><label for="oS">効果音</label><input id="oS" type="range" min="0" max="10" value="${OPT.se}"></div><div class="acts"><button class="btn" data-esc data-x>閉じる</button></div>`; };
-    m.l.oninput = e => { OPT[e.target.id === 'oB' ? 'bgm' : 'se'] = +e.target.value; Snd.vol(); saveOpt(); if (e.target.id === 'oS') Snd.se('ok'); }; m.l.onclick = e => { if (e.target === m.l || e.target.closest('[data-x]')) { Snd.se('no'); m.close(); r(); return; } const b = e.target.closest('[data-k]'); if (b) { OPT[b.dataset.k] = b.dataset.k === 'anim' ? b.dataset.v : +b.dataset.v; if (b.dataset.k === 'art') ART.set(OPT.art); saveOpt(); Snd.se('ok'); render(); } }; render();
+    const render = () => { m.w.innerHTML = win('設定', `<div class="set"><span>戦闘画面</span>${seg('anim', [['full', 'あり'], ['map', '簡易']])}<span>進行の速さ</span>${seg('spd', [[1, '普通'], [1.7, '速い'], [3, '最速']])}<span>全員行動後</span>${seg('autoend', [[0, '自分で終了'], [1, '自動終了']])}<span>絵と画面</span>${seg('art', [[1, '新しい絵'], [0, '以前の絵']])}${[['oB', '音楽', 'bgm'], ['oS', '効果音', 'se']].map(([k, l, o]) => `<label for="${k}">${l}</label><span class="rng"><input id="${k}" type="range" min="0" max="10" value="${OPT[o]}"><b>${OPT[o] || '切'}</b></span>`).join('')}</div>`, xBtn()); };
+    m.l.oninput = e => { OPT[e.target.id === 'oB' ? 'bgm' : 'se'] = +e.target.value; e.target.nextElementSibling.textContent = +e.target.value || '切'; Snd.vol(); saveOpt(); if (e.target.id === 'oS') Snd.se('ok'); }; m.l.onclick = e => { if (e.target === m.l || e.target.closest('[data-x]')) { Snd.se('no'); m.close(); r(); return; } const b = e.target.closest('[data-k]'); if (b) { OPT[b.dataset.k] = b.dataset.k === 'anim' ? b.dataset.v : +b.dataset.v; if (b.dataset.k === 'art') ART.set(OPT.art); saveOpt(); Snd.se('ok'); render(); } }; render();
   });
 }
 const HELP = `<h2>遊び方</h2><div class="help">
@@ -173,4 +226,5 @@ const HELP = `<h2>遊び方</h2><div class="help">
 <h3>騎馬・飛行</h3><p>騎馬と飛行は行動後に残りの移動力で動けます。屋内では馬を降り、剣で戦います。飛行は弓と風の魔法に弱い。</p>
 <h3>星</h3><p>「指揮」の★は1つにつき全軍の命中・回避を+3。「再行動」の★は1つにつき5％の確率で、行動後にもう一度動けます。</p>
 <h3>巻き戻し</h3><p>章ごとに決まった回数だけ、ターンの始めからやり直せます。</p></div>`;
-function helpUI() { return ask(HELP, ['閉じる'], { mw: 760 }); }
+/* 見出しを並べ、押した所だけ開く */
+const helpUI = () => ask(HELP.replace(/<h3>(.*?)<\/h3>\s*([\s\S]*?)(?=\s*<h3>|<\/div>$)/g, (_, h, b) => `<details name="help"${h === '基本' ? ' open' : ''}><summary>${h}</summary>${b}</details>`), ['閉じる'], { mw: 760 });
