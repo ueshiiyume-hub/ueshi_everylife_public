@@ -135,6 +135,7 @@ button.irow:hover:not(:disabled),.irow.on{border-color:var(--gold);background:#d
 .end .bond{text-align:left;background:#0b1513b8;padding:12px 16px;border-radius:6px}.end .bond p{margin-top:4px}
 .end .ep{display:grid;grid-template-columns:120px 1fr;gap:18px;text-align:left;align-items:center;background:#0b1513b8;padding:14px;border-radius:6px}.end .ep canvas{width:120px;height:120px}.end h1{font:800 clamp(34px,7vw,60px) "Shippori Mincho B1",serif}
 #fade{position:absolute;inset:0;background:#070d0c;opacity:0;pointer-events:none;transition:opacity .35s;z-index:40}#fade.on{opacity:1;pointer-events:auto}
+#tip.place{top:calc(8px + var(--sat));flex-wrap:wrap;justify-content:center;gap:8px 12px;width:max-content}#tip.place .btn{flex:none;min-height:42px;padding:4px 14px}#info.R{left:auto;right:calc(8px + var(--sar,0px))}
 @media(max-width:760px){
  #hudL{max-width:calc(100vw - 16px);padding:4px 12px}#hud{flex-direction:column;gap:6px}#hudR{align-self:flex-end;flex-wrap:nowrap}#hudR button{padding:4px 9px;font-size:14px;min-height:42px}
  #info{width:min(270px,64vw);padding:7px 9px}#info .u{grid-template-columns:48px 1fr;gap:8px}#info canvas{width:48px;height:48px}
@@ -144,7 +145,7 @@ button.irow:hover:not(:disabled),.irow.on{border-color:var(--gold);background:#d
  .row{grid-template-columns:42px minmax(0,1fr) auto}.row .x{grid-column:2/-1}.sthead canvas{width:104px;height:104px}.sthead{gap:12px}
  .lv{grid-template-columns:84px 1fr}.lv canvas{width:84px;height:84px}.lvs{grid-template-columns:repeat(2,auto 1.6em 2em);font-size:16px}
  .end .ep{grid-template-columns:84px 1fr}.end .ep canvas{width:84px;height:84px}
- #fc .v{font-size:20px}#tip{top:calc(120px + var(--sat));width:max-content}
+ #fc .v{font-size:20px}#tip{top:calc(120px + var(--sat));width:max-content}#tip.place{padding:8px 10px;gap:6px 8px}#tip.place span{flex-basis:100%}#tip.place .btn{padding:4px 11px}#info.R{right:auto;left:calc(8px + var(--sal))}
 }
 @media(max-height:480px){#talk>canvas{width:min(200px,26vw);bottom:calc(112px + var(--sab))}#tbox{min-height:104px;padding:8px 20px 12px}#ttext{min-height:2.6em;line-height:1.5}}
 @media(prefers-reduced-motion:reduce){#banner,#tnext,.lvs i.s,#bEnd.on,#tip.hot{animation:none}}

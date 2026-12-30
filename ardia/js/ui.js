@@ -17,7 +17,7 @@ function ask(html, btns = ['はい', 'いいえ'], o = {}) { return new Promise(
 async function toast(html, ms = 1100) { const t = $('toast'); t.innerHTML = html; t.hidden = false; await sleep(ms); t.hidden = true; }
 async function banner(text, sub, col) { const b = $('banner'); b.style.setProperty('--c', col); b.innerHTML = `${text}${sub ? `<small>${sub}</small>` : ''}`; b.hidden = false; b.style.animation = 'none'; void b.offsetWidth; b.style.animation = ''; await sleep(1100); b.hidden = true; }
 async function fade(on) { $('fade').classList.toggle('on', on); await new Promise(r => { const s = session; setTimeout(() => { if (s === session) r(); }, 370); }); }
-const tipOn = (h, btn, hot, ev) => { $('tip').classList.toggle('hot', !!hot); $('tip').innerHTML = `<span>${h}</span>` + (btn ? `<button class="btn" data-esc id="tipB">${btn}</button>` : ''); $('tip').hidden = false; if (btn) $('tipB').onclick = () => emit({ t: ev || 'cancel' }); };
+const tipOn = (h, btn, hot, ev) => { $('tip').classList.toggle('hot', !!hot); $('tip').classList.remove('place'); $('info').classList.remove('R'); $('tip').innerHTML = `<span>${h}</span>` + (btn ? `<button class="btn" data-esc id="tipB">${btn}</button>` : ''); $('tip').hidden = false; if (btn) $('tipB').onclick = () => emit({ t: ev || 'cancel' }); };
 const tipOff = () => { $('tip').hidden = true; };
 /* ---------- 行動メニュー ---------- */
 function cmdMenu(items, u, title) { // items:[{l,v,s,dis}]
@@ -159,6 +159,8 @@ function settingsUI() {
 }
 const HELP = `<h2>遊び方</h2><div class="help">
 <h3>基本</h3><p>青い自軍ユニットを押し、青いマスへ移動して行動を選びます。赤いマスの敵を直接押すと、移動と攻撃をまとめて指示できます。全員が動いたら「ターン終了」。主人公ユリスが倒れると敗北です。</p>
+<h3>出撃の前</h3><p>野営で、出る人と持ち物を決めます。「出撃」を押すと地図へ進み、敵の並びを見ながら配置を替えられます。「野営へ戻る」で準備をやり直せて、「戦闘開始」を押すまで戦いは始まりません。</p>
+<h3>武器の印</h3><p>人物の左下の丸い印は、今持っている武器です。赤が剣、青が槍、緑が斧、茶が弓、青緑が杖。本の印は魔法で、橙が理、黄が光、紫が闇です。</p>
 <h3>操作</h3><ul><li>マウス・タッチ：押して選択、ドラッグでマップ移動、ホイールかピンチで拡大縮小、右クリックで取り消し</li><li>キーボード：矢印で移動、Z／Enterで決定、X／Escで取り消し、Tabで次の味方、Dで敵範囲、Eで終了</li><li>敵の番や戦闘中は、画面を押している間だけ早送り</li></ul>
 <h3>戦闘</h3><ul><li>剣は斧に、斧は槍に、槍は剣に強い（命中±5）。理は光に、光は闇に、闇は理に強い</li><li>攻撃速度＝速さ－（武器の重さ－体格）。相手を4以上うわまわると追撃</li><li>追撃は「追撃必殺」の倍率だけ必殺が出やすい。最初の一撃の必殺率は最大25％</li><li>命中率は必ず1～99％。武器は使うと減り、0で壊れる</li></ul>
 <h3>捕獲と担ぐ</h3><ul><li>隣の敵を「捕獲」で倒すと、生け捕りにして武器や道具を奪える。ただし捕獲中の戦闘は能力が半分になる</li><li>捕獲できるのは、自分より体格の小さい、騎乗していない敵。武器を持たない敵や眠った敵は戦わずに捕らえられる</li><li>味方も「担ぐ」で守れる。担いでいる間は、力・魔力・技・速さ・守備が半分</li><li>捕虜を抱えたまま章を終えると、その持ち物は輸送隊に入る。敵将は捕虜にしても倒した扱い</li></ul>

@@ -88,6 +88,13 @@ function drawPath(p, px, py, k) {
   const T = 32 * k, m = ([x, y]) => [px(x) + T / 2, py(y) + T / 2]; cx.lineJoin = 'round'; cx.lineCap = 'round';
   const a = m(p[p.length - 2]), b = m(p[p.length - 1]), an = Math.atan2(b[1] - a[1], b[0] - a[0]); for (const [c, w] of [['#1d1626', 9], ['#ffe9b0', 5]]) { cx.strokeStyle = cx.fillStyle = c; cx.lineWidth = w * k; cx.beginPath(); p.forEach((q, i) => { const [x, y] = m(q); i ? cx.lineTo(x, y) : cx.moveTo(x, y); }); cx.stroke(); const r = (w === 9 ? 12 : 9) * k; cx.beginPath(); for (const d of [0, 2.3, -2.3]) cx.lineTo(b[0] + Math.cos(an + d) * r, b[1] + Math.sin(an + d) * r); cx.closePath(); cx.fill(); }
 }
+/* 武器の印。三すくみが地図だけで読めるよう、装備中の武器を丸の中に出す。c 丸の色 s 線 f 面 */
+const WMARK = (() => {
+  const book = { f: 'M3 6C7 4 10 5 12 7C14 5 17 4 21 6V18C17 16 14 17 12 19C10 17 7 16 3 18Z' };
+  const G = { sword: { c: '#b2453b', f: 'M21.5 2.5L20.5 8L11.5 17L7 12.5L16 3.5ZM5.5 11.5L12.5 18.5L10.8 20.2L3.8 13.2ZM5.8 16L8 18.2L4.7 21.5L2.5 19.3Z' }, lance: { c: '#3d6da6', f: 'M23 1L21 9.5L13.5 13.5L10.5 10.5L14.5 3Z', s: 'M12 12L2.5 21.5', w: 2.9 }, axe: { c: '#4b8748', f: 'M10.5 4C16 -1 25 6 22 16C19.5 13.5 17 13 13.5 13.5L8.5 8.5Z', s: 'M14 8L4 21', w: 2.9 }, bow: { c: '#a8742c', s: 'M6 2.5C19 4 20 9 21.5 18L6 2.5M3.5 20.5L16.5 7.5', w: 2.4 }, staff: { c: '#5b8f88', s: 'M5 21.5L13.5 10M20.5 6.5A4 4 0 1 1 12.5 6.5A4 4 0 1 1 20.5 6.5', w: 2.9 }, fire: { ...book, c: '#b0602c' }, light: { ...book, c: '#b6973a' }, dark: { ...book, c: '#5d4380' } }, C = {};
+  return (t, d) => { const g = G[t]; if (!g) return null; const id = t + d; if (C[id]) return C[id]; const c = cv2(d, d), x = c.getContext('2d'), z = d / 32; x.beginPath(); x.arc(d / 2, d / 2, d / 2 - z, 0, 7); x.fillStyle = '#2a1c18'; x.fill(); x.beginPath(); x.arc(d / 2, d / 2, d / 2 - 3 * z, 0, 7); x.fillStyle = g.c; x.fill(); x.translate(5.2 * z, 5.2 * z); x.scale(z * 0.9, z * 0.9); x.fillStyle = x.strokeStyle = '#fff8e6'; x.lineCap = 'round'; x.lineJoin = 'round'; if (g.f) x.fill(new Path2D(g.f)); if (g.s) { x.lineWidth = g.w; x.stroke(new Path2D(g.s)); } if (g.f === book.f) { x.strokeStyle = g.c; x.lineWidth = 1.8; x.stroke(new Path2D('M12 7V19')); } return C[id] = c; };
+})();
+const armOf = u => { const i = eqw(u) || stavesOf(u)[0]; return i ? it(i).t || (it(i).k === 's' ? 'staff' : null) : null; };
 function drawUnit(u, px, py, k, t, beat, T) {
   const o = V.off.get(u.uid), x = o ? o.x : u.x, y = o ? o.y : u.y, mv = o && o.walk; const slow = u.stt && u.stt.k === 'sleep';
   let fr = mv ? [2, 0, 3, 1][Math.floor(t * 11) % 4] : slow || u.act || CALM ? 0 : (beat ^ (u.uid & 1)); let im = mapSprite(u, fr); if (u.act && u.side === 'p' && !mv) im = grayOf(im);
@@ -98,6 +105,7 @@ function drawUnit(u, px, py, k, t, beat, T) {
   cx.save(); if (o && o.flash) cx.filter = 'brightness(2.4)'; if (flip) { cx.translate(dx + W, dy); cx.scale(-1, 1); cx.drawImage(im, 0, 0, W, H); } else cx.drawImage(im, dx, dy, W, H); cx.restore();
   if (a < 1) { cx.globalAlpha = 1; return; }
   const hp = (o && o.hp !== undefined ? o.hp : u.hp) / u.st.hp; if (hp < 1) { const w = 24 * k; cx.fillStyle = '#10141c'; cx.fillRect(X + 4 * k - k, Y + 30 * k - k, w + 2 * k, 4 * k); cx.fillStyle = hp > 0.5 ? '#7fd070' : hp > 0.25 ? '#f0c050' : '#f06048'; cx.fillRect(X + 4 * k, Y + 30 * k, Math.max(k, Math.round(w * hp)), 2 * k); }
+  const wm = u.tag !== 'cart' && WMARK(armOf(u), Math.round(12.5 * k)); if (wm) { if (u.act) cx.globalAlpha = 0.6; cx.drawImage(wm, Math.round(X - 2 * k), Math.round(Y + 17.5 * k)); cx.globalAlpha = 1; }
   const ic = (n, c1, pts) => { const bx = X + (n ? 24 : -1) * k, by = Y - 3 * k; cx.fillStyle = '#1d1626'; cx.fillRect(bx - k, by - k, 9 * k, 9 * k); cx.fillStyle = c1; for (const [a1, b1, c2, d] of pts) cx.fillRect(bx + a1 * k, by + b1 * k, c2 * k, d * k); };
   if (u.boss) ic(0, '#ffd25a', [[0, 1, 1, 5], [3, 0, 1, 6], [6, 1, 1, 5], [0, 4, 7, 3]]); else if (u.drop) ic(0, '#8fe0a0', [[1, 2, 5, 4], [2, 1, 3, 1], [3, 0, 1, 7]]);
   if (u.carry) ic(1, U(u.carry).side === 'e' ? '#f08070' : '#8fc0ff', [[2, 0, 3, 3], [1, 3, 5, 3], [2, 6, 1, 1], [4, 6, 1, 1]]); else if (u.stt) ic(1, u.stt.k === 'sleep' ? '#a0c0ff' : '#e0a0f0', [[1, 0, 5, 1], [4, 1, 1, 2], [3, 3, 1, 1], [1, 4, 2, 2], [1, 6, 5, 1]]); else if (u.psn) ic(1, '#c080e0', [[2, 0, 3, 2], [1, 2, 5, 4], [2, 6, 3, 1]]);

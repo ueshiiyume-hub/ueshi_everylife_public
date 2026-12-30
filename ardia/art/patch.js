@@ -18,7 +18,7 @@ const MOB={thief:c=>[{...K2.nagi,main:'#5d4b43',trim:'#8a7350'},{shape:'hood',ho
  governor:c=>[{...K2.ragnar,main:c.main,cape:c.side,horse:0,bard:0},{shape:'ragnar'}],
  civ:c=>[c.fem?{...K2.miley,quiver:0,main:c.main,trim:c.trim}:{...K2.yona,ar:0,main:c.main,trim:c.trim},{shape:c.fem?'miley':'yona'}]};
 const mob=(u,w,wp)=>{const n=D.classes[u.cls].look;if(!MOB[n])return null;const c=colorsOf(u),[k,h]=MOB[n](n==='civ'&&!u.id?{...c,main:['#7a6a4e','#6b5a4c','#64704f','#7d5c48'][(u.uid||0)%4]}:c),sk=c.skin;return{o:{id:'mob'+[n,h.shape,c.hair,sk[0]].join(),hair:c.hair,skin:sk[0],skinS:sk[1],mob:{hair:c.hair,sk,eye:'#5a4a40',main:k.main,trim:k.trim,look:{age:c.fem?'女':'男'},...h}},k:{...k,side:c.side,wp:n==='civ'?'none':wp||k.wp,mount:u.mt?k.mount:0}}};
-const look=(u,w)=>{const side=SIDEC[u.side],wt=w&&D.items[w]?D.items[w].t:null,wp=wt?(WP[wt]?wt:'tome'):undefined;if(CAST[u.id]&&K2[u.id]){const k=K2[u.id];return{o:person(u.id),k:{...k,side,wp:wp||k.wp,mount:u.mt?k.mount:0}}}const f=FOE[D.classes[u.cls].look],L=LK[D.classes[u.cls].look]||(f&&RIG.has(f)?{ar:1}:0);return L?{o:person('yuris'),k:{...L,main:side,side,cape:L.horse?F2.dk(side,.35):0,wp:wp||'lance',mount:L.horse&&u.mt?'horse':0}}:mob(u,w,wp)};
+const look=(u,w)=>{if(w===undefined){const e=eqw(u)||stavesOf(u)[0];w=e&&e.id}/* 地図では、いま装備している武器を持たせる */const side=SIDEC[u.side],wt=w&&D.items[w]?D.items[w].t:null,wp=wt?(WP[wt]?wt:'tome'):undefined;if(CAST[u.id]&&K2[u.id]){const k=K2[u.id];return{o:person(u.id),k:{...k,side,wp:wp||k.wp,mount:u.mt?k.mount:0}}}const f=FOE[D.classes[u.cls].look],L=LK[D.classes[u.cls].look]||(f&&RIG.has(f)?{ar:1}:0);return L?{o:person('yuris'),k:{...L,main:side,side,cape:L.horse?F2.dk(side,.35):0,wp:wp||'lance',mount:L.horse&&u.mt?'horse':0}}:mob(u,w,wp)};
 portrait=(id,m)=>FACES[id]?F[id]||(F[id]=tm('f',()=>shrink(face200(id),288,288))):once(P0(id,m),.6,.1);
 /* 切り分けた絵の名前。人物はそのまま、敵は兵種で決める */
 const FOE={soldier:'soldier',bandit:'bandit',fighter:'bandit',archer:'archer',merc:'merc',myrm:'merc',cav:'cav',gcav:'cav',armor:'armor',mage:'mage',dark:'dark',wyvern:'wyvern'},rigId=u=>u.id&&CAST[u.id]?u.id:FOE[D.classes[u.cls].look],rigOf=u=>{const r=rigId(u);return RIG.has(r)&&!!RIG[r].mount===!!u.mt};
@@ -30,10 +30,12 @@ const chipOf=u=>ART.chips[chipId(u)]||null;
 const ringTo=(x,k,u)=>{const c=SIDEC[u.side];x.beginPath();x.ellipse(160*k,326*k,(u.mt?110:82)*k,21*k,0,0,7);x.globalAlpha=.55;x.fillStyle=c;x.fill();x.globalAlpha=1;x.lineWidth=7*k;x.strokeStyle=F2.lt(c,.35);x.stroke()};
 const parts=(u,l,b)=>{const im=chipOf(u),k=['b',u.id||u.cls,u.id?0:(u.uid||0)%4,u.side,!!u.mt,l.k.wp,rigOf(u),!!im,b].join();return M[k]||(M[k]=(()=>{const s=mc(160,176),x=s.getContext('2d');
  if(im){/* 届いた斜め向きの絵。左半分が斜め前、右半分が斜め後ろ */const e=mc(320,352),g=e.getContext('2d'),d=mc(320,352),y=d.getContext('2d'),q=mc(320,352),z=q.getContext('2d');g.drawImage(im,b*320,0,320,352,0,0,320,352);y.drawImage(e,0,0);y.globalCompositeOperation='source-in';y.fillStyle='#33211c';y.fillRect(0,0,320,352);for(let i=0;i<12;i++)z.drawImage(d,Math.cos(i*Math.PI/6)*3,Math.sin(i*Math.PI/6)*3);z.drawImage(e,0,0);x.imageSmoothingQuality='high';x.drawImage(q,0,0,160,176);return{k,s,ring:1}}
- if(rigOf(u)){const r=rigId(u),m=RIG[r].mount,p=((m&&RIDE[l.k.wp])||MOVE[l.k.wp]||MOVE.none).i;RIG.chip(s,r,{...p,wk:l.k.wp,...(l.k.wp==='sword'&&!m?RIG.sty[r]:{}),cr:p.cr||0,cape:0});return{k,s,ring:1}}
+ if(rigOf(u)){const r=rigId(u),m=RIG[r].mount,p=((m&&RIDE[l.k.wp])||MOVE[l.k.wp]||MOVE.none).i;RIG.chip(s,r,{...p,wk:l.k.wp,...(l.k.wp==='sword'&&!m?RIG.sty[r]:{}),...HOLD[m?'ride':'foot'][l.k.wp],cr:p.cr||0,cape:0});return{k,s,ring:1}}
  FIG.map(s,l.o,l.k,0);return{k,s}})())};
 /* 動きの1こま。i 0〜7 待機（膝を沈めて戻る。髪・外套・武器は少し遅れる）、8・9 歩き。空を飛ぶ者は全身が上下する */
 const STEP=8,ease=v=>v*v*(3-2*v),ramp=(h,a,b)=>ease(Math.max(0,Math.min(1,(h-a)/(b-a))));
+/* 地図の構え。小さくても何を持っているか分かるように、槍は立て、剣は前へ上げる */
+const arm2=(u,f)=>({arm:u-24,el:f-u+50}),HOLD={foot:{lance:{...arm2(112,18),wa:-68,ln:130,two:0,off:0},sword:{...arm2(100,20),wa:-38,off:0}},ride:{lance:{...arm2(104,20),wa:-56,ln:0},sword:{...arm2(98,10),wa:-58}}};
 const chip=(u,l,i,b)=>{const p=parts(u,l,b),k=p.k+'/'+i;return M[k]||(M[k]=tm('m',()=>{const o=mc(160,176),x=o.getContext('2d');if(p.ring)ringTo(x,.5,u);if(!i){x.drawImage(p.s,0,0);return o}
  if(i>=STEP){x.translate(80,164);x.translate(0,-4.5);x.rotate(i>STEP?.045:-.045);x.drawImage(p.s,-80,-164);return o}
  const a=i/STEP*2*Math.PI,v=ease(.5-.5*Math.cos(a)),vh=ease(.5-.5*Math.cos(a-.6)),w=Math.sin(a-.9)+Math.sin(.9)*(1-i/STEP),fly=isFly(u),A=fly?12:u.mt?12:17,lo=u.mt?70:18,hi=u.mt?165:105;

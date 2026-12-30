@@ -133,7 +133,7 @@ missile=async(q,t,kind)=>{const x0=q.x+q.dir*18*Z,x1=t.x+t.dir*5,y0=GY-chest(q)-
  else if(kind==='axe'){ln('#4a3426',2.6,[-10,0],[10,0]);ln('#8d6844',1.4,[-10,0],[10,0]);pg('#4a4642',[5,-1],[3,-9.5],[13,-8.5],[11,-1]);pg('#cfd4d6',[6,-2],[4.4,-8.4],[11.8,-7.6],[10,-2])}
  else{ln('#4a3426',2.4,[-26,0],[16,0]);ln('#a07a50',1.2,[-26,0],[16,0]);pg('#4a4642',[15,-2.4],[27,0],[15,2.4]);pg('#d5dade',[16,-1.4],[25,0],[16,1.4])}
  g.restore()});await wait(ms)};
-playStrike=async(q,t,e,log)=>{/* 前のやられの動きが終わってから始める */if(q.act)await q.act;if(t.act)await t.act;q.act=t.act=null;q.front=1;t.front=0;const w=q.w,ranged=log.n>=2,I=pose(q,'i');let fxk=w.t;if(q.k==='sword'&&ranged)fxk='magic';const magic=q.k==='magic'||fxk==='magic',mt=q.u.mt||t.u.mt,near=t.x0-q.dir*Z*(q.u.mt?(t.u.mt?60:54)-(q.k==='sword'?7:q.k==='axe'?11:0):t.u.mt?58:q.k==='lance'?51:q.k==='axe'?39:43),fast=e.sk.includes('astra')||q.combo?.7:1;
+playStrike=async(q,t,e,log)=>{/* 前のやられの動きが終わってから始める */if(q.act)await q.act;if(t.act)await t.act;q.act=t.act=null;q.front=1;t.front=0;const w=q.w,ranged=log.n>=2,I=pose(q,'i');let fxk=w.t;if(q.k==='sword'&&ranged)fxk='magic';const magic=q.k==='magic'||fxk==='magic',mt=q.u.mt||t.u.mt,near=t.x0-q.dir*Z*((q.k==='lance'&&!q.u.mt&&RIG.has(rid(q))?17:0)+(q.u.mt?(t.u.mt?60:54)-(q.k==='sword'?7:q.k==='axe'?11:0):t.u.mt?58:q.k==='lance'?51:q.k==='axe'?39:43)),fast=e.sk.includes('astra')||q.combo?.7:1;
  for(const s of e.sk)if(['adept','astra','luna','wrath'].includes(s)){blabel(q,nm(s));await to(q,{...I,cr:(I.cr||0)+3},120);await wait(140);break}
  const lunge=async(n)=>{const c=e.crit?1:0;
   /* 溜め → 踏み込み → 打ち抜き → 残心 */

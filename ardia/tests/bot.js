@@ -22,6 +22,7 @@ await p.evaluate(([ch0,seed,boost])=>{
       if(/まだ動ける/.test(t)){bs[0].click();return}
       if(/ユリスが離脱すると/.test(t)&&S.turn>=28){bs[0].click();return}
       const x=l.querySelector('.hot')||l.querySelector('[data-x]')||bs[0];cnt('modal');x.click();return}
+    if(vis('tip')&&S.phase==='prep'&&$('plGo')){cnt('place');$('plGo').click();return}
     if(vis('page')){if(document.querySelector('.end'))return 'end';const go=document.querySelector('[data-t=go]');if(go){const st=bot.pst=(bot.pst||0)+1;if(st%4===1){document.querySelector('[data-t=items]').click();return}if(st%4===2){document.querySelector('[data-t=base]').click();return}if(st%4===3){const q=document.querySelector('[data-bt]');if(q){q.click();bot.pst=1;return}}bot.pst=0;go.click();return}return 'title'}
     if(vis('fc')){cnt('fight');$('fc').querySelector('[data-a=ok]').click();return}
     if(vis('cmd')){const bs=[...$('cmd').querySelectorAll('button:not(:disabled)')];const tx=q=>q.childNodes[0].textContent.trim();const u=V.sel;
