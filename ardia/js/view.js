@@ -52,7 +52,7 @@ function draw(now) {
   const shx = V.shake ? Math.round((Math.random() - 0.5) * V.shake * k) : 0, X0 = Math.round(-V.x) + shx, Y0 = Math.round(-V.y) + (V.shake ? Math.round((Math.random() - 0.5) * V.shake * k) : 0);
   const mz0 = V.map.z || 1; cx.imageSmoothingEnabled = mz0 > 1; cx.drawImage(V.map, X0, Y0, V.map.width / mz0 * k, V.map.height / mz0 * k); cx.imageSmoothingEnabled = false; const px = x => X0 + x * T, py = y => Y0 + y * T;
   // 水のきらめき
-  if (!CALM) for (const [x, y] of V.waters) { const h = hash(x, y, 40), p = (t * 0.35 + h) % 1; if (p < 0.5) { cx.fillStyle = `rgba(225,240,240,${0.5 * Math.sin(p * 2 * Math.PI)})`; cx.fillRect(px(x) + (8 + h * 12) * k, py(y) + (8 + hash(x, y, 41) * 16) * k, 6 * k, k); } }
+  if (!CALM) for (const [x, y] of V.waters) { const h = hash(x, y, 40), p = (t * 0.35 + h) % 1; if (p < 0.5) { cx.fillStyle = `rgba(225,240,240,${0.5 * Math.sin(p * 2 * Math.PI)})`; const wx = px(x) + (6 + h * 12) * k, wy = py(y) + (8 + hash(x, y, 41) * 16) * k; if (mz0 > 1) { cx.beginPath(); cx.ellipse(wx + 4 * k, wy, 4.4 * k, 0.55 * k, 0, 0, 7); cx.fill(); } else cx.fillRect(wx + 2 * k, wy, 6 * k, k); } }
   const paint = (set, col, edge) => { if (!set) return; for (const q of set) { const x = q % 64, y = q >> 6; cx.fillStyle = col; cx.fillRect(px(x) + k, py(y) + k, T - 2 * k, T - 2 * k); if (edge) { cx.fillStyle = edge; for (const [dx, dy, a, b, w, h] of [[0, -1, 0, 0, T, k * 2], [0, 1, 0, T - 2 * k, T, k * 2], [-1, 0, 0, 0, 2 * k, T], [1, 0, T - 2 * k, 0, 2 * k, T]]) if (!set.has(key(x + dx, y + dy)) || x + dx < 0) cx.fillRect(px(x) + a, py(y) + b, w, h); } } };
   const pu = 0.34 + 0.08 * Math.sin(t * 4);
   if (V.sight) { paint(V.sight.nx, 'rgba(250,214,110,.24)'); paint(V.sight.now, `rgba(246,196,60,${0.26 + 0.06 * Math.sin(t * 3)})`, 'rgba(255,224,130,.85)'); }
@@ -93,7 +93,7 @@ function drawUnit(u, px, py, k, t, beat, T) {
   let fr = mv ? [2, 0, 3, 1][Math.floor(t * 11) % 4] : slow || u.act || CALM ? 0 : (beat ^ (u.uid & 1)); let im = mapSprite(u, fr); if (u.act && u.side === 'p' && !mv) im = grayOf(im);
   const X = px(0) + Math.round(x * T), Y = py(0) + Math.round(y * T), a = o && o.alpha !== undefined ? o.alpha : 1, fly = isFly(u) ? 3 : 0;
   cx.globalAlpha = 0.32 * a; cx.fillStyle = '#10141c'; cx.beginPath(); cx.ellipse(X + T / 2, Y + 29.5 * k, 11 * k, 3.4 * k, 0, 0, 7); cx.fill(); cx.globalAlpha = a;
-  if (u.tag === 'cart') { const fl = o && o.face !== undefined ? o.face < 0 : false; cx.drawImage(propSprite('cart'), X + (fl ? 7 : -7) * k, Y - 11 * k, 32 * k, 40 * k); }
+  if (u.tag === 'cart') { const fl = o && o.face !== undefined ? o.face < 0 : false; const cs = propSprite('cart'); cx.imageSmoothingEnabled = cs.width > 32; cx.drawImage(cs, X + (fl ? 7 : -7) * k, Y - 11 * k, 32 * k, 40 * k); cx.imageSmoothingEnabled = false; }
   const flip = o && o.face !== undefined ? o.face < 0 : u.side === 'e' && u.tag !== 'cart', W = SPW * k, H = SPH * k, dx = X - 4 * k, dy = Y - (12 + fly) * k + (o && o.jump ? -o.jump * k : 0);
   cx.save(); if (o && o.flash) cx.filter = 'brightness(2.4)'; if (flip) { cx.translate(dx + W, dy); cx.scale(-1, 1); cx.drawImage(im, 0, 0, W, H); } else cx.drawImage(im, dx, dy, W, H); cx.restore();
   if (a < 1) { cx.globalAlpha = 1; return; }
