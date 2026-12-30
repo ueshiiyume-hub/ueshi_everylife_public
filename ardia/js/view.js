@@ -111,7 +111,7 @@ function sparkle(x, y, col, n = 14) { V.fx.push({ d: 0.8, draw(a, px, py, k, T) 
 async function walk(u, path) {
   if (path.length < 2) { [u.x, u.y] = path[path.length - 1]; return; }
   const o = { x: u.x, y: u.y, walk: 1, face: u.side === 'e' ? -1 : 1 }; V.off.set(u.uid, o); let lx = u.x, ly = u.y; const snd = isFly(u) ? 'fly' : u.mt ? 'hoof' : 'step';
-  for (let i = 1; i < path.length; i++) { const [x, y] = path[i]; if (x !== lx) o.face = x > lx ? 1 : -1; if (i % 2) Snd.se(snd); const a = lx, b = ly; await tween(85, k => { o.x = a + (x - a) * k; o.y = b + (y - b) * k; }); lx = x; ly = y; if (V.follow) { const sx = x * ts() - V.x, sy = y * ts() - V.y, m = ts() * 1.5, p = pads(); if (sx < m || sy < Math.max(m, p.t) || sx > V.W - m * 1.6 || sy > V.H - Math.max(m * 1.6, p.b + ts())) await panTo(x, y); } }
+  for (let i = 1; i < path.length; i++) { const [x, y] = path[i]; if (x !== lx) o.face = x > lx ? 1 : -1; o.up = y < ly; if (i % 2) Snd.se(snd); const a = lx, b = ly; await tween(85, k => { o.x = a + (x - a) * k; o.y = b + (y - b) * k; }); lx = x; ly = y; if (V.follow) { const sx = x * ts() - V.x, sy = y * ts() - V.y, m = ts() * 1.5, p = pads(); if (sx < m || sy < Math.max(m, p.t) || sx > V.W - m * 1.6 || sy > V.H - Math.max(m * 1.6, p.b + ts())) await panTo(x, y); } }
   u.x = lx; u.y = ly; V.off.delete(u.uid);
 }
 
