@@ -22,5 +22,5 @@ itm(c.shop||[]);(c.waves||[]).forEach(w=>w.at.forEach(([x,y])=>w.list.forEach(l=
 
 // 二人の語らい：人物・番号・話者・長さ
 PAIRS.forEach((p,i)=>{for(const id of[p.a,p.b])if(!D.playable.includes(id))console.log('組の人物',p.id,id);if(PAIRS.findIndex(q=>q.id===p.id)!==i)console.log('組の重複',p.id);if((p.need||PAIR_NEED).length<p.talk.length||!p.e)console.log('組の設定',p.id);
- p.talk.forEach(t=>{const l=t.s.split('\n');if(l.length<8||l.length>14)console.log('組の長さ',p.id,t.n,l.length);for(const z of l)if(![p.a,p.b].includes(z.split('|')[0]))console.log('組の話者',p.id,z)})});
+ p.talk.forEach(t=>{const l=t.s.split('\n');if(l.length<8||l.length>16)console.log('組の長さ',p.id,t.n,l.length);if(!l[0].startsWith('*|'))console.log('組の状況説明がない',p.id,t.n);for(const z of l)if(!['*',p.a,p.b].includes(z.split('|')[0]))console.log('組の話者',p.id,z)})});
 if(bad)process.exitCode=1;
