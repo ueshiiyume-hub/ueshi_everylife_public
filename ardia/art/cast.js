@@ -50,6 +50,6 @@ const SUBDONE=['volg','goz','zahak','jilda','dreize','heidel','igna','kelben','b
 const BGALL=['dusk','camp','village','valley','dungeon','forest','river','castle','waterway','plain','capital','dawn'],BGDONE=[...BGALL];
 /* 題字の画面の絵（横長と縦長）。両方を取り込んだら true。それまでは以前の絵 */
 const TITLEART=true;
-/* 地図の駒の絵（斜め前と斜め後ろ）がある人物と兵種。ない人は横向きの体を縮めて使う */
-const CHIPS=[];
+/* 地図の駒の絵（斜め前と斜め後ろ）が取り込んである人物と兵種。横向きの人と混ざると不ぞろいなので、全員分がそろうまで CHIPON は false */
+const CHIPS=['yuris','rosetta','gareth','soldier'],CHIPON=false;
 if(typeof module!=='undefined')module.exports={CAST,SUBFACE,SUBDONE,BGALL};
