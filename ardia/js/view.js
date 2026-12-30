@@ -110,7 +110,12 @@ function drawUnit(u, px, py, k, t, beat, T) {
   const ic = (n, c1, pts) => { const bx = X + (n ? 24 : -1) * k, by = Y - 3 * k; cx.fillStyle = '#1d1626'; cx.fillRect(bx - k, by - k, 9 * k, 9 * k); cx.fillStyle = c1; for (const [a1, b1, c2, d] of pts) cx.fillRect(bx + a1 * k, by + b1 * k, c2 * k, d * k); };
   if (u.boss) ic(0, '#ffd25a', [[0, 1, 1, 5], [3, 0, 1, 6], [6, 1, 1, 5], [0, 4, 7, 3]]); else if (u.drop) ic(0, '#8fe0a0', [[1, 2, 5, 4], [2, 1, 3, 1], [3, 0, 1, 7]]);
   if (u.carry) ic(1, U(u.carry).side === 'e' ? '#f08070' : '#8fc0ff', [[2, 0, 3, 3], [1, 3, 5, 3], [2, 6, 1, 1], [4, 6, 1, 1]]); else if (u.stt) ic(1, u.stt.k === 'sleep' ? '#a0c0ff' : '#e0a0f0', [[1, 0, 5, 1], [4, 1, 1, 2], [3, 3, 1, 1], [1, 4, 2, 2], [1, 6, 5, 1]]); else if (u.psn) ic(1, '#c080e0', [[2, 0, 3, 2], [1, 2, 5, 4], [2, 6, 3, 1]]);
-  if (u.side === 'p' && !u.act && S.phase === 'p' && !mv && chapTalk(u)) ic(1, '#fff0b0', [[0, 0, 7, 5], [1, 5, 2, 2]]);
+  if (u.side === 'p' && !u.act && S.phase === 'p' && !mv && chapTalk(u)) ic(1, '#fff0b0', [[0, 0, 7, 5], [1, 5, 2, 2]]); else if (u.side !== 'p' && !mv && joinTalkers(u)) talkMark(X, Y, k);
+}
+/* 話せば仲間になる相手の、頭の上の吹き出し */
+function talkMark(X, Y, k) {
+  const x = X + 19 * k, y = Y - 14 * k, w = 17 * k, h = 11 * k; cx.save(); cx.beginPath(); cx.roundRect(x, y, w, h, 3.5 * k); cx.moveTo(x + 3 * k, y + h - k); cx.lineTo(x + 1.5 * k, y + h + 4.5 * k); cx.lineTo(x + 8 * k, y + h - k); cx.lineJoin = 'round'; cx.lineWidth = 2.4 * k; cx.strokeStyle = '#2a1c18'; cx.stroke(); cx.fillStyle = '#fff6dc'; cx.fill();
+  cx.fillStyle = '#2f6fa8'; for (let i = 0; i < 3; i++) { cx.beginPath(); cx.arc(x + (4.2 + i * 4.3) * k, y + h / 2, 1.4 * k, 0, 7); cx.fill(); } cx.restore();
 }
 const chapTalk = u => talkTargets(u).length > 0;
 /* 数字やきらめきの演出 */

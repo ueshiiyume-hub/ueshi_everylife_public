@@ -431,15 +431,15 @@ function checkEnd() {
 }
 /* 章の後始末：捕虜の武具を接収し、部隊を回復 */
 function finishChapter() {
-  const got = [], ch = S.ch; let left = [], joined = [];
+  const got = [], ch = S.ch; let left = [], joined = [], late = [];
   for (const u of S.units) if (u.side === 'e' && u.by) { for (const i of u.it) { S.convoy.push(i); got.push(i.id); } if (u.join) joined.push(u.join); }
   if (S.obj.k === 'escape') for (const u of S.units) if (u.side === 'p' && u.on && !u.esc && !u.by && u.id !== 'yuris') { u.away = chap().cell || 1; left.push(u.uid); }
   for (const u of S.units) if (u.carry) u.carry = 0;
   S.units = S.units.filter(u => u.side === 'p');
-  for (const id of chap().late || []) if (!S.units.some(u => u.id === id)) S.units.push(newChar(id)); // 話しかけ損ねた者も、章の終わりに合流
+  for (const id of chap().late || []) if (!S.units.some(u => u.id === id)) { S.units.push(newChar(id)); late.push(id); } // 話しかけ損ねた者も、章の終わりに合流
   for (const u of S.units) { u.on = false; u.by = 0; }
   S.turns[ch] = S.turn;
-  return { got, left, joined };
+  return { got, left, joined, late };
 }
 
 /* ---------- 敵・友軍のAI ---------- */
@@ -542,6 +542,10 @@ function nearFree(u, x, y) {
 }
 const talkTargets = u => (chap().talks || []).map((t, i) => ({ t, i })).filter(({ t, i }) => !S.fired['talk' + i] && (!t.if || t.if()) && (t.a === '*' || t.a.includes(u.id)))
   .map(({ t, i }) => ({ t, i, o: around(u).find(o => o.id === t.b && o.side !== 'p') })).filter(q => q.o);
+/* 話せば仲間になる相手なら、話しかけられる者（'*' は誰でも）を返す */
+const joinTalkers = o => { if (!o || o.side === 'p' || o.by) return null; const l = (chap().talks || []).filter((t, i) => t.join && t.b === o.id && !S.fired['talk' + i]).map(t => t.a); return l.length ? l.includes('*') ? '*' : [...new Set(l.flat())] : null; };
+/* この章を終えると仲間にできなくなる相手：地図にいる者と、まだ訪ねていない家 */
+const unmet = () => { const late = chap().late || [], v = chap().visits || {}; return { who: S.units.filter(o => o.on && joinTalkers(o)), lost: S.units.some(o => o.on && joinTalkers(o) && !late.includes(o.id)) || Object.keys(v).some(k => v[k].join && !S.fired['v' + k] && 'VH'.includes(ter(...k.split(',').map(Number)))) }; };
 /* 会話による加入。元の駒を消し、仲間として置き直す */
 function recruit(o, t) {
   const { x, y, hp, st } = o, keepHp = hp / st.hp; o.on = false; o.side = 'x';

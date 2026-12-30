@@ -249,8 +249,8 @@ async function actions(u, o) {
     else if (v === 'give') { const t = await pickUnit(giveTargets(u), '誰に預ける？'); if (t) { handOver(u, t); Snd.se('ok'); locked = true; } } else if (v === 'take') { const t = await pickUnit(takeTargets(u), '誰から引き取る？'); if (t) { handOver(t, u); Snd.se('ok'); locked = true; } }
     else if (v === 'trade') { const t = tr.length > 1 ? await pickUnit(tr, '誰と交換する？') : tr[0]; if (t && await tradeUI(u, t)) locked = true; } else if (v === 'items') { const r = await itemsUI(u); if (r === 'acted') return 'acted'; if (r) locked = true; }
     else if (v === 'mount') { u.mt = !u.mt; if (stepCost(u, u.x, u.y) >= 99) { u.mt = !u.mt; await toast('ここでは乗れない', 800); continue; } Snd.se('hoof'); o.rode = true; locked = true; sparkle(u.x, u.y, '#e8d8b0', 10); await sleep(200); }
-    else if (v === 'seize') { if (S.units.some(z => z.on && z.boss && z.side === 'e' && !z.capd)) { await toast('敵将が残っている。<br>まず敵将を倒さなければ。', 1300); continue; } S.flags.seized = S.ch; Snd.jingle('win'); sparkle(u.x, u.y, '#ffe890', 26); await toast('<span class="gold">制圧！</span>', 1100); return 'acted'; }
-    else if (v === 'esc') { const left = field('p').filter(z => z !== u), lord = u.id === 'yuris' || (u.carry && U(u.carry).id === 'yuris'); if (lord && left.length && await ask(`<p>ユリスが離脱すると、この章は終わります。<br><span class="red">残った${left.map(z => z.n).join('、')}は敵に捕らえられます。</span></p>`, ['離脱する', '戻る'], { hot: 1 }) !== 0) continue; Snd.se('warp'); V.off.set(u.uid, { x: u.x, y: u.y, alpha: 1 }); await tween(360, k => { V.off.get(u.uid).alpha = 1 - k; }); V.off.delete(u.uid); escaped(u); if (carry && carry.side === 'n') { Snd.jingle('item'); await toast(`${carry.n}を救い出した！`, 1100); } return 'acted'; }
+    else if (v === 'seize') { if (S.units.some(z => z.on && z.boss && z.side === 'e' && !z.capd)) { await toast('敵将が残っている。<br>まず敵将を倒さなければ。', 1300); continue; } if (unmet().lost && await ask('<p>この章には、まだ仲間になる人がいます。<br><span class="red">制圧すると章が終わり、もう仲間にできません。</span></p>', ['制圧する', '戻る']) !== 0) continue; S.flags.seized = S.ch; Snd.jingle('win'); sparkle(u.x, u.y, '#ffe890', 26); await toast('<span class="gold">制圧！</span>', 1100); return 'acted'; }
+    else if (v === 'esc') { const left = field('p').filter(z => z !== u), lord = u.id === 'yuris' || (u.carry && U(u.carry).id === 'yuris'); const cell = field('n').filter(z => z.safe && !z.by); if (lord && left.length + cell.length && await ask(`<p>ユリスが離脱すると、この章は終わります。${left.length ? `<br><span class="red">残った${left.map(z => z.n).join('、')}は敵に捕らえられます。</span>` : ''}${cell.length ? `<br><span class="red">まだ助けていない人：${cell.map(z => z.n).join('、')}</span>` : ''}</p>`, ['離脱する', '戻る'], { hot: 1 }) !== 0) continue; Snd.se('warp'); V.off.set(u.uid, { x: u.x, y: u.y, alpha: 1 }); await tween(360, k => { V.off.get(u.uid).alpha = 1 - k; }); V.off.delete(u.uid); escaped(u); if (carry && carry.side === 'n') { Snd.jingle('item'); await toast(`${carry.n}を救い出した！`, 1100); } return 'acted'; }
   }
 }
 async function attackFlow(u, ws, cap, target) {
@@ -291,10 +291,32 @@ async function aiPhase(side) {
   V.showCur = true; return false;
 }
 const LAST = { yuris: 'ごめん、みんな……。僕、もっと……みんなと、一緒にいたかった……。', gareth: '殿下……申し訳、ございませぬ……。どうか、どうか、生きて……くだされ……。', miley: 'うそでしょ……。あたし、まだ……村に、帰ってないのに……。', orgh: 'すまない……。先に、休む……。みんなは……生きろ……。', elna: 'ユリス……ごめんね。一緒に……夜明けを、見たかったな……。', rent: '師匠……ごめんなさい……。僕、ちゃんと……騎士に、なれましたか……？', nagi: 'ちぇっ、しくじっちゃった……。まだ、給料……もらって、ないのに……。', vict: 'へっ……俺も、焼きが回ったな……。約束の麦酒……お前らで、飲んでくれ……。', rosetta: '悔しい……！　あたし、まだ……やりたいことが、いっぱい、あるのに……。', bram: 'みなさん……無事、ですか……？　よかった……。おれ、ちゃんと、守れた……。', fana: '一座のみんなが……見える……。わたし、もう一度……みんなと、踊るね……。', isane: '負けた、か……。不思議だ……。もっと、お前たちと……いたかった……。', therese: 'どうか……この子だけは、助けてください……！　空へ……帰して、あげて……。', theod: 'まだ、償いが……終わって、いないのに……。みなさん、あとを……頼みます……。', ragnar: '陛下……今、そちらへ……お詫びに、参ります……。師匠……お先に……。', yona: '母さん、ごめん……。僕、谷に……帰れそうに、ないや……。' };
+/* 戦場で話しかけないまま章を終えたとき、章の終わりに加わる者の会話 */
+const LATE = {
+  nagi: `*|戦いが終わると、丘のかげから、一人の少女が飛び出してきた。両手を上げて、慌てている。
+nagi|待って、斬らないで！　あたしはナギ。山賊じゃないよ！　あいつらが村から盗んだ麦を、取り返しに来ただけ！
+yuris|取り返しに？　……もしかして、村の人たちに返すつもりだったのかい？
+nagi|う、うん。でも、山賊だらけで、怖くて動けなかったんだ。あんたたちが来てくれて、助かったよ！
+yuris|それなら、僕たちと同じだね。よかったら、力を貸してくれないか？
+nagi|えっ、あたしは盗賊だよ？　捕まえないの？　……へへっ、変わってるね、あんた！　いいよ、仲間になってあげる！　鍵を開けるのは、まかせといて！`,
+  vict: `*|砦の外へ出たユリスたちを、傷だらけの男が追いかけてきた。ユリスたちが忍びこんだすきに、自分で牢を抜け出してきたのだ。
+vict|おーい、待ってくれ！　俺も、あの牢に捕まってたんだ！
+yuris|えっ……！　置いてきてしまって、ごめん！　けがは、大丈夫なのか！？
+vict|謝るなよ！　お前らが忍びこんでくれなきゃ、逃げるすきなんかなかった。おかげで助かったぜ！
+vict|俺はヴィクト。帝国に雇われてた傭兵だ。「村を焼け」って命令を断ったら、牢に放りこまれちまったのさ。
+vict|この恩は、必ず返す！　剣の腕には自信があるんだ。一緒に戦わせてくれ！`,
+  rosetta: `*|砦の外へ出たユリスたちの所へ、一人の少女が、息を切らして走ってきた。牢番のすきを見て、自分で逃げ出してきたのだ。
+rosetta|ちょっと、待ちなさいよ！　あたしも、あの牢にいたの！　置いていくなんて、ひどいじゃない！
+yuris|ご、ごめん！　無事でよかった……！　一人で逃げてきたのかい？
+rosetta|そうよ！　もう、怖くて怖くて……じゃなくて！　あんな牢番、あたしの敵じゃないわ！
+rosetta|あたしはロゼッタ。帝国の学院から逃げ出した魔道士よ。三十八日も閉じこめられて、もう頭にきてるの！
+rosetta|あなたたち、帝国と戦ってるんでしょ？　だったら、あたしも連れていって！　魔法なら、誰にも負けないんだから！`,
+};
 /* ---------- 決着 ---------- */
 async function victory() {
   hudOff(); clearRange(); V.danger = null; const c = chap(), n = S.ch; Snd.bgm(null); Snd.jingle('win'); await banner('勝利', `${S.turn}ターンで達成`, '#b8862c'); await thankVillages(); const rew = c.reward ? c.reward() : [], had = bondsOn(); if (c.legacy) c.legacy(); const tied = bondsOn().filter(b => !had.includes(b)), r = finishChapter(); await fade(true); V.on = false; V.lit = null; $('fade').classList.remove('on'); Snd.bgm(n === 7 ? 'ending' : 'prep');
   const hasR = () => S.units.some(u => u.id === 'ragnar' && !u.dead) || r.joined.includes('ragnar');
+  for (const id of r.late) { await talk(LATE[id], { bg: c.scene }); await joinCard(id); }
   for (const id of r.joined) { joinAt(id); await talk({ isane: `isane|私の負けだ。負けた者は、勝った者の言うことを聞く。……さあ、言え。次は、誰を斬ればいい？
 yuris|誰も斬らなくていいよ！　それより、お腹は空いてない？　まずは、一緒にご飯を食べよう！
 isane|め、飯……？　……変な大将だ。だが……そういえば、腹は減っている。`, yona: `yona|ぼ、僕、帝国の荷車を引いてたんですよ。それなのに……村へ、連れて帰ってくれるんですか？
