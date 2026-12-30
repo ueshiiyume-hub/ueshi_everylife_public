@@ -48,7 +48,7 @@ GitHub Pages で公開する場合は `https://<ユーザー名>.github.io/<リ�
 | `js/chapters.js` | 全8章の地図・敵・会話・イベント |
 | `js/gaiden.js` | 外伝2本と縁の一覧、次の章の分岐 |
 | `js/core.js` | 規則と敵の思考（画面に依存しない） |
-| `js/art.js` `js/art2.js` | 以前の絵（ドット絵）の生成。地図と題字の画面は今もこれを元にする |
+| `js/art.js` `js/art2.js` | 以前の絵（ドット絵）の生成。地図は今もこれを元にする |
 | `art/` | 新しい絵と動き、紙の色の画面。`faces/` 会話の顔、`rigs/` 切り分けた全身の絵 |
 | `js/audio.js` | 曲と効果音の生成 |
 | `js/view.js` `js/battle.js` `js/ui.js` | 地図・戦闘・窓の表示 |

@@ -93,6 +93,9 @@ button:disabled{opacity:.42;cursor:default}
 .title nav{display:grid;gap:8px;width:min(320px,100%);align-self:flex-end}
 .title nav .btn{text-align:left;font-size:18px}
 picture~.title nav{margin-top:auto;margin-bottom:2vh}
+@media(min-aspect-ratio:4/5){picture~.title nav{width:min(300px,42vw)}}
+/* 横向きのスマホ：題字を小さくし、人物の頭と城を文字とボタンから離す */
+@media(max-height:480px) and (min-aspect-ratio:4/5){#page .tl{object-position:50% 0}picture~.title{padding-top:calc(18px + var(--sat))}picture~.title h1{font-size:46px}picture~.title h2{font-size:16px;margin-top:4px}picture~.title nav{width:min(230px,30vw);gap:6px}picture~.title footer{position:absolute;left:5vw;bottom:calc(12px + var(--sab));max-width:25vw}}
 .title footer{font-size:13px;color:#e8d8d0;text-shadow:0 1px 0 #200}
 .tcard{position:absolute;inset:0;display:grid;place-content:center;text-align:center;background:#0b1513;z-index:17;gap:14px;padding:20px}
 .tcard h1{font:800 clamp(34px,7vw,62px)/1.15 "Shippori Mincho B1",serif}.tcard h2{font:700 clamp(18px,3vw,26px) "Shippori Mincho B1",serif;color:var(--gold)}.tcard hr{width:min(340px,60vw);border:0;height:2px;background:linear-gradient(90deg,transparent,var(--hot),transparent)}
@@ -147,6 +150,6 @@ button.irow:hover:not(:disabled),.irow.on{border-color:var(--gold);background:#d
 @media(prefers-reduced-motion:reduce){#banner,#tnext,.lvs i.s,#bEnd.on,#tip.hot{animation:none}}
 @media(max-width:760px) and (orientation:portrait){
  #page>.bg.tb{object-position:14% 0}
- .title nav{margin-top:auto;margin-bottom:14px;width:100%;grid-template-columns:1fr 1fr}.title nav .hot{grid-column:1/-1}
+ .title nav{margin-top:auto;margin-bottom:14px;width:100%;grid-template-columns:1fr 1fr}.title nav .hot{grid-column:1/-1}.title nav .btn:last-child:nth-child(even){grid-column:1/-1}
  .prep .row[data-u]{grid-template-columns:44px 1fr 1fr auto;align-items:center}.prep .row[data-u]>*{grid-column:auto;grid-row:auto}
 }

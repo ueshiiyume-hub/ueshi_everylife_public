@@ -49,5 +49,5 @@ const SUBDONE=['volg','goz','zahak','jilda','dreize','heidel','igna','kelben','b
 /* 会話の背景。取り込みが済んだ場面だけを読み込む。ほかは以前の絵の色を寄せて使う */
 const BGALL=['dusk','camp','village','valley','dungeon','forest','river','castle','waterway','plain','capital','dawn'],BGDONE=[...BGALL];
 /* 題字の画面の絵（横長と縦長）。両方を取り込んだら true。それまでは以前の絵 */
-const TITLEART=false;
+const TITLEART=true;
 if(typeof module!=='undefined')module.exports={CAST,SUBFACE,SUBDONE,BGALL};
