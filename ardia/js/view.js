@@ -50,7 +50,7 @@ function draw(now) {
   requestAnimationFrame(draw); if (!V.on || !S || !S.map || B.on && ART.on) return; // 戦闘中は隠れているので描かない
   buildIfNeeded(); const T = ts(), t = now / 1000, k = V.k; cx.imageSmoothingEnabled = false; cx.setTransform(1, 0, 0, 1, 0, 0); cx.fillStyle = S.indoor ? '#1d1a24' : '#12231f'; cx.fillRect(0, 0, V.W, V.H);
   const shx = V.shake ? Math.round((Math.random() - 0.5) * V.shake * k) : 0, X0 = Math.round(-V.x) + shx, Y0 = Math.round(-V.y) + (V.shake ? Math.round((Math.random() - 0.5) * V.shake * k) : 0);
-  cx.drawImage(V.map, X0, Y0, V.map.width * k, V.map.height * k); const px = x => X0 + x * T, py = y => Y0 + y * T;
+  const mz0 = V.map.z || 1; cx.imageSmoothingEnabled = mz0 > 1; cx.drawImage(V.map, X0, Y0, V.map.width / mz0 * k, V.map.height / mz0 * k); cx.imageSmoothingEnabled = false; const px = x => X0 + x * T, py = y => Y0 + y * T;
   // 水のきらめき
   if (!CALM) for (const [x, y] of V.waters) { const h = hash(x, y, 40), p = (t * 0.35 + h) % 1; if (p < 0.5) { cx.fillStyle = `rgba(225,240,240,${0.5 * Math.sin(p * 2 * Math.PI)})`; cx.fillRect(px(x) + (8 + h * 12) * k, py(y) + (8 + hash(x, y, 41) * 16) * k, 6 * k, k); } }
   const paint = (set, col, edge) => { if (!set) return; for (const q of set) { const x = q % 64, y = q >> 6; cx.fillStyle = col; cx.fillRect(px(x) + k, py(y) + k, T - 2 * k, T - 2 * k); if (edge) { cx.fillStyle = edge; for (const [dx, dy, a, b, w, h] of [[0, -1, 0, 0, T, k * 2], [0, 1, 0, T - 2 * k, T, k * 2], [-1, 0, 0, 0, 2 * k, T], [1, 0, T - 2 * k, 0, 2 * k, T]]) if (!set.has(key(x + dx, y + dy)) || x + dx < 0) cx.fillRect(px(x) + a, py(y) + b, w, h); } } };
@@ -61,7 +61,7 @@ function draw(now) {
   if (V.atk) paint(V.atk, `rgba(214,58,44,${pu})`); if (V.move) paint(V.move, `rgba(62,120,220,${pu + 0.06})`, 'rgba(180,215,255,.65)'); if (V.tiles) paint(V.tiles, `rgba(80,190,140,${pu + 0.1})`, 'rgba(200,255,220,.8)');
   if (V.path && V.path.length > 1) drawPath(V.path, px, py, k);
   if (S.wv && !S.hard && S.phase === 'p') for (const q of S.wv.pend) steps(px(q.x), py(q.y), k, t, !!unitAt(q.x, q.y));
-  for (const a of chap().acts || []) { const d = actDone(a.id); cx.drawImage(propSprite(a.k, d), px(a.x), py(a.y) - 8 * k, 32 * k, 40 * k); if (!d && actOn(a) && S.phase === 'p' && !unitAt(a.x, a.y)) { const o = Math.round(Math.sin(t * 4) * 1.5) * k; cx.fillStyle = '#1d1626'; cx.fillRect(px(a.x) + 13 * k, py(a.y) - 16 * k + o, 6 * k, 12 * k); cx.fillStyle = '#ffd25a'; cx.fillRect(px(a.x) + 15 * k, py(a.y) - 15 * k + o, 2 * k, 6 * k); cx.fillRect(px(a.x) + 15 * k, py(a.y) - 7 * k + o, 2 * k, 2 * k); } }
+  for (const a of chap().acts || []) { const d = actDone(a.id); const ps = propSprite(a.k, d); cx.imageSmoothingEnabled = ps.width > 32; cx.drawImage(ps, px(a.x), py(a.y) - 8 * k, 32 * k, 40 * k); cx.imageSmoothingEnabled = false; if (!d && actOn(a) && S.phase === 'p' && !unitAt(a.x, a.y)) { const o = Math.round(Math.sin(t * 4) * 1.5) * k; cx.fillStyle = '#1d1626'; cx.fillRect(px(a.x) + 13 * k, py(a.y) - 16 * k + o, 6 * k, 12 * k); cx.fillStyle = '#ffd25a'; cx.fillRect(px(a.x) + 15 * k, py(a.y) - 15 * k + o, 2 * k, 6 * k); cx.fillRect(px(a.x) + 15 * k, py(a.y) - 7 * k + o, 2 * k, 2 * k); } }
   // 駒
   const list = S.units.filter(u => u.on && !u.by && (seen(u) || V.off.has(u.uid))).concat(V.ghosts.map(g => g.u)); list.sort((a, b) => ((V.off.get(a.uid) || a).y - (V.off.get(b.uid) || b).y) || a.x - b.x);
   const beat = Math.floor(t * 2.2) % 2;
