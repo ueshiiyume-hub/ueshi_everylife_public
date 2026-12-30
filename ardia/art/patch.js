@@ -24,7 +24,9 @@ portrait=(id,m)=>FACES[id]?F[id]||(F[id]=tm('f',()=>shrink(face200(id),288,288))
 const FOE={soldier:'soldier',bandit:'bandit',fighter:'bandit',archer:'archer',merc:'merc',myrm:'merc',cav:'cav',gcav:'cav',armor:'armor',mage:'mage',dark:'dark',wyvern:'wyvern'},rigId=u=>u.id&&CAST[u.id]?u.id:FOE[D.classes[u.cls].look],rigOf=u=>{const r=rigId(u);return RIG.has(r)&&!!RIG[r].mount===!!u.mt};
 RIG.of=rigId;
 /* 地図の駒。輪（足元）と体を分けて持ち、体だけを少しずつ変形して動かす。b 1=斜め後ろ */
-ART.chips={};const chipOf=u=>{const r=rigId(u);return RIG[r]&&!!RIG[r].mount===!!u.mt?ART.chips[r]:null};
+ART.chips={};/* 駒の絵の名前。乗り物のある人は、降りているあいだ「名前-foot」（あれば）。降りた敵の騎兵は兵士の絵で代える */
+const RIDER=new Set(['gareth','rent','therese','ragnar','cav','wyvern']),chipId=u=>{const l=D.classes[u.cls].look,r=u.id&&CAST[u.id]?u.id:l==='civ'?(colorsOf(u).fem?'woman':'man'):['thief','priest','governor'].includes(l)?l:FOE[l];return RIDER.has(r)&&!u.mt?(ART.chips[r+'-foot']?r+'-foot':r==='cav'?'soldier':''):r};
+const chipOf=u=>ART.chips[chipId(u)]||null;
 const ringTo=(x,k,u)=>{const c=SIDEC[u.side];x.beginPath();x.ellipse(160*k,326*k,(u.mt?110:82)*k,21*k,0,0,7);x.globalAlpha=.55;x.fillStyle=c;x.fill();x.globalAlpha=1;x.lineWidth=7*k;x.strokeStyle=F2.lt(c,.35);x.stroke()};
 const parts=(u,l,b)=>{const im=chipOf(u),k=['b',u.id||u.cls,u.id?0:(u.uid||0)%4,u.side,!!u.mt,l.k.wp,rigOf(u),!!im,b].join();return M[k]||(M[k]=(()=>{const s=mc(160,176),x=s.getContext('2d');
  if(im){/* 届いた斜め向きの絵。左半分が斜め前、右半分が斜め後ろ */const e=mc(320,352),g=e.getContext('2d'),d=mc(320,352),y=d.getContext('2d'),q=mc(320,352),z=q.getContext('2d');g.drawImage(im,b*320,0,320,352,0,0,320,352);y.drawImage(e,0,0);y.globalCompositeOperation='source-in';y.fillStyle='#33211c';y.fillRect(0,0,320,352);for(let i=0;i<12;i++)z.drawImage(d,Math.cos(i*Math.PI/6)*3,Math.sin(i*Math.PI/6)*3);z.drawImage(e,0,0);x.imageSmoothingQuality='high';x.drawImage(q,0,0,160,176);return{k,s,ring:1}}
