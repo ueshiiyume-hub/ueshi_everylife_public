@@ -5,6 +5,8 @@ const open=async(w=1280,h=720)=>{const p=await b.newPage({viewport:{width:w,heig
 await p.evaluate(()=>{window.TX=[];const t0=talk;talk=(s,o)=>{TX.push(s);return t0(s,o)};window.start=(ch,ids)=>{resetUI();newGame({casual:1});S.rng=3;S.gid=1;for(const id of ids)joinAt(id);setupChapter(ch)};window.prep=()=>{S.phase='story';turnStack=[];runChapter().catch(oops)};window.P1=id=>PAIRS.find(q=>q.id===id)});return p};
 const until=async(p,f,t=15000)=>{const s=Date.now();while(Date.now()-s<t){const r=await p.evaluate(f);if(r)return r;await p.evaluate(()=>{if(!$('talk').hidden)$('tskip').click();else if(document.querySelector('.tcard'))document.querySelector('.tcard').click();else if(!$('modal').hidden){const q=$('modal').lastElementChild.querySelector('.acts button');if(q)q.click()}});await p.waitForTimeout(40)}console.log('待ち切れ',String(f).slice(0,100));return null};
 const base=p=>p.click('[data-t=base]').then(()=>p.waitForTimeout(80)).then(()=>p.evaluate(()=>$('pS').innerText));
+// 章と外伝の台詞（途中で組み立てる文は除く）
+const LINES=['chapters','gaiden'].flatMap(f=>[...require('fs').readFileSync(require('path').join(__dirname,'../js',f+'.js'),'utf8').replace(/\\n/g,'\n').matchAll(/(?:^|[`'])((?:[a-z][A-Za-z0-9]*|\*)\|[^\n`']+)/gm)].map(m=>m[1])).filter(l=>!l.includes('$'));
 const ALL=['yuris','gareth','miley','orgh','elna','rent','nagi','vict','rosetta','bram','fana','isane','theod','therese'];
 await Promise.all([(async()=>{const p=await open();
  // 規則：距離、担がれた者、番の数
@@ -39,10 +41,11 @@ await Promise.all([(async()=>{const p=await open();
  ok('結末：語り終えて生き残った組だけ',/つい眠ってしまってな/.test(t)&&!/書き出しは、いつも/.test(t)&&!/読めなくても笑わないこと/.test(t));await p.evaluate(()=>{[...document.querySelectorAll('.bond')].pop().scrollIntoView({block:'center'})});await p.waitForTimeout(150);await p.screenshot({path:'pairs-end.png'});await p.close()})(),
 ...[[390,844],[844,390]].map(async([w,h])=>{const p=await open(w,h);
  // 全部の会話を最後まで送り、文字が枠からあふれないこと、顔が二人とも出ること
- const r=await p.evaluate(async()=>{await ART.load();resetUI();newGame({casual:1});$('fade').classList.remove('on');const over=l=>{const d=talk(l,{bg:'camp'});$('talk').click();const b=$('tbox').getBoundingClientRect(),x=document.createRange();x.selectNodeContents($('ttext'));const q=x.getBoundingClientRect(),full=$('ttext').textContent.length===l.split('|')[1].length,o=!full||q.bottom>b.bottom-4||q.right>b.right||b.bottom>innerHeight+1||b.height>innerHeight*.45;$('tskip').click();return o};
-  const bad=[];let n=0;for(const q of PAIRS)for(const t of q.talk){n++;for(const l of t.s.split('\n'))if(over(l))bad.push(t.n+':'+l.slice(0,24))}return{n,bad,self:over('yuris|'+'あ'.repeat(400))}});
+ const r=await p.evaluate(async LINES=>{await ART.load();resetUI();newGame({casual:1});$('fade').classList.remove('on');const over=l=>{const d=talk(l,{bg:'camp'});$('talk').click();const b=$('tbox').getBoundingClientRect(),x=document.createRange();x.selectNodeContents($('ttext'));const q=x.getBoundingClientRect(),full=$('ttext').textContent.length===l.split('|')[1].length,o=!full||q.bottom>b.bottom-4||q.right>b.right||b.bottom>innerHeight+1||b.height>innerHeight*.45;$('tskip').click();return o};
+  const bad=[];let n=0;for(const q of PAIRS)for(const t of q.talk){n++;for(const l of t.s.split('\n'))if(over(l))bad.push(t.n+':'+l.slice(0,24))}let m=0;const bad2=[];for(const l of LINES){m++;if(over(l))bad2.push(l.slice(0,28))}return{n,bad,m,bad2,self:over('yuris|'+'あ'.repeat(400))}},LINES);
  ok('長すぎる文は見つけられる',r.self);
  ok(`${w}x${h} 会話${r.n}本があふれない ${r.bad.slice(0,4)}`,r.n===31&&!r.bad.length);
+ ok(`${w}x${h} 章の会話${r.m}行があふれない ${r.bad2.slice(0,4)}`,r.m>300&&!r.bad2.length);
  if(w<h){await p.evaluate(ALL=>{start(7,ALL.concat('ragnar','yona'));S.pair={};for(const q of PAIRS)S.pair[q.id]={t:20,lv:q.talk.length,at:6};S.pair['rent-vict']={t:20,lv:1,at:6};endingScreen()},ALL);await until(p,()=>/二人のその後/.test($('page').innerText));ok('結末に15組ぶん並ぶ',await p.evaluate(()=>PAIRS.filter(q=>$('page').innerText.includes(q.e)).length===15&&document.documentElement.scrollWidth<=innerWidth))}
  else{await p.evaluate(ALL=>{start(6,ALL.concat('yona'));S.pair={};PAIRS.forEach((q,i)=>S.pair[q.id]={t:i%9,lv:i%4===3?q.talk.length:0,at:-1});prep()},ALL);await until(p,()=>S.phase==='prep'&&!!$('pN')&&!$('page').hidden);await base(p);await p.screenshot({path:'pairs-many.png',fullPage:true});ok('組が多くても横にはみ出さない',await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))}
  await p.close()})]);
