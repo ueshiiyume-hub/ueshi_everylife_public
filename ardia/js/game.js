@@ -54,7 +54,7 @@ async function runChapter() {
 }
 /* ---------- 出撃準備 ---------- */
 /* 野営の語らいの欄の、二人の語らいの部分。両方が仲間になった組だけ見せる */
-const pairCamp = l => { const o = PAIRS.filter(p => pairHere(p) && !pairReady(p) && pairState(p)); return l.length + o.length ? `<h2 class="camp2">二人の語らい</h2><div class="list">${l.map(p => `<button class="btn" data-pt="${p.id}" style="text-align:left">${pairNames(p)}　「${p.talk[pairRec(p).lv].n}」</button>`).join('')}${o.map(p => `<div class="dim">${pairNames(p)}　<small>${pairState(p)}</small></div>`).join('')}</div>` : ''; };
+const pairCamp = l => { const o = PAIRS.filter(p => pairHere(p) && !pairReady(p) && pairState(p)).map(p => [p, pairDone(p) ? 99 : pairLeft(p)]).sort((a, b) => a[1] - b[1]).map(q => q[0]); return l.length + o.length ? `<h2 class="camp2">二人の語らい</h2><div class="list">${l.map(p => `<button class="btn" data-pt="${p.id}" style="text-align:left">${pairNames(p)}　「${p.talk[pairRec(p).lv].n}」</button>`).join('')}</div><div class="camp3">${o.map(p => `<div class="dim">${pairNames(p)}　<small>${pairState(p)}</small></div>`).join('')}</div>` : ''; };
 async function prepScreen() {
   const c = chap(), p = $('page'), must = (c.must || []).concat('yuris'); let tab = 'sortie', selU = null; Snd.bgm('prep'); const max = c.deploy.length; $('fade').classList.remove('on');
   p.innerHTML = `<canvas class="bg" width="320" height="180"></canvas><div class="prep"><header><div><h1>${c.t}　${c.n}</h1><span>勝利条件：${c.obj.s}</span></div><span class="gold" id="pG" style="font-size:20px"></span></header><nav id="pN"></nav><section class="w" id="pS"></section></div>`; p.hidden = false; V.on = false; $('hud').hidden = true; const back = () => backdrop(p.querySelector('.bg'), c.scene, 'rgba(10,22,20,.55)'); back();
@@ -98,7 +98,7 @@ async function battleMain() {
   if (S.turn === 0) { S.turn = 1; const e = field('e').find(u => u.boss); await sleep(300); if (e && !S.fog) { await panTo(e.x, e.y, true); await sleep(500); await panTo(y0.x, y0.y, true); } await toast(`<span class="gold">勝利条件</span><br>${c.obj.s}<br><span class="dim" style="font-size:15px">敗北条件：${c.obj.l}</span>`, 2200); if (await startPlayer()) return; }
   else hudOn();
   while (true) {
-    if (await playerPhase()) return; for (const p of pairTick()) { Snd.se('ok'); await toast(`<span class="gold">${pairNames(p)}</span><br>次の野営で、二人の語らいができる`, 1500); } if (await runEvents('e')) return; hudOff(); await playHook('e'); if (await ended()) return;
+    if (await playerPhase()) return; const pt = pairTick(); if (pt.length) { Snd.se('ok'); await toast(`<span class="gold">${pt.map(pairNames).join('<br>')}</span><br>次の野営で、二人の語らいができる`, 1300 + pt.length * 300); } if (await runEvents('e')) return; hudOff(); await playHook('e'); if (await ended()) return;
     if (await aiPhase('e')) return; await playHook('eend'); if (field('n').some(u => u.ai !== 'stay') && await aiPhase('n')) return; S.turn++; if (await startPlayer()) return;
   }
 }

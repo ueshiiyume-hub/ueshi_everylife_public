@@ -154,3 +154,5 @@ button.irow:hover:not(:disabled),.irow.on{border-color:var(--gold);background:#d
  .prep .row[data-u]{grid-template-columns:44px 1fr 1fr auto;align-items:center}.prep .row[data-u]>*{grid-column:auto;grid-row:auto}
 }
 .camp2{font:700 18px 'Shippori Mincho B1',serif;color:var(--gold);margin:18px 0 8px}
+.camp3{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:2px 16px;margin-top:8px}
+@media(max-width:480px){.camp3{grid-template-columns:1fr}}

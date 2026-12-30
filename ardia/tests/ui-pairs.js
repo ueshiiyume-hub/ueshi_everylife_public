@@ -36,5 +36,14 @@ await Promise.all([(async()=>{const p=await open();
  ok('保存して読み直しても残る',await p.evaluate(()=>{const o=JSON.parse(pack());return o.S.pair['gareth-nagi'].lv===2}));
  ok('捕らえられた者とは話せない',await p.evaluate(()=>{S.pair['bram-fana']={t:9,lv:0,at:-1};const a=pairReady(P1('bram-fana'));Uc('fana').away=1;const c=pairReady(P1('bram-fana'));Uc('fana').away=0;return a&&!c}));
  await p.evaluate(()=>{Uc('rent').dead=1;endingScreen()});await until(p,()=>/二人のその後/.test($('page').innerText));t=await p.evaluate(()=>$('page').innerText);
- ok('結末：語り終えて生き残った組だけ',/よう眠っておった/.test(t)&&!/見てください、兄弟子/.test(t)&&!/入学の決まりがもう一行/.test(t));await p.evaluate(()=>{[...document.querySelectorAll('.bond')].pop().scrollIntoView({block:'center'})});await p.waitForTimeout(150);await p.screenshot({path:'pairs-end.png'});await p.close()})()]);
+ ok('結末：語り終えて生き残った組だけ',/よう眠っておった/.test(t)&&!/見てください、兄弟子/.test(t)&&!/入学の決まりがもう一行/.test(t));await p.evaluate(()=>{[...document.querySelectorAll('.bond')].pop().scrollIntoView({block:'center'})});await p.waitForTimeout(150);await p.screenshot({path:'pairs-end.png'});await p.close()})(),
+...[[390,844],[844,390]].map(async([w,h])=>{const p=await open(w,h);
+ // 全部の会話を最後まで送り、文字が枠からあふれないこと、顔が二人とも出ること
+ const r=await p.evaluate(async()=>{await ART.load();resetUI();newGame({casual:1});$('fade').classList.remove('on');const over=l=>{const d=talk(l,{bg:'camp'});$('talk').click();const b=$('tbox').getBoundingClientRect(),x=document.createRange();x.selectNodeContents($('ttext'));const q=x.getBoundingClientRect(),full=$('ttext').textContent.length===l.split('|')[1].length,o=!full||q.bottom>b.bottom-4||q.right>b.right||b.bottom>innerHeight+1||b.height>innerHeight*.45;$('tskip').click();return o};
+  const bad=[];let n=0;for(const q of PAIRS)for(const t of q.talk){n++;for(const l of t.s.split('\n'))if(over(l))bad.push(t.n+':'+l.slice(0,24))}return{n,bad,self:over('yuris|'+'あ'.repeat(400))}});
+ ok('長すぎる文は見つけられる',r.self);
+ ok(`${w}x${h} 会話${r.n}本があふれない ${r.bad.slice(0,4)}`,r.n===31&&!r.bad.length);
+ if(w<h){await p.evaluate(ALL=>{start(7,ALL.concat('ragnar','yona'));S.pair={};for(const q of PAIRS)S.pair[q.id]={t:20,lv:q.talk.length,at:6};S.pair['rent-vict']={t:20,lv:1,at:6};endingScreen()},ALL);await until(p,()=>/二人のその後/.test($('page').innerText));ok('結末に15組ぶん並ぶ',await p.evaluate(()=>PAIRS.filter(q=>$('page').innerText.includes(q.e)).length===15&&document.documentElement.scrollWidth<=innerWidth))}
+ else{await p.evaluate(ALL=>{start(6,ALL.concat('yona'));S.pair={};PAIRS.forEach((q,i)=>S.pair[q.id]={t:i%9,lv:i%4===3?q.talk.length:0,at:-1});prep()},ALL);await until(p,()=>S.phase==='prep'&&!!$('pN')&&!$('page').hidden);await base(p);await p.screenshot({path:'pairs-many.png',fullPage:true});ok('組が多くても横にはみ出さない',await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))}
+ await p.close()})]);
 await b.close()})().catch(e=>{console.log('FAIL',e.message);process.exit(1)});
