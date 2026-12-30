@@ -115,8 +115,8 @@ function calc(a, d, wi, dwi, o = {}) {
   const atk = (mg ? A.mag : A.str) + w.m * (eff ? 3 : 1);
   const def = (mg ? B.mag : B.def) + (fly ? 0 : td.df);
   const as = asOf(a, wi, o.ha), das = asOf(d, dwi, o.hd);
-  const hit0 = w.h + A.skl * 2 + A.lck + supportOf(a) + leadOf(a.side) * 3 + tr * 5;
-  const avo = das * 2 + B.lck + (fly ? 0 : td.av) + supportOf(d) + leadOf(d.side) * 3;
+  const hit0 = w.h + A.skl * 2 + A.lck + supportOf(a) + pairSup(a) + leadOf(a.side) * 3 + tr * 5;
+  const avo = das * 2 + B.lck + (fly ? 0 : td.av) + supportOf(d) + pairSup(d) + leadOf(d.side) * 3;
   const asleep = d.stt && d.stt.k === 'sleep';
   let crit = clamp(w.c + A.skl + Math.floor(supportOf(a) / 2) - Math.floor(B.lck / 2), 0, 100);
   if (hasBook(d)) crit = 0;

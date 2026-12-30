@@ -21,7 +21,7 @@ ChatGPT（Codex）と Claude の共同開発へ移るための引き継ぎです
 
 ユーザーに提案済みで、着手していないもの：
 
-1. 仲間どうしの会話（案は `docs/TALKS.md`。ユーザーの確認待ち）
+1. 仲間どうしの会話の残り12組（4組は `js/pairs.js` に実装済み。一覧と作り方は `docs/TALKS.md`）
 2. 導入の入りやすさ（序盤の案内）
 3. 音と演出の強化
 4. 周回する理由
@@ -64,5 +64,5 @@ ChatGPT（Codex）と Claude の共同開発へ移るための引き継ぎです
 1. 本体への反映は、全検査と画面の目視を通してから行う
 2. 検証は `tests/` で共有済み。統合の前に両者が同じ確認を通す
 3. 担当は、ファイルが重ならない単位で分ける。1行が長いファイルが多く（`chapters.js`・`game.js` など）、並行して触ると衝突しやすい
-   - 例：絵は `art*.js`・`battle.js`、会話は `chapters.js`・`gaiden.js`
+   - 例：絵は `art*.js`・`battle.js`、会話は `chapters.js`・`gaiden.js`・`pairs.js`
 4. 絵は ChatGPT、取り込みと動き・画面は Claude

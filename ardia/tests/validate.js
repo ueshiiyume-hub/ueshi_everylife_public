@@ -18,6 +18,9 @@ itm(c.shop||[]);(c.waves||[]).forEach(w=>w.at.forEach(([x,y])=>w.list.forEach(l=
 [c.pre,...(c.events||[]).map(e=>typeof e.s==='function'?e.s():e.s).filter(Boolean),...BONDS.map(b=>'*|'+bondText(b)),typeof c.post==='function'?c.post():c.post,...Object.values((c.stealth||{s:{}}).s),...(c.waves||[]).map(w=>w.s).filter(Boolean),...(c.base||[]).map(b=>b.s),...(c.talks||[]).map(b=>typeof b.s==='function'?(S.units=[],S.stg=1,b.s()):b.s),...Object.values(c.visits).map(b=>b.s)].forEach(s=>s.split('\n').forEach(l=>{const m=l.split('|')[0];if(!'*@'.includes(m[0])&&!D.chars[m])console.log(i+1,'speaker',l)}));
 });console.log('done');
 /*acts検査*/CH.forEach((c,i)=>{(c.acts||[]).forEach(a=>{const t=c.map[a.y][a.x];if(D.terrain[t].c[0]>=99)console.log(i+1,'act',a.id,t);if(c.units.some(u=>u[2]===a.x&&u[3]===a.y&&(u[6]||{}).side==='n'))console.log(i+1,'act on npc',a.id)})});
-{const src=require('fs').readFileSync(__dirname+'/../js/chapters.js','utf8')+require('fs').readFileSync(__dirname+'/../js/gaiden.js','utf8');for(const m of src.matchAll(/(?:^|['`\n]|\\n)([a-zA-Z]+)\|/gm))if(!D.chars[m[1]]&&m[1]!=='n')console.log('話者不明',m[1])}
+{const src=require('fs').readFileSync(__dirname+'/../js/chapters.js','utf8')+require('fs').readFileSync(__dirname+'/../js/gaiden.js','utf8')+require('fs').readFileSync(__dirname+'/../js/pairs.js','utf8');for(const m of src.matchAll(/(?:^|['`\n]|\\n)([a-zA-Z]+)\|/gm))if(!D.chars[m[1]]&&m[1]!=='n')console.log('話者不明',m[1])}
 
+// 二人の語らい：人物・番号・話者・長さ
+PAIRS.forEach((p,i)=>{for(const id of[p.a,p.b])if(!D.playable.includes(id))console.log('組の人物',p.id,id);if(PAIRS.findIndex(q=>q.id===p.id)!==i)console.log('組の重複',p.id);if((p.need||PAIR_NEED).length<p.talk.length||!p.e)console.log('組の設定',p.id);
+ p.talk.forEach(t=>{const l=t.s.split('\n');if(l.length<8||l.length>14)console.log('組の長さ',p.id,t.n,l.length);for(const z of l)if(![p.a,p.b].includes(z.split('|')[0]))console.log('組の話者',p.id,z)})});
 if(bad)process.exitCode=1;

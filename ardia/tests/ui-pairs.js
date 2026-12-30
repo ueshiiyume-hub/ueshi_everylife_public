@@ -1,0 +1,40 @@
+// 二人の語らい：深まる条件、野営での表示、一章に一本、強さ、古い記録、離脱、結末
+const {chromium}=require('playwright');(async()=>{const b=await chromium.launch(),T=[];
+const ok=(k,v)=>console.log(v?'ok ':'NG ',k);
+const open=async(w=1280,h=720)=>{const p=await b.newPage({viewport:{width:w,height:h}});p.on('pageerror',e=>console.log('ERR',e.message));await p.addInitScript(()=>localStorage.getItem('ardia.opt')||localStorage.setItem('ardia.opt',JSON.stringify({bgm:0,se:0,anim:'map',spd:20,zoom:0,autoend:0})));await p.goto(process.env.ARDIA_URL||'http://localhost:8123/ardia/');await p.waitForSelector('[data-a=new]');
+await p.evaluate(()=>{window.TX=[];const t0=talk;talk=(s,o)=>{TX.push(s);return t0(s,o)};window.start=(ch,ids)=>{resetUI();newGame({casual:1});S.rng=3;S.gid=1;for(const id of ids)joinAt(id);setupChapter(ch)};window.prep=()=>{S.phase='story';turnStack=[];runChapter().catch(oops)};window.P1=id=>PAIRS.find(q=>q.id===id)});return p};
+const until=async(p,f,t=15000)=>{const s=Date.now();while(Date.now()-s<t){const r=await p.evaluate(f);if(r)return r;await p.evaluate(()=>{if(!$('talk').hidden)$('tskip').click();else if(document.querySelector('.tcard'))document.querySelector('.tcard').click();else if(!$('modal').hidden){const q=$('modal').lastElementChild.querySelector('.acts button');if(q)q.click()}});await p.waitForTimeout(40)}console.log('待ち切れ',String(f).slice(0,100));return null};
+const base=p=>p.click('[data-t=base]').then(()=>p.waitForTimeout(80)).then(()=>p.evaluate(()=>$('pS').innerText));
+const ALL=['yuris','gareth','miley','orgh','elna','rent','nagi','vict','rosetta','bram','fana','isane','theod','therese'];
+await Promise.all([(async()=>{const p=await open();
+ // 規則：距離、担がれた者、番の数
+ ok('3マス以内で1つ深まる・4マスでは深まらない・担がれていれば深まらない',await p.evaluate(ALL=>{start(4,ALL);autoDeploy();S.phase='p';const n=Uc('nagi'),r=Uc('rosetta');for(const u of field('p'))if(![n,r].includes(u))u.on=false;const c=()=>pairRec(P1('nagi-rosetta')).t;n.on=r.on=true;n.x=5;n.y=5;r.x=6;r.y=7;pairTick();const a=c();r.y=8;pairTick();const d=c();r.y=5;r.by=n.uid;pairTick();r.by=0;return a===1&&d===1&&c()===1},ALL));
+ ok('ちょうど足りた番だけ知らせる',await p.evaluate(()=>{Uc('rosetta').x=6;Uc('rosetta').y=5;const l=[pairTick(),pairTick(),pairTick()].map(q=>q.length);return l.join()==='0,1,0'}));
+ // 本物の番の終わりで数える
+ await p.evaluate(ALL=>{start(4,ALL);S.pair={'nagi-rosetta':{t:2,lv:0,at:-1}};autoDeploy();S.phase='p';S.turn=1;const n=Uc('nagi'),r=Uc('rosetta'),d=chap().deploy;for(const u of field('p'))if(u.id!=='yuris'&&u!==n&&u!==r)u.on=false;[n.x,n.y]=d.find(q=>!unitAt(...q)||unitAt(...q)===n);n.on=true;[r.x,r.y]=d.filter(q=>!unitAt(...q)).sort((a,b)=>dist({x:a[0],y:a[1]},n)-dist({x:b[0],y:b[1]},n))[0];r.on=true;$('page').hidden=true;runChapter().catch(oops)},ALL);
+ await until(p,()=>!!waiter&&!$('hud').hidden&&S.phase==='p');await p.evaluate(()=>emit({t:'end'}));await p.waitForTimeout(150);await p.evaluate(()=>{const q=[...document.querySelectorAll('#modal button')].find(z=>/終/.test(z.innerText));if(q)q.click()});
+ ok('番を終えると数が増える',await until(p,()=>pairRec(P1('nagi-rosetta')).t===3));await p.close()})(),
+(async()=>{const p=await open();
+ // 野営：1本目 → 同じ章では2本目が出ない → 次の章で2本目 → 強さ
+ await p.evaluate(ALL=>{start(4,ALL);S.pair={'nagi-rosetta':{t:9,lv:0,at:-1},'bram-fana':{t:1,lv:0,at:-1}};prep()},ALL);await until(p,()=>S.phase==='prep'&&!$('page').hidden&&!!$('pN'));
+ let t=await base(p);ok('1本目が選べ、ほかの組は残りが見える',/ナギとロゼッタ.*読めない札/.test(t)&&/ブラムとファナ\s*近くで戦って、あと2ターン/.test(t)&&!/レントとラグナル/.test(t));await p.screenshot({path:'pairs-camp.png'});
+ await p.click('[data-pt="nagi-rosetta"]');ok('会話が出る',await until(p,()=>TX.some(s=>/灯油。火に近づけるな/.test(s))&&!$('page').hidden));
+ t=await base(p);ok('同じ章では2本目は出ない',/続きは、次の章で/.test(t)&&!(await p.$('[data-pt]')));
+ await p.evaluate(()=>{const s=S.pair;setupChapter(5);prep()});await until(p,()=>S.ch===5&&S.phase==='prep'&&!!$('pN')&&!$('page').hidden);
+ await base(p);await p.click('[data-pt="nagi-rosetta"]');await until(p,()=>TX.some(s=>/きうりよう/.test(s))&&!$('page').hidden);
+ ok('次の章で2本目、語り終える',await p.evaluate(()=>pairDone(P1('nagi-rosetta'))));
+ ok('近くの二人だけ命中・回避+5、必殺は不変',await p.evaluate(()=>{autoDeploy();S.phase='p';const n=Uc('nagi'),r=Uc('rosetta'),o=Uc('bram');for(const u of field('p'))u.on=false;n.on=r.on=o.on=true;n.x=5;n.y=5;r.x=6;r.y=6;o.x=5;o.y=6;const a=[pairSup(n),pairSup(r),pairSup(o)].join();r.x=9;return a==='5,5,0'&&pairSup(n)===0&&supportOf(n)===D.chars.nagi.sup.bram}));
+ await p.evaluate(()=>{Uc('rosetta').x=6;status(Uc('nagi'),[Uc('nagi')])});ok('能力の画面に出る',await p.evaluate(()=>/二人の語らい[\s\S]*ロゼッタ[\s\S]*語り終えた/.test($('modal').innerText)));await p.waitForTimeout(100);await p.screenshot({path:'pairs-status.png'});await p.close()})(),
+(async()=>{const p=await open(390,844);
+ // 古い記録、捕らえられた者、最後の夜、結末
+ await p.evaluate(ALL=>{start(7,ALL.concat('ragnar'));delete S.pair;prep()},ALL);await until(p,()=>S.phase==='prep'&&!!$('pN')&&!$('page').hidden);
+ let t=await base(p);ok('記録がなくても開け、レントとラグナルは話せる',/レントとラグナル.*兄弟子/.test(t));ok('もう進まない組は出さない',!/ナギとロゼッタ/.test(t));
+ ok('横にはみ出さない',await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+ await p.evaluate(()=>{S.pair={'gareth-nagi':{t:8,lv:0,at:-1}}});await base(p);await p.click('[data-pt="gareth-nagi"]');await until(p,()=>TX.some(s=>/匙が一本、足りぬ/.test(s))&&!$('page').hidden);
+ await base(p);await p.click('[data-pt="gareth-nagi"]');ok('最後の夜は続けて話せる',await until(p,()=>TX.some(s=>/匙というものは/.test(s))&&!$('page').hidden));
+ await base(p);await p.click('[data-pt="rent-ragnar"]');await until(p,()=>pairDone(P1('rent-ragnar'))&&!$('page').hidden);
+ ok('保存して読み直しても残る',await p.evaluate(()=>{const o=JSON.parse(pack());return o.S.pair['gareth-nagi'].lv===2}));
+ ok('捕らえられた者とは話せない',await p.evaluate(()=>{S.pair['bram-fana']={t:9,lv:0,at:-1};const a=pairReady(P1('bram-fana'));Uc('fana').away=1;const c=pairReady(P1('bram-fana'));Uc('fana').away=0;return a&&!c}));
+ await p.evaluate(()=>{Uc('rent').dead=1;endingScreen()});await until(p,()=>/二人のその後/.test($('page').innerText));t=await p.evaluate(()=>$('page').innerText);
+ ok('結末：語り終えて生き残った組だけ',/よう眠っておった/.test(t)&&!/見てください、兄弟子/.test(t)&&!/入学の決まりがもう一行/.test(t));await p.evaluate(()=>{[...document.querySelectorAll('.bond')].pop().scrollIntoView({block:'center'})});await p.waitForTimeout(150);await p.screenshot({path:'pairs-end.png'});await p.close()})()]);
+await b.close()})().catch(e=>{console.log('FAIL',e.message);process.exit(1)});
