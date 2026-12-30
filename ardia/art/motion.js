@@ -42,7 +42,7 @@ const MOVE={
  guard:{...ARM(74,-52),wa:-78,lean:-4,cr:3,fa:-10,fb:6,pa:14},
  fall:{...ARM(96,70),wa:28,lean:32,hd:26,cr:16,fa:-17,pa:46,fb:3,cape:0}};
 /* 人ごとの剣の構え */
-const STY=RIG.sty={isane:{...ARM(114,98),wa:142,lean:1,fa:-2,fb:3,off:[98,84]},nagi:{...ARM(116,58),wa:-4,lean:7,cr:1,fa:-5,fb:5,off:[118,64]},fana:{...ARM(74,6),wa:-58,lean:0,fa:-2,fb:3,pa:12,off:[132,96]},vict:{...ARM(104,34),wa:-18,lean:3,fa:-4,fb:5},merc:{...ARM(100,28),wa:-30,lean:3,fa:-4,fb:5}};
+const STY=RIG.sty={isane:{...ARM(114,98),wa:142,lean:1,fa:-2,fb:3,off:[98,84]},nagi:{...ARM(116,58),wa:-4,lean:7,cr:1,fa:-5,fb:5,off:[118,64]},fana:{...ARM(74,6),wa:-58,lean:0,fa:-2,fb:3,pa:12,off:[132,96]},vict:{...ARM(104,34),wa:-18,lean:3,fa:-4,fb:5},merc:{...ARM(100,28),wa:-30,lean:3,fa:-4,fb:5},myrm:{...ARM(108,40),wa:-12,lean:3,fa:-4,fb:5},thief:{...ARM(112,30),wa:-12,lean:10,cr:2,fa:-6,fb:5,off:[112,40]}};
 /* 盾を持つ人の、奥の腕 */
 for(const k of['sword','lance','axe']){const M=MOVE[k];if(M.w2){M.w2.sh=[36,-24];M.s2.sh=[116,66];M.f2.sh=[112,58]}M.i.sh=[74,-10];M.run.sh=[82,10];M.w.sh=[36,-24];M.s.sh=[116,66];M.f.sh=[112,58];M.s.sr=M.f.sr=10}MOVE.guard.sh=[28,-34];MOVE.guard.sr=-6;MOVE.hit.sh=[60,-40];MOVE.fall.sh=[96,40];
 /* 馬上：腕と上体だけ */
