@@ -42,7 +42,7 @@ const chip=(u,l,i,b)=>{const p=parts(u,l,b),k=p.k+'/'+i;return M[k]||(M[k]=tm('m
 mapSprite=(u,fr)=>{const l=look(u);return l?chip(u,l,0,0):once(M0(u,fr),.55,.08)};
 battleSprite=(u,ps,w)=>{const l=look(u,w);if(!l)return tone(B0(u,ps,w),.6,.06);return tm('b',()=>{const c=mc(512,384);if(rigOf(u)){c.half=1;const r=rigId(u);return RIG.draw(c,r,{...ps,wk:l.k.wp},{cx:208,gy:345,s:RIG[r].mount?.31:.285})}FIG.draw(c,l.o,{...l.k,cx:52/128,gy:86/96,flat:1,wash:1},ps,4);c.half=1;return c})};
 /* 章の導入のあいだに、出てくる駒を少しずつ作っておく */
-ART.warm=async()=>{const s=session;for(const k in M)delete M[k];for(const u of S.units){const l=look(u);if(l)for(let i=0;i<STEP+2;i++){if(s!==session||!ART.on)return;chip(u,l,i,0);await new Promise(r=>setTimeout(r,4))}}};
+ART.warm=async()=>{const s=session;for(const k in M)delete M[k];for(const u of S.units){const l=look(u);if(l)for(let i=0;i<STEP+2;i++){if(s!==session||!ART.on)return;if(!SIDEC[u.side])break;/* 待つあいだに捕まった者は、足元の色がない */chip(u,l,i,0);await new Promise(r=>setTimeout(r,4))}}};
 /* 戦闘用。c に描いて、足元の位置を返す（k 体の大きさ） */
 artBattle=(c,u,ps,w,k)=>tm('b',()=>{const q=ART.q/4;k*=q;const x=c.getContext('2d');x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,c.width,c.height);c.tip=null;const l=look(u,w),A={x:270*q,y:500*q};if(ps.key){RIG.key(c,rigId(u)+'-'+ps.key.n,{...ps.key,t:ps.t},{cx:A.x,gy:A.y,s:.31*k})}else if(rigOf(u)){const r=rigId(u),m=RIG[r].mount;RIG.draw(c,r,{...ps,wk:l.k.wp},{cx:A.x,gy:A.y,s:(m?.31:.285)*k})}else if(l)FIG.draw(c,l.o,{...l.k,cx:A.x/c.width,gy:A.y/c.height,flat:1,wash:1},ps,4*k);else{x.imageSmoothingEnabled=false;x.drawImage(tone(B0(u,ps,w),.6,.06),A.x-52*4*k,A.y-BG*4*k,512*k,384*k)}return A});
 /* 地図では近い敵のほうを向く（歩いている間は進む方向のまま）。本体は味方が右・敵が左向きの前提なので、違うときだけ裏返す */

@@ -26,12 +26,14 @@ const Snd = (() => {
     ending: { b: 88, c: 'C G Am F C G F G Am Em F C Dm G C C', bs: 'long', ar: 'slow', dr: '', w: 1, m: `G4:2 C5:2 E5:4 D5:3 E5:1 D5:2 B4:2 C5:2 E5:2 A5:4 G5:2 F5:2 C5:4 E5:2 G5:2 C6:4 B5:3 A5:1 G5:4 A5:2 G5:2 F5:2 E5:2 D5:8 C5:2 E5:2 A5:4 G5:2 E5:2 B4:4 A4:2 C5:2 F5:4 E5:2 D5:2 C5:4 D5:2 F5:2 A5:2 C6:2 B5:3 A5:1 G5:2 B5:2 C6:8 -:8` },
   };
   SONGS.camp = SONGS.sad;
-  /* 録音した曲。f:music/ のファイル名 gap:終わってから頭へ戻るまでの秒（負なら余韻に重ねる） keep:切り替えて戻ったとき続きから鳴らす */
+  /* 録音した曲。f:music/ のファイル名 gap:終わってから頭へ戻るまでの秒（負なら余韻に重ねる） keep:切り替えて戻ったとき、この秒数をかけて続きから鳴らす */
   const FILES = {
-    title: { f: 'title', gap: 1.2 }, field1: { f: 'field1', gap: -0.9, keep: 1 },
-    camp: { f: 'camp', gap: 1.2, keep: 1 }, prep: { f: 'camp', gap: 1.2, keep: 1 },
+    title: { f: 'title', gap: 1.2 }, camp: { f: 'camp', gap: 1.2, keep: 0.9 }, prep: { f: 'camp', gap: 1.2, keep: 0.9 }, sad: { f: 'sad', gap: 1 }, ending: { f: 'ending', gap: 1.5 },
+    field1: { f: 'field1', gap: -0.9, keep: 0.9, war: 1 }, field2: { f: 'field2', gap: -0.5, keep: 0.9, war: 1 }, dungeon: { f: 'dungeon', gap: -1.5, keep: 0.9, war: 1 }, final: { f: 'final', gap: -1.2, keep: 0.9, war: 1 },
+    enemy: { f: 'enemy', gap: -1.5, keep: 0.3 }, battle: { f: 'battle', gap: -0.6, keep: 0.12 }, boss: { f: 'boss', gap: -1, keep: 0.12 },
   };
-  const songs = new Map(), pos = {}; let fg, el = null, missing = {}; // songs:読み込んだ曲（場所を取るので新しい2曲だけ残す） missing:届かなかった曲
+  const WAR = ['enemy', 'battle', 'boss'], RATE = 32000, ROOM = 125e6; // war の曲が鳴ったら WAR も用意しておく。広げた曲は ROOM バイトまで残す
+  const raw = {}, songs = new Map(), pos = {}, missing = {}; let fg, el = null; // raw:届いたままの曲 songs:鳴らせる形に広げた曲（古い順） missing:届かなかった曲
   const JING = { win: ['C5:1 E5:1 G5:1 C6:3 A5:1 B5:1 C6:6', 170], lose: ['E5:2 D5:2 C5:2 B4:2 A4:8', 90], level: ['G5:1 C6:1 E6:1 G6:3', 240], join: ['C5:1 F5:1 A5:1 C6:2 A5:1 C6:4', 200], item: ['E5:1 G5:1 C6:3', 230], turn: ['A4:1 E5:2', 260], eturn: ['C4:1 F#4:2', 240] };
   function init() {
     if (ac) { if (ac.state === 'suspended') ac.resume().catch(() => {}); return; }
@@ -43,7 +45,7 @@ const Snd = (() => {
       if (want) { const w = want; want = null; bgm(w); }
     } catch (e) { ac = null; }
   }
-  function vol() { if (!ac) return; bg.gain.value = OPT.bgm / 10 * 0.5; fg.gain.value = OPT.bgm / 10 * FGAIN; if (el) el.volume = Math.min(1, OPT.bgm / 10 * FGAIN); sg.gain.value = OPT.se / 10 * 0.8; }
+  function vol() { if (!ac) return; bg.gain.value = OPT.bgm / 10 * 0.5; fg.gain.value = OPT.bgm / 10 * FGAIN; if (el) el.volume = Math.min(1, OPT.bgm / 10 * FGAIN); sg.gain.value = OPT.se / 10 * 0.8; if (cur && cur.off && OPT.bgm) playFile(cur); }
   function tone(f, t, d, v, type, out, sl) { const o = ac.createOscillator(), g = ac.createGain(); if (type === 'p25') o.setPeriodicWave(wave25); else if (type === 'p50') o.setPeriodicWave(wave12); else o.type = type; o.frequency.setValueAtTime(f, t); if (sl) o.frequency.exponentialRampToValueAtTime(Math.max(20, sl), t + d); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + 0.012); g.gain.setTargetAtTime(v * 0.55, t + 0.03, 0.12); g.gain.setTargetAtTime(0.0001, t + d * 0.85, 0.05); o.connect(g); g.connect(out); o.start(t); o.stop(t + d + 0.25); }
   function nz(t, d, v, f, out, q = 0.8, ty = 'bandpass') { const s = ac.createBufferSource(), g = ac.createGain(), b = ac.createBiquadFilter(); s.buffer = noise; b.type = ty; b.frequency.value = f; b.Q.value = q; g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.0008, t + d); s.connect(b); b.connect(g); g.connect(out); s.start(t, Math.random() * 0.5, d + 0.05); }
   function parse(k) { const s = SONGS[k]; if (s.ev) return s; const e8 = 30 / s.b, ev = []; let t = 0; for (const x of s.m.trim().split(/\s+/)) { const [n, l] = x.split(':'); if (n !== '-') ev.push([t, 'm', mid(n), +l * e8]); t += +l * e8; } s.len = s.c.split(' ').length * 8 * e8;
@@ -52,17 +54,22 @@ const Snd = (() => {
       const a = s.ar === 'slow' ? [[0, 0], [1, 1], [2, 2], [3, 3], [4, 2], [5, 1], [6, 2], [7, 1]] : s.ar === 'fast' ? Array.from({ length: 16 }, (_, j) => [j / 2, [0, 1, 2, 3][j % 4]]) : [[0, 0], [1, 2], [2, 1], [3, 2], [4, 0], [5, 2], [6, 3], [7, 2]]; for (const [o, n] of a) ev.push([b + o * e8, 'a', 60 + ch[n] % 12 + (ch[n] >= 12 ? 12 : 0), (s.ar === 'fast' ? 0.45 : 0.9) * e8]);
       if (s.dr) for (let j = 0; j < 16; j++) { const q = s.dr[j % s.dr.length]; if (q !== '.') ev.push([b + j * e8 / 2, q, 0, 0]); } }); ev.sort((x, y) => x[0] - y[0]); s.ev = ev; return s; }
   function tick() { if (!cur || !ac) return; if (cur.buf) return loopFile(); if (!cur.s) return; const s = cur.s; while (cur.t0 + s.ev[cur.i][0] < ac.currentTime + 0.35) { const [o, k, n, d] = s.ev[cur.i], t = Math.max(ac.currentTime, cur.t0 + o); if (k === 'm') { tone(fq(n), t, d, 0.17, s.w ? 'triangle' : 'p25', cur.g); if (s.w) tone(fq(n) * 2, t, d, 0.03, 'sine', cur.g); } else if (k === 'b') tone(fq(n), t, d, 0.24, 'triangle', cur.g); else if (k === 'a') tone(fq(n), t, d, s.ar === 'slow' ? 0.055 : 0.04, s.w ? 'sine' : 'p50', cur.g); else if (k === 'x') { tone(120, t, 0.09, 0.32, 'sine', cur.g, 45); } else if (k === 's') nz(t, 0.09, 0.13, 2400, cur.g); if (++cur.i >= s.ev.length) { cur.i = 0; cur.t0 += s.len; } } }
+  const getRaw = f => raw[f] || (raw[f] = fetch('music/' + f + '.mp3').then(r => { if (!r.ok) throw Error(r.status); return r.arrayBuffer(); }).catch(e => { delete raw[f]; throw e; }));
+  const size = b => b.length ? b.length * b.numberOfChannels * 4 : 0;
   function load(f) {
-    if (songs.has(f)) { const v = songs.get(f); songs.delete(f); songs.set(f, v); return v; }
-    const p = fetch('music/' + f + '.mp3').then(r => { if (!r.ok) throw Error(r.status); return r.arrayBuffer(); }).then(a => new Promise((ok, no) => ac.decodeAudioData(a, ok, no)));
-    songs.set(f, p); p.catch(() => songs.delete(f)); while (songs.size > 2) songs.delete(songs.keys().next().value); return p;
+    if (songs.has(f)) { const v = songs.get(f); songs.delete(f); songs.set(f, v); return v.p; }
+    const v = { n: 0 }; songs.set(f, v); const oc = new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(2, 1, RATE); // 低めの細かさで広げて、場所を節約する
+    v.p = getRaw(f).then(a => new Promise((ok, no) => oc.decodeAudioData(a.slice(0), ok, no))).then(b => { v.n = size(b); trim(f); return b; }); v.p.catch(() => songs.delete(f)); return v.p;
   }
+  function trim(f) { let n = 0; for (const v of songs.values()) n += v.n; for (const [k, v] of songs) { if (n <= ROOM) break; if (k === f || !v.n || (cur && cur.f && cur.f.f === k)) continue; n -= v.n; songs.delete(k); } }
+  async function ready(c) { for (const f of WAR) { if (cur !== c) return; await load(f).catch(() => 0); } getRaw('sad').catch(() => 0); }
   /* 頭から（続きがあればそこから）鳴らし、終わりが近づいたら次の回を予約する */
   function startFile(c, buf, at) { const o = ac.createBufferSource(); o.buffer = buf; o.connect(c.g); c.t0 = Math.max(ac.currentTime + 0.05, c.next || 0) - at; o.start(c.t0 + at, at); c.next = c.t0 + buf.duration + c.f.gap; c.src = (c.src || []).slice(-1).concat(o); }
-  function loopFile() { if (ac.currentTime > cur.next - 1) startFile(cur, cur.buf, 0); }
+  function loopFile() { if (ac.currentTime > cur.next - 2.5) startFile(cur, cur.buf, 0); }
   function playFile(c) {
+    if (!OPT.bgm) { c.off = 1; return; } c.off = 0; // 音量0なら読み込まない（上げたときに vol から呼ぶ）
     const f = c.f.f, at = () => (c.f.keep && pos[f]) || 0;
-    load(f).then(buf => { if (cur !== c) return; c.buf = buf; const a = at() < buf.duration - 8 ? at() : 0; c.g.gain.setValueAtTime(a ? 0.0001 : 1, ac.currentTime); if (a) c.g.gain.linearRampToValueAtTime(1, ac.currentTime + 0.9); startFile(c, buf, a); })
+    load(f).then(buf => { if (cur !== c) return; c.buf = buf; const a = at() < buf.duration - 8 ? at() : 0; c.g.gain.setValueAtTime(a ? 0.0001 : 1, ac.currentTime); if (a) c.g.gain.linearRampToValueAtTime(1, ac.currentTime + c.f.keep); startFile(c, buf, a); if (c.f.war) ready(c); })
       .catch(() => { if (location.protocol === 'file:') { const e = new Audio('music/' + f + '.mp3'); e.loop = true; e.volume = Math.min(1, OPT.bgm / 10 * FGAIN); return e.play().then(() => { if (cur !== c) { e.pause(); return; } el = c.el = e; e.currentTime = at(); }); } throw 0; }) // 直接開いたときは fetch が使えない
       .catch(() => { missing[f] = 1; if (cur === c) { cur = null; bgm(c.k); } });
   }
@@ -87,5 +94,5 @@ const Snd = (() => {
     heal: t => { [72, 76, 79, 84, 88].forEach((n, i) => tone(fq(n), t + i * 0.07, 0.3, 0.1, 'triangle', sg)); }, bad: t => { [70, 66, 63, 58].forEach((n, i) => tone(fq(n), t + i * 0.09, 0.2, 0.1, 'p25', sg)); }, warp: t => { tone(300, t, 0.5, 0.15, 'triangle', sg, 2400); }, die: t => { tone(240, t, 0.5, 0.2, 'p25', sg, 50); nz(t, 0.3, 0.2, 400, sg); }, door: t => { nz(t, 0.25, 0.4, 250, sg); tone(90, t + 0.05, 0.25, 0.25, 'square', sg, 60); }, gold: t => { tone(1320, t, 0.07, 0.1, 'p25', sg); tone(1760, t + 0.07, 0.16, 0.1, 'p25', sg); }, up: t => tone(880, t, 0.09, 0.12, 'p25', sg, 1320), xp: t => tone(1200, t, 0.02, 0.05, 'p50', sg), crash: t => { nz(t, 0.8, 0.8, 200, sg, 0.3, 'lowpass'); nz(t, 0.4, 0.4, 900, sg, 0.4); }, skill: t => { [79, 83, 86, 91].forEach((n, i) => tone(fq(n), t + i * 0.03, 0.14, 0.1, 'p25', sg)); }, dance: t => { [76, 79, 83, 79, 86].forEach((n, i) => tone(fq(n), t + i * 0.1, 0.16, 0.1, 'triangle', sg)); },
   };
   const se = k => { if (ac && OPT.se && FX[k]) try { FX[k](ac.currentTime + 0.005); } catch (e) { /* 音は失敗しても無視 */ } };
-  return { init, bgm, se, jingle, vol, get now() { return cur ? cur.k : want; }, get src() { return cur && (cur.buf || cur.el) ? cur.f.f : cur && cur.s ? 'synth' : ''; }, get at() { return cur && cur.buf ? ac.currentTime - cur.t0 : cur && cur.el ? cur.el.currentTime : 0; }, SONGS, FILES, parse };
+  return { init, bgm, se, jingle, vol, get now() { return cur ? cur.k : want; }, get src() { return cur && (cur.buf || cur.el) ? cur.f.f : cur && cur.s ? 'synth' : ''; }, get at() { return cur && cur.buf ? ac.currentTime - cur.t0 : cur && cur.el ? cur.el.currentTime : 0; }, get held() { return [...songs].filter(x => x[1].n).map(x => [x[0], x[1].n]); }, SONGS, FILES, parse };
 })();
