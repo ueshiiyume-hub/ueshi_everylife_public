@@ -42,10 +42,13 @@ await Promise.all([(async()=>{const p=await open();
 ...[[390,844],[844,390]].map(async([w,h])=>{const p=await open(w,h);
  // 全部の会話を最後まで送り、文字が枠からあふれないこと、顔が二人とも出ること
  const r=await p.evaluate(async LINES=>{await ART.load();resetUI();newGame({casual:1});$('fade').classList.remove('on');const over=l=>{const d=talk(l,{bg:'camp'});$('talk').click();const b=$('tbox').getBoundingClientRect(),x=document.createRange();x.selectNodeContents($('ttext'));const q=x.getBoundingClientRect(),full=$('ttext').textContent.length===l.split('|')[1].length,o=!full||q.bottom>b.bottom-4||q.right>b.right||b.bottom>innerHeight+1||b.height>innerHeight*.45;$('tskip').click();return o};
-  const bad=[];let n=0;for(const q of PAIRS)for(const t of q.talk){n++;for(const l of t.s.split('\n'))if(over(l))bad.push(t.n+':'+l.slice(0,24))}let m=0;const bad2=[];for(const l of LINES){m++;if(over(l))bad2.push(l.slice(0,28))}return{n,bad,m,bad2,self:over('yuris|'+'あ'.repeat(400))}},LINES);
+  const bad=[];let n=0;for(const q of PAIRS)for(const t of q.talk){n++;for(const l of t.s.split('\n'))if(over(l))bad.push(t.n+':'+l.slice(0,24))}let m=0;const bad2=[];for(const l of LINES){m++;if(over(l))bad2.push(l.slice(0,28))}// 条件で変わる台詞：旗の組み合わせごとに組み立てて確かめる
+let dyn=0;for(const g of [{grain:2},{cal:1,quiet:1,grain:4,valley:1,hostage:3,people:7},{tobi:1,loud:1,grain:1,hostage:1,people:4},{cal:1,tobi:1,grain:3,hostage:2}])for(let c=0;c<CH.length;c++){resetUI();newGame({casual:1});if(g.grain===4)joinAt('yona');Object.assign(S.flags,g);setupChapter(c);S.alarm=g.loud?3:0;const w=[CH[c].post,CH[c].pre,...(CH[c].events||[]).map(e=>e.s),...(CH[c].talks||[]).map(e=>e.s)].filter(z=>typeof z==='function');for(const z of w)for(const l of z().split('\n')){dyn++;const q=l.replace(/^@A\|/,'yuris|');if(/undefined|\$\{/.test(l)||l&&!l.includes('|')||over(q))bad2.push('条件:'+l.slice(0,28))}}
+for(const [k,v] of Object.entries(LAST)){if(over(k+'|'+v))bad2.push(v)}for(const k of D.playable)if(!LAST[k])bad2.push('倒れたときの台詞がない '+k);
+return{n,bad,m,dyn,bad2,self:over('yuris|'+'あ'.repeat(400))}},LINES);
  ok('長すぎる文は見つけられる',r.self);
  ok(`${w}x${h} 会話${r.n}本があふれない ${r.bad.slice(0,4)}`,r.n===31&&!r.bad.length);
- ok(`${w}x${h} 章の会話${r.m}行があふれない ${r.bad2.slice(0,4)}`,r.m>300&&!r.bad2.length);
+ ok(`${w}x${h} 章の会話${r.m}行と条件で変わる${r.dyn}行があふれない ${r.bad2.slice(0,4)}`,r.m>300&&r.dyn>60&&!r.bad2.length);
  if(w<h){await p.evaluate(ALL=>{start(7,ALL.concat('ragnar','yona'));S.pair={};for(const q of PAIRS)S.pair[q.id]={t:20,lv:q.talk.length,at:6};S.pair['rent-vict']={t:20,lv:1,at:6};endingScreen()},ALL);await until(p,()=>/二人のその後/.test($('page').innerText));ok('結末に15組ぶん並ぶ',await p.evaluate(()=>PAIRS.filter(q=>$('page').innerText.includes(q.e)).length===15&&document.documentElement.scrollWidth<=innerWidth))}
  else{await p.evaluate(ALL=>{start(6,ALL.concat('yona'));S.pair={};PAIRS.forEach((q,i)=>S.pair[q.id]={t:i%9,lv:i%4===3?q.talk.length:0,at:-1});prep()},ALL);await until(p,()=>S.phase==='prep'&&!!$('pN')&&!$('page').hidden);await base(p);await p.screenshot({path:'pairs-many.png',fullPage:true});ok('組が多くても横にはみ出さない',await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))}
  await p.close()})]);

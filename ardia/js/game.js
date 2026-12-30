@@ -105,7 +105,7 @@ async function battleMain() {
 const hudOff = () => { $('hud').hidden = true; $('info').hidden = true; };
 async function startPlayer() {
   const evs = beginPhase('p'); S.phase = 'p'; if (await ended()) return true; Snd.bgm(chap().bgm); Snd.jingle('turn'); await banner('自軍の番', `${S.turn}ターン目`, '#2c5a9c'); await phaseFx(evs); if (await runEvents('p')) return true; await playHook('p');
-  if (!S.hard && S.wv && S.wv.pend.length && !S.seen.wave) { S.seen.wave = 1; const q = S.wv.pend[0]; await panTo(q.x, q.y, true); await talk('gareth|……足音が近づいております。印のあたりから、敵の増援が来ますぞ。\n*|※印の上に味方が立っていれば、そこからの増援は防げます。'); }
+  if (!S.hard && S.wv && S.wv.pend.length && !S.seen.wave) { S.seen.wave = 1; const q = S.wv.pend[0]; await panTo(q.x, q.y, true); await talk('gareth|お気をつけくだされ！　足音が聞こえます。印の出ている所から、敵の応援が来ますぞ！\n*|※印の上に味方が立っていれば、そこからの増援は防げます。'); }
   const y = Uc('yuris'); await panTo(y.x, y.y, true); V.cur = { x: y.x, y: y.y }; hudOn(); turnStack.push(pack()); if (turnStack.length > 6) turnStack.shift(); store('stack', JSON.stringify({ ch: S.ch, id: S.gid, l: turnStack.slice(-3) })); autosave(); showInfo(); return false;
 }
 async function phaseFx(evs) { for (const e of evs) { const u = U(e.uid); if (!seen(u)) continue; await panTo(u.x, u.y); if (e.k === 'heal') { Snd.se('heal'); sparkle(u.x, u.y, '#a0f0c8'); popText(u.x, u.y, '+' + e.v, '#a0f0b8'); } else if (e.k === 'psn') { Snd.se('bad'); popText(u.x, u.y, '-' + e.v, '#d090f0'); } else popText(u.x, u.y, e.s === 'sleep' ? '目覚めた' : '沈黙が解けた', '#ffe8a0'); await sleep(380); } }
@@ -250,8 +250,8 @@ async function doFight(a, d, wi, cap) {
   const f = forecast(a, d, wi, cap); const log = fight(a, d, wi, cap); if (OPT.anim === 'full') await battleScene(log, a, d, f); else await battleMap(log, a, d);
   if (bos && bos.boss) Snd.bgm(S.phase === 'p' ? chap().bgm : 'enemy');
   const dead = log.killed ? U(log.killed) : null; if (dead) { if (OPT.anim === 'full') { V.ghosts.push({ u: dead }); V.off.set(dead.uid, { x: dead.x, y: dead.y, alpha: 1 }); await tween(380, k => { V.off.get(dead.uid).alpha = 1 - k; }); V.off.delete(dead.uid); V.ghosts = []; }
-    if (dead.death) await talk(dead.death); else if (dead.side === 'p') { const m = Snd.now; Snd.bgm('sad'); await talk(`${dead.id}|${LAST[dead.id]}`); await talk(`*|${dead.n}は${S.casual && dead.id !== 'yuris' ? '傷を負い、戦場を離れた。' : '力尽きた。'}`); Snd.bgm(m); } else if (dead.id && dead.side === 'e' && dead.join) await talk(`${dead.id}|……ここまでか。悪くない、戦だった。`); }
-  if (log.captured) { const t = U(log.captured); if (t.boss) await talk(`${t.id}|くっ……離せ！　この私を、生け捕りにするだと……！`); else await toast(`${t.n}を捕らえた！`, 800); }
+    if (dead.death) await talk(dead.death); else if (dead.side === 'p') { const m = Snd.now; Snd.bgm('sad'); await talk(`${dead.id}|${LAST[dead.id]}`); await talk(`*|${dead.n}は${S.casual && dead.id !== 'yuris' ? '傷を負い、戦場を離れた。' : '力尽きた。'}`); Snd.bgm(m); } else if (dead.id && dead.side === 'e' && dead.join) await talk(`${dead.id}|ここまでか……。だが、力いっぱい戦えた。悔いは、ない……。`); }
+  if (log.captured) { const t = U(log.captured); if (t.boss) await talk(`${t.id}|くっ、放せ！　敵に生け捕りにされるなんて、こんな恥があるか……！`); else await toast(`${t.n}を捕らえた！`, 800); }
   for (const w of log.wup || []) { const u = U(w[0]); if (u.on) { Snd.jingle('item'); await toast(`${u.n}の${D.WTYPE[w[1]]}レベルが <span class="gold">${D.RANK[w[2]]}</span> になった！`, 1100); } }
   await xpUI(log.xp); if (log.drop) { Snd.jingle('item'); await toast(`<span class="gold">${D.items[log.drop].n}</span>を手に入れた`, 1000); }
   if (S.phase === 'p') hudOn();
@@ -272,12 +272,18 @@ async function aiPhase(side) {
   }
   V.showCur = true; return false;
 }
-const LAST = { yuris: 'ごめん、みんな……灯を……消さないで……。', gareth: '殿下……お先に……陛下の御前へ……参ります……。', miley: 'やだな……森の匂いが、する……。', orgh: '……彫り残した、な……。', elna: 'ユリス……夜が、明けるまで……起きて、いてね……。', rent: '師匠……僕、ちゃんと……騎士、でしたか……。', nagi: 'ちぇっ……給料、もらいそびれちゃった……。', vict: '麦酒は……お前らで、飲んでくれ……。', rosetta: 'まだ……燃やし足りない、のに……。', bram: 'よかった……みんなの、壁に……なれた……。', fana: 'もう一度……踊り、たかった、な……。', isane: '……軽く、なった。', therese: 'この子だけは……空へ、帰して……。', theod: '……償いには……少し、足りませんでしたね……。', ragnar: 'これで……ようやく……陛下に、お詫びが……。' };
+const LAST = { yuris: 'ごめん、みんな……。僕、もっと……みんなと、一緒にいたかった……。', gareth: '殿下……申し訳、ございませぬ……。どうか、どうか、生きて……くだされ……。', miley: 'うそでしょ……。あたし、まだ……村に、帰ってないのに……。', orgh: 'すまない……。先に、休む……。みんなは……生きろ……。', elna: 'ユリス……ごめんね。一緒に……夜明けを、見たかったな……。', rent: '師匠……ごめんなさい……。僕、ちゃんと……騎士に、なれましたか……？', nagi: 'ちぇっ、しくじっちゃった……。まだ、給料……もらって、ないのに……。', vict: 'へっ……俺も、焼きが回ったな……。約束の麦酒……お前らで、飲んでくれ……。', rosetta: '悔しい……！　あたし、まだ……やりたいことが、いっぱい、あるのに……。', bram: 'みなさん……無事、ですか……？　よかった……。おれ、ちゃんと、守れた……。', fana: '一座のみんなが……見える……。わたし、もう一度……みんなと、踊るね……。', isane: '負けた、か……。不思議だ……。もっと、お前たちと……いたかった……。', therese: 'どうか……この子だけは、助けてください……！　空へ……帰して、あげて……。', theod: 'まだ、償いが……終わって、いないのに……。みなさん、あとを……頼みます……。', ragnar: '陛下……今、そちらへ……お詫びに、参ります……。師匠……お先に……。', yona: '母さん、ごめん……。僕、谷に……帰れそうに、ないや……。' };
 /* ---------- 決着 ---------- */
 async function victory() {
   hudOff(); clearRange(); V.danger = null; const c = chap(), n = S.ch; Snd.bgm(null); Snd.jingle('win'); await banner('勝利', `${S.turn}ターンで達成`, '#b8862c'); const rew = c.reward ? c.reward() : [], had = bondsOn(); if (c.legacy) c.legacy(); const tied = bondsOn().filter(b => !had.includes(b)), r = finishChapter(); await fade(true); V.on = false; $('fade').classList.remove('on'); Snd.bgm(n === 7 ? 'ending' : 'prep');
   const hasR = () => S.units.some(u => u.id === 'ragnar' && !u.dead) || r.joined.includes('ragnar');
-  for (const id of r.joined) { joinAt(id); await talk({ isane: `isane|縄はいらない。負けた者は、勝った者の言うことを聞く。……それで、誰を斬ればいい。\nyuris|まずは、一緒に飯を食おう。`, yona: `yona|……連れて、帰ってくれるんですか。僕、荷を引いてたのに。\nyuris|君の村の人たちに、頼まれたんだ。`, ragnar: `ragnar|……斬れ。私は裏切り者だ。\ngareth|馬鹿弟子が。王都の民が、お前のおかげで生きておることを、わしらはもう知っておるわ。\nragnar|…………。この命、もう一度、アルディアのために。` }[id], { bg: c.scene }); Snd.jingle('join'); await toast(`<span class="gold">${D.chars[id].n}</span>が仲間になった！`, 1400); }
+  for (const id of r.joined) { joinAt(id); await talk({ isane: `isane|私の負けだ。負けた者は、勝った者の言うことを聞く。……さあ、言え。次は、誰を斬ればいい？
+yuris|誰も斬らなくていいよ！　それより、お腹は空いてない？　まずは、一緒にご飯を食べよう！
+isane|め、飯……？　……変な大将だ。だが……そういえば、腹は減っている。`, yona: `yona|ぼ、僕、帝国の荷車を引いてたんですよ。それなのに……村へ、連れて帰ってくれるんですか？
+yuris|もちろんだよ！　君の村の人たちに頼まれて、迎えに来たんだ。みんな、君の帰りを待ってるよ。
+yona|みんなが……！？　うっ、うう……ありがとうございます！　僕、恩返しがしたいです！`, ragnar: `ragnar|殺してくれ……。私は、国を裏切った男だ。生きている価値などない。
+gareth|馬鹿なことを言うな！　王都の者たちが、お前のおかげで生き延びたことを、わしらはもう知っておる！　死なせてたまるか！
+ragnar|師匠……！　……わかりました。この命、もう一度、アルディアのために使わせてください！` }[id], { bg: c.scene }); Snd.jingle('join'); await toast(`<span class="gold">${D.chars[id].n}</span>が仲間になった！`, 1400); }
   let post = typeof c.post === 'function' ? c.post() : c.post; if (c.alt) post = post.replace('@ragnar', hasR() ? c.alt.y : c.alt.n);
   await talk(post, { bg: n === 7 ? 'dawn' : c.scene, keep: true }); const got = [`軍資金 +${(c.fund || 0).toLocaleString()} G`]; S.gold += c.fund || 0; for (const w of rew) { if (w.gold) S.gold += w.gold; if (w.item) S.convoy.push(mkItem(w.item)); got.push(`${w.s}${w.item ? `：${D.items[w.item].n}` : ''}${w.gold ? `　+${w.gold.toLocaleString()} G` : ''}`); }
   if (r.got.length) got.push(`捕虜から接収：${r.got.map(k => D.items[k].n).join('、')}`); if (r.left.length) got.push(`<span class="red">敵に捕らえられた者：${r.left.map(k => U(k).n).join('、')}</span>`); const tw = S.units.filter(u => u.side === 'p' && !u.dead && tired(u)); if (tw.length) got.push(`疲労で次に出られない者：${tw.map(u => u.n).join('、')}`);
