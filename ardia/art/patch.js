@@ -23,21 +23,33 @@ portrait=(id,m)=>FACES[id]?F[id]||(F[id]=tm('f',()=>shrink(face200(id),288,288))
 /* 切り分けた絵の名前。人物はそのまま、敵は兵種で決める */
 const FOE={soldier:'soldier',bandit:'bandit',fighter:'bandit',archer:'archer',merc:'merc',myrm:'merc',cav:'cav',gcav:'cav',armor:'armor',mage:'mage',dark:'dark',wyvern:'wyvern'},rigId=u=>u.id&&CAST[u.id]?u.id:FOE[D.classes[u.cls].look],rigOf=u=>{const r=rigId(u);return RIG.has(r)&&!!RIG[r].mount===!!u.mt};
 RIG.of=rigId;
-mapSprite=(u,fr)=>{const l=look(u);if(!l)return once(M0(u,fr),.55,.08);const k=[u.id||u.cls,u.side,!!u.mt,l.k.wp,fr%2,rigOf(u)].join();return M[k]||(M[k]=tm('m',()=>{const s=mc(160,176),x=s.getContext('2d');if(rigOf(u)){const R=RIG[rigId(u)];x.beginPath();x.ellipse(80,163,R.mount?56:42,11,0,0,7);x.globalAlpha=.55;x.fillStyle=l.k.side;x.fill();x.globalAlpha=1;x.lineWidth=3.5;x.strokeStyle=F2.lt(l.k.side,.35);x.stroke();const p=((R.mount&&RIDE[l.k.wp])||MOVE[l.k.wp]||MOVE.none).i;RIG.chip(s,rigId(u),{...p,wk:l.k.wp,...(l.k.wp==='sword'&&!R.mount?RIG.sty[rigId(u)]:{}),cr:p.cr||0,...(fr%2?{lean:(p.lean||0)+1.2}:{}),cape:fr%2?2:0})}else FIG.map(s,l.o,l.k,fr%2);return shrink(s,80,88)}))};
+/* 地図の駒。輪（足元）と体を分けて持ち、体だけを少しずつ変形して動かす。b 1=斜め後ろ */
+ART.chips={};const chipOf=u=>{const r=rigId(u);return RIG[r]&&!!RIG[r].mount===!!u.mt?ART.chips[r]:null};
+const ringTo=(x,k,u)=>{const c=SIDEC[u.side];x.beginPath();x.ellipse(160*k,326*k,(u.mt?110:82)*k,21*k,0,0,7);x.globalAlpha=.55;x.fillStyle=c;x.fill();x.globalAlpha=1;x.lineWidth=7*k;x.strokeStyle=F2.lt(c,.35);x.stroke()};
+const parts=(u,l,b)=>{const im=chipOf(u),k=['b',u.id||u.cls,u.id?0:(u.uid||0)%4,u.side,!!u.mt,l.k.wp,rigOf(u),!!im,b].join();return M[k]||(M[k]=(()=>{const s=mc(160,176),x=s.getContext('2d');
+ if(im){/* 届いた斜め向きの絵。左半分が斜め前、右半分が斜め後ろ */const e=mc(320,352),g=e.getContext('2d'),d=mc(320,352),y=d.getContext('2d'),q=mc(320,352),z=q.getContext('2d');g.drawImage(im,b*320,0,320,352,0,0,320,352);y.drawImage(e,0,0);y.globalCompositeOperation='source-in';y.fillStyle='#33211c';y.fillRect(0,0,320,352);for(let i=0;i<12;i++)z.drawImage(d,Math.cos(i*Math.PI/6)*3,Math.sin(i*Math.PI/6)*3);z.drawImage(e,0,0);x.imageSmoothingQuality='high';x.drawImage(q,0,0,160,176);return{k,s,ring:1}}
+ if(rigOf(u)){const r=rigId(u),m=RIG[r].mount,p=((m&&RIDE[l.k.wp])||MOVE[l.k.wp]||MOVE.none).i;RIG.chip(s,r,{...p,wk:l.k.wp,...(l.k.wp==='sword'&&!m?RIG.sty[r]:{}),cr:p.cr||0,cape:0});return{k,s,ring:1}}
+ FIG.map(s,l.o,l.k,0);return{k,s}})())};
+/* 動きの1こま。i 0〜7 待機（膝を沈めて戻る。髪・外套・武器は少し遅れる）、8・9 歩き。空を飛ぶ者は全身が上下する */
+const STEP=8,ease=v=>v*v*(3-2*v),ramp=(h,a,b)=>ease(Math.max(0,Math.min(1,(h-a)/(b-a))));
+const chip=(u,l,i,b)=>{const p=parts(u,l,b),k=p.k+'/'+i;return M[k]||(M[k]=tm('m',()=>{const o=mc(160,176),x=o.getContext('2d');if(p.ring)ringTo(x,.5,u);if(!i){x.drawImage(p.s,0,0);return o}
+ if(i>=STEP){x.translate(80,164);x.translate(0,-4.5);x.rotate(i>STEP?.045:-.045);x.drawImage(p.s,-80,-164);return o}
+ const a=i/STEP*2*Math.PI,v=ease(.5-.5*Math.cos(a)),vh=ease(.5-.5*Math.cos(a-.6)),w=Math.sin(a-.9)+Math.sin(.9)*(1-i/STEP),fly=isFly(u),A=fly?12:u.mt?12:17,lo=u.mt?70:18,hi=u.mt?165:105;
+ let t=p.s;if(p.ring){/* 背中側（左）の外套や髪の先を、遅れて上下させる */t=mc(160,176);const g=t.getContext('2d');for(let q=0;q<160;q++){const e=ramp(66-q,0,42);g.drawImage(p.s,q,0,1,176,q,-e*2.6*w,1,176)}}
+ for(let y=0;y<176;y++){const h=(163-y)*2,d=(fly?A*(v-.3):A*v*ramp(h,lo,hi)+(vh-v)*4*ramp(h,150,210))/2,dx=1.7*w*ramp(h,60,320);x.drawImage(t,0,y-d,160,1,dx,y,160,1)}return o}))};
+mapSprite=(u,fr)=>{const l=look(u);return l?chip(u,l,0,0):once(M0(u,fr),.55,.08)};
 battleSprite=(u,ps,w)=>{const l=look(u,w);if(!l)return tone(B0(u,ps,w),.6,.06);return tm('b',()=>{const c=mc(512,384);if(rigOf(u)){c.half=1;const r=rigId(u);return RIG.draw(c,r,{...ps,wk:l.k.wp},{cx:208,gy:345,s:RIG[r].mount?.31:.285})}FIG.draw(c,l.o,{...l.k,cx:52/128,gy:86/96,flat:1,wash:1},ps,4);c.half=1;return c})};
 /* 章の導入のあいだに、出てくる駒を少しずつ作っておく */
-ART.warm=async()=>{const s=session;for(const u of S.units)for(const f of[0,1]){if(s!==session||!ART.on)return;mapSprite(u,f);await new Promise(r=>setTimeout(r,8))}};
+ART.warm=async()=>{const s=session;for(const k in M)delete M[k];for(const u of S.units){const l=look(u);if(l)for(let i=0;i<STEP+2;i++){if(s!==session||!ART.on)return;chip(u,l,i,0);await new Promise(r=>setTimeout(r,4))}}};
 /* 戦闘用。c に描いて、足元の位置を返す（k 体の大きさ） */
 artBattle=(c,u,ps,w,k)=>tm('b',()=>{const q=ART.q/4;k*=q;const x=c.getContext('2d');x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,c.width,c.height);c.tip=null;const l=look(u,w),A={x:270*q,y:500*q};if(ps.key){RIG.key(c,rigId(u)+'-'+ps.key.n,{...ps.key,t:ps.t},{cx:A.x,gy:A.y,s:.31*k})}else if(rigOf(u)){const r=rigId(u),m=RIG[r].mount;RIG.draw(c,r,{...ps,wk:l.k.wp},{cx:A.x,gy:A.y,s:(m?.31:.285)*k})}else if(l)FIG.draw(c,l.o,{...l.k,cx:A.x/c.width,gy:A.y/c.height,flat:1,wash:1},ps,4*k);else{x.imageSmoothingEnabled=false;x.drawImage(tone(B0(u,ps,w),.6,.06),A.x-52*4*k,A.y-BG*4*k,512*k,384*k)}return A});
 /* 地図では近い敵のほうを向く（歩いている間は進む方向のまま）。本体は味方が右・敵が左向きの前提なので、違うときだけ裏返す */
 const DU=drawUnit,MS=mapSprite,MM=new WeakMap(),mir=c=>{let m=MM.get(c);if(!m){m=mc(c.width,c.height);const g=m.getContext('2d');g.translate(c.width,0);g.scale(-1,1);g.drawImage(c,0,0);MM.set(c,m)}return m};let onMap=0;
 const away=u=>{const o=V.off.get(u.uid);if(o&&o.face!==undefined||u.tag==='cart')return 0;const en=u.side==='e';let b=null,d=99;for(const v of S.units){if(!v.on||(v.side==='e')===en)continue;const q=Math.abs(v.x-u.x)+Math.abs(v.y-u.y);if(q<d){d=q;b=v}}return b&&b.x!==u.x&&(b.x<u.x)!==en};
-/* 斜め前・斜め後ろの駒。1枚に2体（左が斜め前、右が斜め後ろ）。立つときは斜め前、上へ歩くときだけ斜め後ろ。歩きは小さく弾ませる */
-ART.chips={};const C={};{const pc=patchClear;patchClear=()=>{pc();for(const k in C)delete C[k]}}
-const chip=(u,f)=>{const r=rigId(u),im=ART.chips[r];if(!im||!RIG[r]||!!RIG[r].mount!==!!u.mt)return null;const o=onMap&&V.off.get(u.uid),w=o&&o.walk?1:0,b=w&&o.up?1:0,k=[r,u.side,f,w,b].join();return C[k]||(C[k]=tm('m',()=>{const s=mc(320,352),x=s.getContext('2d'),col=SIDEC[u.side];x.beginPath();x.ellipse(160,326,u.mt?108:80,21,0,0,7);x.globalAlpha=.55;x.fillStyle=col;x.fill();x.globalAlpha=1;x.lineWidth=7;x.strokeStyle=F2.lt(col,.35);x.stroke();
- const e=mc(320,352),g=e.getContext('2d');g.translate(160,328);if(w&&f>1){g.translate(0,-9);g.rotate((f>2?1:-1)*.045)}else if(!w&&f%2)g.scale(1.006,.982);g.drawImage(im,b*320,0,320,352,-160,-328,320,352);
- const d=mc(320,352),y=d.getContext('2d');y.drawImage(e,0,0);y.globalCompositeOperation='source-in';y.fillStyle='#33211c';y.fillRect(0,0,320,352);for(let i=0;i<12;i++)x.drawImage(d,Math.cos(i*Math.PI/6)*3,Math.sin(i*Math.PI/6)*3);x.drawImage(e,0,0);return shrink(s,160,176)}))};
-mapSprite=(u,f)=>{const c=chip(u,f)||MS(u,f);return onMap&&away(u)?mir(c):c};drawUnit=(...a)=>{onMap=1;const q=cx.imageSmoothingEnabled;if(chip(a[0],0)){cx.imageSmoothingEnabled=true;cx.imageSmoothingQuality='high'}try{return DU(...a)}finally{onMap=0;cx.imageSmoothingEnabled=q}};
+/* 待機の動きは全員そろえる。選んだ駒と、カーソルを合わせた味方は速く弾む。行動済み・眠り・動きを減らす設定では止まる */
+const step=(u,f)=>{const o=V.off.get(u.uid);if(o&&o.walk)return f>1?STEP+f-2:0;if(u.act||CALM||u.stt&&u.stt.k==='sleep')return 0;const hot=V.sel===u||u.side==='p'&&S.phase==='p'&&V.showCur&&V.cur.x===u.x&&V.cur.y===u.y;return Math.floor(onMap*STEP/(hot?.6:1.15))%STEP};
+mapSprite=(u,f)=>{const l=onMap&&look(u);if(!l)return MS(u,f);const o=V.off.get(u.uid),c=chip(u,l,step(u,f),chipOf(u)&&o&&o.walk&&o.up?1:0);return away(u)?mir(c):c};
+drawUnit=(...a)=>{onMap=a[4]||1e-9;const q=cx.imageSmoothingEnabled;if(look(a[0])){cx.imageSmoothingEnabled=true;cx.imageSmoothingQuality='high'}try{return DU(...a)}finally{onMap=0;cx.imageSmoothingEnabled=q}};
 paintRows=r=>r.querySelectorAll('canvas[data-c]').forEach(c=>{c.width=80;c.height=88;c.getContext('2d').drawImage(mapSprite(U(+c.dataset.c),0),0,0,80,88)});
 /* 行動済みの駒。画像から作った絵は画素を読めない開き方（file://）があるので、重ね塗りで灰色にする */
 const GR=new WeakMap();grayOf=c=>{let n=GR.get(c);if(!n){n=mc(c.width,c.height);const g=n.getContext('2d');g.drawImage(c,0,0);g.globalCompositeOperation='saturation';g.fillStyle='#808080';g.fillRect(0,0,n.width,n.height);g.globalCompositeOperation='source-over';g.fillStyle='rgba(58,48,42,.34)';g.fillRect(0,0,n.width,n.height);g.globalCompositeOperation='destination-in';g.drawImage(c,0,0);GR.set(c,n)}return n};
