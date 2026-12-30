@@ -20,7 +20,7 @@ await p.evaluate(([ch0,seed,boost])=>{
     if(vis('modal')){const l=$('modal').lastElementChild;const bs=[...l.querySelectorAll('button:not(:disabled)')];const t=l.innerText;
       if(/灯は、まだ/.test(t)){bot.lost=(bot.lost||0)+1;const z=bs.find(q=>/やり直す/.test(q.innerText));cnt('defeat');z.click();return}
       if(/まだ動ける/.test(t)){bs[0].click();return}
-      if(/ユリスが離脱すると/.test(t)&&S.turn>=28){bs[0].click();return}
+      if(/ユリスが離脱すると/.test(t)&&(S.turn>=28||field('p').length===1)){bs[0].click();return}
       const x=l.querySelector('.hot')||l.querySelector('[data-x]')||bs[0];cnt('modal');x.click();return}
     if(vis('tip')&&S.phase==='prep'&&$('plGo')){cnt('place');$('plGo').click();return}
     if(vis('page')){if(document.querySelector('.end'))return 'end';const go=document.querySelector('[data-t=go]');if(go){const st=bot.pst=(bot.pst||0)+1;if(st%4===1){document.querySelector('[data-t=items]').click();return}if(st%4===2){document.querySelector('[data-t=base]').click();return}if(st%4===3){const q=document.querySelector('[data-bt]');if(q){q.click();bot.pst=1;return}}bot.pst=0;go.click();return}return 'title'}

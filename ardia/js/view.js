@@ -66,6 +66,7 @@ function draw(now) {
   const list = S.units.filter(u => u.on && !u.by && (seen(u) || V.off.has(u.uid))).concat(V.ghosts.map(g => g.u)); list.sort((a, b) => ((V.off.get(a.uid) || a).y - (V.off.get(b.uid) || b).y) || a.x - b.x);
   const beat = Math.floor(t * 2.2) % 2;
   for (const u of list) drawUnit(u, px, py, k, t, beat, T);
+  for (const r of chap().rooms || []) { const v = V.veil && V.veil.find(q => q.r === r), q = v ? v.k : roomShut(r.a[0], r.a[1]) ? 1 : 0; if (q > 0) veil(r.a, q, px, py, k); }
   if (S.fog) { cx.fillStyle = 'rgba(16,22,40,.56)'; for (let y = 0; y < S.map.length; y++) for (let x = 0; x < S.map[0].length; x++) if (!visible(x, y)) cx.fillRect(px(x), py(y), T, T); }
   const c = chap(); if (c.night) { cx.globalCompositeOperation = 'multiply'; cx.fillStyle = c.night === 1 ? '#8fa4c8' : '#e2a596'; cx.fillRect(0, 0, V.W, V.H); cx.globalCompositeOperation = 'source-over'; }
   if (!CALM) weather(c, t);
@@ -73,6 +74,12 @@ function draw(now) {
   if (V.tgt) for (const o of V.tgt.all) { const on = o === V.tgt.cur; frame(px(o.x), py(o.y), T, k, on ? '#ffe08a' : '#ffffff88', on ? Math.sin(t * 8) * k : 0); }
   if (V.showCur && inMap(V.cur.x, V.cur.y)) frame(px(V.cur.x), py(V.cur.y), T, k, '#fff6dc', Math.sin(t * 5) * k);
   V.fx = V.fx.filter(f => { f.t0 = f.t0 ?? t; const a = (t - f.t0) * (ffwd ? 4 : OPT.spd) / f.d; if (a >= 1) return false; f.draw(a, px, py, k, T); return true; });
+}
+/* 扉が開くまで中の見えない部屋 */
+function veil([x0, y0, x1, y1], a, px, py, k) {
+  const x = px(x0), y = py(y0), w = px(x1 + 1) - x, h = py(y1 + 1) - y, X = x + w / 2, Y = y + h / 2; cx.save(); cx.globalAlpha = a; cx.fillStyle = '#17131f'; cx.fillRect(x, y, w, h);
+  const g = cx.createRadialGradient(X, Y, 4 * k, X, Y, w * 0.55); g.addColorStop(0, 'rgba(92,80,116,.42)'); g.addColorStop(1, 'rgba(92,80,116,0)'); cx.fillStyle = g; cx.fillRect(x, y, w, h);
+  cx.globalAlpha = a * 0.9; cx.fillStyle = '#d9cbb0'; cx.font = `${22 * k}px "Shippori Mincho B1",serif`; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.fillText('？', X, Y); cx.restore();
 }
 /* 増援の前触れ：足音の印（味方が立っていれば青＝阻止） */
 function steps(x, y, k, t, held) {

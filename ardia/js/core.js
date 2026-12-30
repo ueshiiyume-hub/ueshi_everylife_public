@@ -300,7 +300,11 @@ function attackTiles(u, r) {
 
 /* ---------- 視界（索敵マップ） ---------- */
 let VIS = null, visSig = '';
+/* 扉が一つも開いていない、中の見えない部屋の升か */
+const roomShut = (x, y) => (chap().rooms || []).some(({ a, d }) => x >= a[0] && y >= a[1] && x <= a[2] && y <= a[3] && d.every(([p, q]) => ter(p, q) === 'D'));
+const shutRooms = () => (chap().rooms || []).filter(({ a }) => roomShut(a[0], a[1]));
 function visible(x, y) {
+  if (roomShut(x, y)) return false;
   if (!S.fog) return true;
   const sig = S.units.map(u => u.on && !u.by && u.side !== 'e' ? u.x + ',' + u.y + (u.torch || 0) : '').join() + S.ch + S.turn + S.fog + (S.lit || 0);
   if (sig !== visSig || !VIS) {
@@ -587,7 +591,7 @@ function sightOf(u, x = u.x, y = u.y) {
   for (let i = 0; i < R; i++) { const n = []; for (const [a, b] of q) for (const [dx, dy] of DIRS) { const X = a + dx, Y = b + dy; if (inMap(X, Y) && !'#WD'.includes(ter(X, Y)) && !out.has(key(X, Y))) { out.add(key(X, Y)); n.push([X, Y]); } } q = n; }
   return out;
 }
-const watchers = () => !S.alarm && chap().stealth ? field('e').filter(u => (u.ai === 'guard' || u.ai === 'patrol') && !(u.stt && u.stt.k === 'sleep')) : [];
+const watchers = () => !S.alarm && chap().stealth ? field('e').filter(u => (u.ai === 'guard' || u.ai === 'patrol' || (u.ai === 'idle' && !roomShut(u.x, u.y))) && !(u.stt && u.stt.k === 'sleep')) : [];
 const nextPost = u => { if (u.ai !== 'patrol') return [u.x, u.y]; const q = u.rt[u.ri % u.rt.length]; return marchTo(u, [{ x: q[0], y: q[1] }], reach(u)) || [u.x, u.y]; };
 function sightSets() { const now = new Set(), nx = new Set(); for (const u of watchers()) { for (const k of sightOf(u)) now.add(k); if (u.ai === 'patrol') for (const k of sightOf(u, ...nextPost(u))) nx.add(k); } return { now, nx }; }
 function checkAlarm(point, fx) {
@@ -596,8 +600,8 @@ function checkAlarm(point, fx) {
   if (!why && point === 'e') { const g = field('e').find(u => u.hitT); if (g) why = { k: 'hit', g }; else if (S.turn >= c.bell) why = { k: 'bell' }; }
   if (!why) return;
   S.alarm = S.turn; for (const u of field('e')) if (['guard', 'patrol', 'idle'].includes(u.ai)) u.ai = u.boss ? 'hold' : 'atk';
-  for (const [x, y] of c.doors) if (ter(x, y) === 'D') setTer(x, y, '_');
-  fx.push({ k: 'alarm', why: why.k, x: why.g ? why.g.x : null, y: why.g ? why.g.y : null, s: c.s[why.k] });
+  const open = shutRooms(); for (const [x, y] of c.doors) if (ter(x, y) === 'D') setTer(x, y, '_');
+  fx.push({ k: 'alarm', open, why: why.k, x: why.g ? why.g.x : null, y: why.g ? why.g.y : null, s: c.s[why.k] });
 }
 /* ---- その場で動かす仕掛け（落石・灯籠・橋・門・祭壇など） ---- */
 const actDone = id => !!S.fired['a' + id];

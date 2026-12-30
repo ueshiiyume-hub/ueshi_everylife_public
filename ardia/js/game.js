@@ -11,7 +11,7 @@ const pack = () => JSON.stringify({ t: Date.now(), S });
 const parseSave = s => { try { const o = JSON.parse(s); return o && o.S && o.S.v === 1 ? o : null; } catch (e) { return null; } };
 const autosave = () => { store('auto', pack()); };
 const saveLabel = o => o ? `${CH[o.S.ch].t}「${CH[o.S.ch].n}」<small>${o.S.phase === 'p' ? `${o.S.turn}ターン目` : '出撃前'}　${o.S.hard ? '難関' : '通常'}${o.S.casual ? '・撤退' : ''}　${new Date(o.t).toLocaleString('ja-JP', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</small>` : '<span class="dim">空き</span>';
-function resetUI() { session++; stageReset(); ffwd = false; waiter = null; B.on = false; for (const i of ['hud', 'info', 'cmd', 'fc', 'tip', 'banner', 'battle', 'page', 'story', 'talk', 'toast']) $(i).hidden = true; $('modal').innerHTML = ''; $('modal').hidden = true; document.querySelectorAll('.tcard').forEach(e => e.remove()); Object.assign(V, { on: false, sel: null, move: null, atk: null, tgt: null, tiles: null, danger: null, sight: null, path: null, fx: [], ghosts: [], shake: 0, dangerOn: false, follow: false }); V.off.clear(); $('bDanger').classList.remove('on'); $('fade').classList.remove('on'); }
+function resetUI() { session++; V.veil = null; stageReset(); ffwd = false; waiter = null; B.on = false; for (const i of ['hud', 'info', 'cmd', 'fc', 'tip', 'banner', 'battle', 'page', 'story', 'talk', 'toast']) $(i).hidden = true; $('modal').innerHTML = ''; $('modal').hidden = true; document.querySelectorAll('.tcard').forEach(e => e.remove()); Object.assign(V, { on: false, sel: null, move: null, atk: null, tgt: null, tiles: null, danger: null, sight: null, path: null, fx: [], ghosts: [], shake: 0, dangerOn: false, follow: false }); V.off.clear(); $('bDanger').classList.remove('on'); $('fade').classList.remove('on'); }
 function loadState(o) {
   resetUI(); S = o.S; V.mapch = -1; VIS = null; turnStack = []; S.flags = S.flags || {};
   if (S.phase !== 'story' && (S.cv || 1) !== (chap().ver || 1)) { setupChapter(S.ch); autoDeploy(); S.phase = 'prep'; setTimeout(() => toast('この章は作り直されました。<br>出撃準備からやり直します。', 2600), 900); }
@@ -112,7 +112,7 @@ function calcDanger() { V.sight = chap().stealth && !S.alarm ? sightSets() : nul
 const hudOn = () => { $('hud').hidden = false; $('hTurn').textContent = S.phase === 'p' ? `${S.turn}ターン目` : '敵の番'; $('hObj').textContent = chap().stealth ? (S.alarm ? '見つかった！　右上の通用口から脱出' : `見つかっていない（見張りの交代まで${Math.max(0, chap().stealth.bell - S.turn)}）`) : chap().hud ? chap().hud() : S.obj.k === 'defend' ? `あと${Math.max(0, S.obj.t - S.turn + 1)}ターン守る` : S.obj.s; $('hudR').style.visibility = S.phase === 'p' ? '' : 'hidden'; };
 async function battleMain() {
   const c = chap(); Snd.bgm(c.bgm); $('page').hidden = true; V.on = true; V.showCur = true; resize(); const y0 = Uc('yuris'); if (y0) { centerOn(y0.x, y0.y); V.cur = { x: y0.x, y: y0.y }; } $('fade').classList.remove('on');
-  if (S.turn === 0) { S.turn = 1; const e = field('e').find(u => u.boss); await sleep(300); if (e && !S.fog) { await panTo(e.x, e.y, true); await sleep(500); await panTo(y0.x, y0.y, true); } await toast(`<span class="gold">勝利条件</span><br>${c.obj.s}<br><span class="dim" style="font-size:15px">敗北条件：${c.obj.l}</span>`, 2200); if (await startPlayer()) return; }
+  if (S.turn === 0) { S.turn = 1; const e = field('e').find(u => u.boss); await sleep(300); if (e && seen(e) && !S.fog) { await panTo(e.x, e.y, true); await sleep(500); await panTo(y0.x, y0.y, true); } await toast(`<span class="gold">勝利条件</span><br>${c.obj.s}<br><span class="dim" style="font-size:15px">敗北条件：${c.obj.l}</span>`, 2200); if (await startPlayer()) return; }
   else hudOn();
   while (true) {
     if (await playerPhase()) return; const pt = pairTick(); if (pt.length) { Snd.se('ok'); await toast(`<span class="gold">${pt.map(pairNames).join('<br>')}</span><br>次の野営で、二人の語らいができる`, 1300 + pt.length * 300); } if (await runEvents('e')) return; hudOff(); await playHook('e'); if (await ended()) return;
@@ -137,14 +137,22 @@ async function runEvents(side) {
 async function doSpawn(l) { await showSpawn(spawn(l)); }
 /* 章の仕掛けが返した出来事を順に見せる */
 const playHook = point => playFx(hook(point));
+const roomFoes = ({ a }) => field('e').filter(u => u.x >= a[0] && u.y >= a[1] && u.x <= a[2] && u.y <= a[3]);
+/* 閉じていた部屋の扉が開いたら、中を見せる。鐘が鳴って開いたとき（bell）は、兵が飛び出してくる */
+async function unveil(shut, bell) {
+  const l = shut.filter(({ a }) => !roomShut(a[0], a[1])); if (!l.length) return; V.veil = l.map(r => ({ r, k: 1 }));
+  for (const v of V.veil) { const { a } = v.r, n = roomFoes(v.r); await panTo(Math.round((a[0] + a[2]) / 2), a[3], true); Snd.se('door'); await tween(520, k => { v.k = 1 - k; }); if (n.length) { Snd.se('bad'); for (const u of n) popText(u.x, u.y, '！', '#ffd060', true); await sleep(420); if (!bell) await talk(v.r.s); } }
+  if (bell && l.some(r => roomFoes(r).length)) await toast('閉まっていた扉が開き、<br>中から敵が飛び出してきた！', 1300); V.veil = null;
+}
 async function playFx(fx) {
+  const bell = fx.find(f => f.k === 'alarm'); if (bell && bell.open.length) V.veil = bell.open.map(r => ({ r, k: 1 }));
   if (!fx.length) return; const hud = !$('hud').hidden;
   for (const f of fx) {
     if (f.k === 'spawn') { if (f.boss) Snd.bgm('boss'); await showSpawn(f.u); }
     else if (f.k === 'talk') { hudOff(); await talk(f.s, f.A ? { A: f.A } : undefined); }
     else if (f.k === 'toast') { Snd.se('ok'); await toast(f.s, 1700); }
     else if (f.k === 'block') { await panTo(f.x, f.y); sparkle(f.x, f.y, '#a0c8ff', 14); popText(f.x, f.y, '阻止！', '#bfe0ff', true); Snd.se('miss'); await sleep(500); if (f.s) await toast(f.s, 1700); }
-    else if (f.k === 'alarm') { hudOff(); V.sight = null; if (f.x !== null) { await panTo(f.x, f.y, true); popText(f.x, f.y, '！', '#ffd060', true); } Snd.se('bell'); V.shake = 5; await sleep(420); V.shake = 0; await talk(f.s); await banner('警鐘', '見つかった！', '#a8402c'); }
+    else if (f.k === 'alarm') { hudOff(); V.sight = null; if (f.x !== null) { await panTo(f.x, f.y, true); popText(f.x, f.y, '！', '#ffd060', true); } Snd.se('bell'); V.shake = 5; await sleep(420); V.shake = 0; await talk(f.s); await banner('警鐘', '見つかった！', '#a8402c'); await unveil(f.open, true); }
     else if (f.k === 'map') { await panTo(f.x, f.y, true); Snd.se(f.se || 'crash'); V.shake = f.se ? 0 : 5; sparkle(f.x, f.y, f.col || '#d8c8a8', 18); await sleep(520); V.shake = 0; }
     else if (f.k === 'join') { const u = U(f.uid); await panTo(u.x, u.y, true); sparkle(u.x, u.y, '#a0c8ff', 20); Snd.se('light'); await sleep(350); if (D.chars[u.id]) await joinCard(u.id); }
     else if (f.k === 'dmg') { Snd.se('crash'); V.shake = 7; for (const q of f.l) { const u = U(q.uid); sparkle(u.x, u.y, '#c8b898', 12); popText(u.x, u.y, '-' + q.v, u.side === 'e' ? '#ffd080' : '#ff9070'); } await sleep(800); V.shake = 0; }
@@ -180,7 +188,7 @@ async function playerPhase() {
 async function fieldMenu(at) {
   const v = await cmdMenu([{ l: '部隊一覧', v: 'units' }, { l: '戦況', v: 'obj' }, { l: '巻き戻し', v: 'rew', s: `残り${S.rew}`, dis: !S.rew || !turnStack.length }, { l: '設定', v: 'set' }, { l: '遊び方', v: 'help' }, { l: '中断して題字へ', v: 'quit' }, { l: 'ターン終了', v: 'end' }], null, at ? D.terrain[ter(at.x, at.y)].n : 'メニュー');
   if (v === 'units') await unitList(); else if (v === 'set') await settingsUI(); else if (v === 'help') await helpUI(); else if (v === 'end') setTimeout(() => emit({ t: 'end' }), 0);
-  else if (v === 'obj') await ask(`<h2>${chap().t}　${chap().n}</h2><dl class="kv"><dt>勝利</dt><dd>${S.obj.s}</dd><dt>敗北</dt><dd>${S.obj.l}</dd><dt>ターン</dt><dd>${S.turn}</dd><dt>自軍</dt><dd>${field('p').length}人　指揮★${leadOf('p')}（命中・回避+${leadOf('p') * 3}）</dd><dt>敵軍</dt><dd>${S.fog ? '霧で分からない' : field('e').length + '人'}　指揮★${leadOf('e')}（命中・回避+${leadOf('e') * 3}）</dd><dt>軍資金</dt><dd>${S.gold.toLocaleString()} G</dd></dl>`, ['閉じる']);
+  else if (v === 'obj') await ask(`<h2>${chap().t}　${chap().n}</h2><dl class="kv"><dt>勝利</dt><dd>${S.obj.s}</dd><dt>敗北</dt><dd>${S.obj.l}</dd><dt>ターン</dt><dd>${S.turn}</dd><dt>自軍</dt><dd>${field('p').length}人　指揮★${leadOf('p')}（命中・回避+${leadOf('p') * 3}）</dd><dt>敵軍</dt><dd>${S.fog ? '霧で分からない' : field('e').filter(seen).length + '人' + (field('e').every(seen) ? '' : '＋見えない部屋の中')}　指揮★${leadOf('e')}（命中・回避+${leadOf('e') * 3}）</dd><dt>軍資金</dt><dd>${S.gold.toLocaleString()} G</dd></dl>`, ['閉じる']);
   else if (v === 'rew') await rewind(); else if (v === 'quit') { autosave(); await fade(true); titleScreen(); return never(); } return false;
 }
 async function rewind(lost) {
@@ -243,7 +251,7 @@ async function actions(u, o) {
     else if (v === 'dance') { const t = await pickUnit(danceTargets(u), '誰を励ます？'); if (t) { Snd.se('dance'); for (let i = 0; i < 4; i++) { sparkle(u.x, u.y, ['#ffb0c8', '#ffe890'][i % 2], 10); V.off.set(u.uid, { x: u.x, y: u.y, face: i % 2 ? 1 : -1, jump: 3 }); await sleep(170); } V.off.delete(u.uid); t.act = false; sparkle(t.x, t.y, '#ffe890', 20); u.ft++; await xpUI(addExp(u, 16)); return 'acted'; } }
     else if (v === 'visit') { const k = u.x + ',' + u.y; hudOff(); Snd.se('door'); await talk(vis.s, { A: u.id }); S.fired['v' + k] = 1; if (here === 'V') setTer(u.x, u.y, 'v'); if (vis.gold) { S.gold += vis.gold; Snd.se('gold'); await toast(`<span class="gold">${vis.gold} G</span>を受け取った`, 1100); } if (vis.item) await gainItem(u, vis.item); if (vis.join) { const n = joinAt(vis.join, u.x, u.y); Snd.jingle('join'); sparkle(n.x, n.y, '#a0c8ff', 20); await toast(`<span class="gold">${n.n}</span>が仲間になった！`, 1300); } hudOn(); return 'acted'; }
     else if (v === 'shop') { await shopUI(c.shops[u.x + ',' + u.y], u); locked = true; }
-    else if (v === 'door' || v === 'chest') { const [x, y] = v === 'door' ? (drs.length > 1 ? await pickTile(drs, 'どの扉を開ける？') || [] : drs[0]) : [u.x, u.y]; if (x === undefined) continue; const ki = keyItem(u, v); spend(u, ki); Snd.se('door'); if (v === 'door') { setTer(x, y, '_'); await sleep(420); if (hasSk(u, 'steal')) { u.ft++; await xpUI(addExp(u, 8)); } } else { setTer(x, y, 'o'); await sleep(300); await gainItem(u, c.chests[x + ',' + y]); if (hasSk(u, 'steal')) { u.ft++; await xpUI(addExp(u, 12)); } } return 'acted'; }
+    else if (v === 'door' || v === 'chest') { const [x, y] = v === 'door' ? (drs.length > 1 ? await pickTile(drs, 'どの扉を開ける？') || [] : drs[0]) : [u.x, u.y]; if (x === undefined) continue; const ki = keyItem(u, v); spend(u, ki); Snd.se('door'); if (v === 'door') { const shut = shutRooms(); setTer(x, y, '_'); await unveil(shut); await sleep(420); if (hasSk(u, 'steal')) { u.ft++; await xpUI(addExp(u, 8)); } } else { setTer(x, y, 'o'); await sleep(300); await gainItem(u, c.chests[x + ',' + y]); if (hasSk(u, 'steal')) { u.ft++; await xpUI(addExp(u, 12)); } } return 'acted'; }
     else if (v === 'loot') { if (await tradeUI(u, carry, true)) locked = true; } else if (v === 'free') { if (await ask(`<p>${carry.n}を放します。${carry.it.length ? '<br><span class="red">まだ持ち物が残っています。</span>' : ''}</p>`, ['放す', 'やめる']) === 0) { release(u); Snd.se('ok'); await toast(`${carry.n}は武器を捨てて去っていった`, 1000); locked = true; } }
     else if (v === 'drop') { const t = await pickTile(freeAround(u, carry), 'どこに降ろす？'); if (t) { dropUnit(u, ...t); Snd.se('step'); return 'acted'; } } else if (v === 'resc') { const t = await pickUnit(rescueTargets(u), '誰を担ぐ？'); if (t) { rescue(u, t); Snd.se('ok'); return 'acted'; } }
     else if (v === 'give') { const t = await pickUnit(giveTargets(u), '誰に預ける？'); if (t) { handOver(u, t); Snd.se('ok'); locked = true; } } else if (v === 'take') { const t = await pickUnit(takeTargets(u), '誰から引き取る？'); if (t) { handOver(t, u); Snd.se('ok'); locked = true; } }
