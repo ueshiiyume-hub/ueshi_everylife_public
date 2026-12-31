@@ -65,25 +65,39 @@ async function playStrike(q, t, e, log) {
   if (e.broke) { btext(q.x, GY - 48, e.broke + 'が壊れた', '#ffb090', 12); await sleep(420); }
   await sleep((e.crit ? 230 : 110) * fast);
 }
+/* 敵将との戦い。初めて刃を交えるときに一度だけ、肩書きと名を大きく出す */
+const camTo = (q, z, d) => { B.cam = { u: q, x: q.x, y: GY - 36, z, d, k: 0 }; return tween(260, k => { B.cam.k = k * (2 - k); }); };
+const camOff = ms => { const k0 = B.cam ? B.cam.k : 0; return tween(ms, k => { if (B.cam) B.cam.k = k0 * (1 - k * k * (3 - 2 * k)); }).then(() => { B.cam = null; }); };
+async function bossName(q) {
+  const c = D.chars[q.u.id] || {}, el = document.createElement('div'); el.id = 'bname'; el.innerHTML = `<p>${c.tt || D.classes[q.u.cls].n}</p><h1>${q.u.n}</h1><hr>`; $('battle').append(el);
+  Snd.se('name'); await camTo(q, 0.34, 0.8); await sleep(1250); el.classList.add('out'); await camOff(260); el.remove();
+}
+/* 敵将へのとどめ。曲を消し、当たった瞬間から時間をゆっくり流す。motion.js の playStrike から呼ぶ */
+async function finish(q) { Snd.hush(1); Snd.se('finish'); SLOW = 0.2; B.cam = { u: q, x: q.x, y: GY - 34, z: 0.42, d: 0.82, k: 0 }; await tween(45, k => { B.cam.k = k * (2 - k); }); await sleep(90); SLOW = 0.75; }
+/* 倒れた敵将が、火の粉になって消える */
+async function lastBreath(q) {
+  SLOW = 1; Snd.se('ash'); const x = q.x, m = q.u.mt; bfx(1.9, (a, g) => { for (let i = 0; i < 46; i++) { const h = hash(i, 201), v = (a * 1.5 - h * 0.5); if (v <= 0 || v >= 1) continue; g.globalAlpha = Math.sin(v * Math.PI) * 0.9; g.fillStyle = i % 4 ? '#f0a45a' : '#ffe2a8'; const r = 0.6 + hash(i, 202) * 1.1; g.beginPath(); g.arc(x + (hash(i, 203) - 0.5) * (m ? 70 : 40) + Math.sin(v * 5 + i) * 5, GY - hash(i, 204) * (m ? 56 : 34) - v * v * 60, r, 0, 7); g.fill(); } });
+  await sleep(220); await tween(850, k => { q.alpha = 1 - k; }); await camOff(300);
+}
 async function battleScene(log, a, d, f) {
   const pr = a.side !== 'e' ? a : d; const L = pr === a ? d : a, far = log.n >= 2 ? 78 : 62; const qa = actor(a, log.wa, a === L ? 160 - far : 160 + far, a === L ? 1 : -1, log.hpA), qd = actor(d, log.wd || (eqw(d) ? eqw(d).id : null), d === L ? 160 - far : 160 + far, d === L ? 1 : -1, log.hpD); qa.x0 = qa.x; qd.x0 = qd.x;
-  B.a = qa; B.d = qd; B.fx = []; B.shake = B.flash = 0; B.zoom = 1; B.bg = bgFor();
+  SLOW = 1; B.cam = null; B.a = qa; B.d = qd; B.fx = []; B.shake = B.flash = 0; B.zoom = 1; B.bg = bgFor();
   const pan = (q, c, fc_, w) => `<div class="side ${c}"><div class="l1"><span class="${q.u.side === 'e' ? 'red' : q.u.side === 'n' ? 'green' : 'blue'}">${q.u.n}</span><span class="dim">${w ? D.items[w].n : '―'}</span></div><div class="l2"><span class="hpv">${q.hp}</span><div class="bar${q.hp / q.u.st.hp <= 0.25 ? ' lo' : ''}"><i style="width:${q.hp / q.u.st.hp * 100}%"></i></div></div><div class="l3">${fc_ ? `<span>命中 <b>${fc_.hit}</b></span><span>威力 <b>${fc_.dmg}</b></span><span>必殺 <b>${fc_.crit}</b></span>` : '<span>反撃できない</span>'}</div></div>`;
   $('bui').innerHTML = pan(L === a ? qa : qd, 'e', L === a ? f.a : f.d, L === a ? log.wa : qd.wid) + pan(L === a ? qd : qa, 'p', L === a ? f.d : f.a, L === a ? qd.wid : log.wa) + '<span id="bskip">タップで早送り</span>';
   const pm = Snd.now; $('battle').hidden = false; B.on = true; requestAnimationFrame(bdraw); $('battle').onclick = () => { ffwd = true; };
-  Snd.bgm(a.boss || d.boss ? 'boss' : 'battle'); await sleep(420); let i = 0; if (log.vantage) { blabel(qd, D.skills.vantage.n); await sleep(420); }
+  Snd.bgm(a.boss || d.boss ? 'boss' : 'battle'); await sleep(420); let i = 0; const bq = a.boss ? qa : d.boss ? qd : null; if (bq && !S.fired['nm' + bq.u.id]) { S.fired['nm' + bq.u.id] = 1; await bossName(bq); } const fin = bq && log.killed === bq.u.uid ? log.ev.length - 1 : -1; if (log.vantage) { blabel(qd, D.skills.vantage.n); await sleep(420); }
   if (log.instant) { await moveA(qa, { ...POSE[qa.k].i, leg: 8 }, 320, qd.x - qa.dir * 30); }
-  for (const e of log.ev) { if (log.charge === i) { blabel(qa, D.skills.charge.n); await sleep(420); } const q = e.a ? qa : qd, t = e.a ? qd : qa, nx = log.ev[i + 1]; await playStrike(q, t, e, log); q.combo = nx && nx.a === e.a; if (!q.combo) await moveA(q, POSE[q.k].i, 190, q.x0); i++; }
+  for (const e of log.ev) { if (log.charge === i) { blabel(qa, D.skills.charge.n); await sleep(420); } const q = e.a ? qa : qd, t = e.a ? qd : qa, nx = log.ev[i + 1]; await playStrike(q, t, i === fin ? { ...e, fin: 1 } : e, log); q.combo = nx && nx.a === e.a; if (!q.combo) await moveA(q, POSE[q.k].i, 190, q.x0); i++; }
   const loser = log.killed ? (log.killed === a.uid ? qa : qd) : null;
-  if (loser) { Snd.se('die'); const x0 = loser.x; await tween(520, k => { loser.alpha = 1 - k; loser.flash = k < 0.3; loser.x = x0 - loser.dir * k * 8; }); }
+  if (loser && fin >= 0) await lastBreath(loser); else if (loser) { Snd.se('die'); const x0 = loser.x; await tween(520, k => { loser.alpha = 1 - k; loser.flash = k < 0.3; loser.x = x0 - loser.dir * k * 8; }); }
   if (log.captured) { Snd.se('ok'); btext(160, 60, '捕獲！', '#ffe08a', 26); await tween(380, k => { qd.pose = lerpPose(qd.pose, { arm: 80, wa: 60, lean: 26, dy: 5 }, k * 0.5); }); await sleep(420); }
-  await sleep(300); ffwd = false; B.on = false; $('battle').hidden = true; if (pm) Snd.bgm(pm);
+  SLOW = 1; await sleep(300); ffwd = false; B.on = false; B.cam = null; $('battle').hidden = true; if (pm) Snd.bgm(pm);
 }
 /* マップ上での簡易戦闘 */
 async function battleMap(log, a, d) {
   const oa = { x: a.x, y: a.y, hp: log.hpA }, od = { x: d.x, y: d.y, hp: log.hpD }; V.off.set(a.uid, oa); V.off.set(d.uid, od); if (!a.on) V.ghosts.push({ u: a }); if (!d.on || d.by) V.ghosts.push({ u: d }); await sleep(120);
   for (const e of log.ev) { const q = e.a ? oa : od, t = e.a ? od : oa, u = e.a ? a : d, x0 = u.x, y0 = u.y, l = Math.hypot(t.x - x0, t.y - y0) || 1, mx = (t.x - x0) / l * 0.32, my = (t.y - y0) / l * 0.32; const w = D.items[e.a ? log.wa : log.wd]; if (t.x !== x0) q.face = Math.sign(t.x - x0); for (const s of e.sk) popText(['shield', 'miracle'].includes(s) ? t.x : q.x, (['shield', 'miracle'].includes(s) ? t.y : q.y) - 0.4, D.skills[s].n, '#ffd070'); if (D.MAGIC[w.t]) { sparkle(t.x, t.y, { fire: '#ffb050', light: '#fff4b0', dark: '#b080ff' }[w.t], 18); Snd.se(w.t); } else Snd.se('swing'); await tween(90, k => { q.x = x0 + mx * k; q.y = y0 + my * k; });
     if (e.hit) { Snd.se(e.crit ? 'crit' : e.dmg ? 'hit' : 'clang'); popText(t.x, t.y, e.dmg ? String(e.dmg) : '無効', e.crit ? '#ffd060' : '#fff', e.crit); t.flash = 1; if (e.crit) V.shake = 5; setTimeout(() => { t.flash = 0; V.shake = 0; }, 110); (e.a ? od : oa).hp = e.a ? e.hpD : e.hpA; if (e.heal) { q.hp = e.a ? e.hpA : e.hpD; popText(q.x, q.y, '+' + e.heal, '#90f0b0'); } } else { Snd.se('miss'); popText(t.x, t.y, 'MISS', '#c0d0e0'); } await tween(110, k => { q.x = x0 + mx * (1 - k); q.y = y0 + my * (1 - k); }); await sleep(210); }
-  if (log.killed) { const o = log.killed === a.uid ? oa : od; Snd.se('die'); await tween(380, k => { o.alpha = 1 - k; o.jump = -k * 2; }); } if (log.captured) { Snd.se('ok'); popText(d.x, d.y, '捕獲！', '#ffe08a', true); await sleep(480); }
+  const bk = log.killed && [a, d].find(u => u.uid === log.killed && u.boss); if (bk) await bossFall(bk, bk === a ? oa : od); else if (log.killed) { const o = log.killed === a.uid ? oa : od; Snd.se('die'); await tween(380, k => { o.alpha = 1 - k; o.jump = -k * 2; }); } if (log.captured) { Snd.se('ok'); popText(d.x, d.y, '捕獲！', '#ffe08a', true); await sleep(480); }
   V.off.delete(a.uid); V.off.delete(d.uid); V.ghosts = [];
 }

@@ -20,6 +20,7 @@
 | `../art/maps.js` | 切り分けた部品の表（`cut.js` が書き出す） |
 | `../art/faces/` | 取り込み済みの顔。元画像は ChatGPT の作成（`codex/portrait-prototypes` の `incoming/`）。ゲームで使用中 |
 | `takechip.js` `footsword.py` | 地図の駒の絵を `../art/chips/` に入れる。降りた4人の槍を剣に持ち替えさせる |
+| `daylight.py` | 夜明けの街の絵から、日の出前と朝の絵を作る（結末で使う） |
 | `take.js` | 届いた画像を共通の枠に合わせて `../art/faces/` に入れる |
 | `sheet.js` | 顔・戦闘・駒を並べた確認用の1枚を作る |
 | `review.js` | 届いた顔の受け入れ確認。上の並びと実際の画面を1枚にまとめる |

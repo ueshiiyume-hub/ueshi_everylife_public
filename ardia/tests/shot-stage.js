@@ -1,6 +1,6 @@
 // 章ごとの見せ場を撮る。 node shot-stage.js 出力先 [幅 高さ] [名前...]　連続写真（名前.png）を作る。VIDEO=1 で動画（名前.webm）も残す
 const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path'), root = path.resolve(__dirname, '..');
-const [out, w = 1280, h = 720, ...pick] = process.argv.slice(2), W = +w, H = +h, MT = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.webp': 'image/webp' };
+const [out, w = 1280, h = 720, ...pick] = process.argv.slice(2), W = +w, H = +h, MT = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.webp': 'image/webp', '.mp3': 'audio/mpeg' };
 const { L, begin } = require('./scenes.js');
 (async () => {
   const sv = http.createServer((q, r) => { const f = path.join(root, decodeURIComponent(q.url.split('?')[0]).replace(/\/$/, '/index.html')); if (!f.startsWith(root) || !fs.existsSync(f)) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'content-type': MT[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(r); }).listen(0); await new Promise(k => sv.once('listening', k)); fs.mkdirSync(out, { recursive: true });

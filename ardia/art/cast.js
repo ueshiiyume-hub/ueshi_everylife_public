@@ -47,7 +47,7 @@ const SUBFACE={volg:'volg',zahak:'zahak',jilda:'jilda',dreize:'dreize',heidel:'h
 /* 取り込みと確認が済んだ人だけを読み込む。ほかは以前の顔の色を寄せて使う */
 const SUBDONE=['volg','goz','zahak','jilda','dreize','heidel','igna','kelben','bazl','taxman','vet','pow','tobi','cal','host1','host2','host3','elder','soldierE','oldwoman','woman','man','child','merchant','soldierB','mageE','darkE'];
 /* 会話の背景。取り込みが済んだ場面だけを読み込む。ほかは以前の絵の色を寄せて使う */
-const BGALL=['dusk','camp','village','valley','dungeon','forest','river','castle','waterway','plain','capital','dawn'],BGDONE=[...BGALL];
+const BGALL=['dusk','camp','village','valley','dungeon','forest','river','castle','waterway','plain','capital','dawn'],BGDONE=[...BGALL,'early','morning'];
 /* 題字の画面の絵（横長と縦長）。両方を取り込んだら true。それまでは以前の絵 */
 const TITLEART=true;
 /* 地図の駒の絵（斜め前と斜め後ろ）が取り込んである人物と兵種。false にすると、横向きの体を縮めた以前の駒に戻る */

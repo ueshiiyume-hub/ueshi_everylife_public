@@ -21,6 +21,14 @@ const L = {
   altar1: [7, [3, 6], act('alW'), 4600],
   altar3: [7, [22, 13], act('alC', `S.fired.aalW=S.fired.aalE=1`), 3800],
   dawn8: [7, [12, 4], `S.fired.aalW=S.fired.aalE=S.fired.aalC=1;await sleep(400);await dawnBreak();await banner('勝利','18ターンで達成','#b8862c')`, 5000],
+  // 敵将との戦い：名乗りと、とどめ
+  boss: [0, [3, 8], `OPT.anim='full';const u=Uc('yuris'),b=S.units.find(o=>o.boss);b.cry='';b.death='';b.on=true;Object.assign(u,{x:b.x,y:b.y+1});Object.assign(u.st,{skl:70,spd:40});b.hp=14;b.st.lck=0;b.st.spd=1;VIS=null;centerOn(b.x,b.y);await sleep(200);await doFight(u,b,weaponsOf(u)[0])`, 9500],
+  bossmap: [5, [3, 8], `const u=Uc('yuris'),b=S.units.find(o=>o.boss);b.cry='';b.death='';b.on=true;Object.assign(u,{x:b.x,y:b.y+1});Object.assign(u.st,{skl:70,spd:40});b.hp=1;b.st.lck=0;b.st.spd=1;VIS=null;centerOn(b.x,b.y);await sleep(200);await doFight(u,b,weaponsOf(u)[0])`, 5500],
+  // 夜の窓明かり（四章はともっている。終章は暗い）
+  night4: [3, [3, 4], `centerOn(4,4);await sleep(2500)`, 2500],
+  night8: [7, [3, 13], `centerOn(3,14);S.fired['v1,12']=1;await sleep(2500)`, 2500],
+  // 結末の空
+  end: [7, [12, 4], `$('story').hidden=false;V.on=false;const s=chap().post,w=talk(s.slice(s.indexOf('@se toll')),{bg:'dawn'});skyTalk();SUN.p=.5;SUN.lamp=.001;const m=setInterval(()=>$('talk').click(),1500);await w;clearInterval(m);await endingScreen();const p=$('page');for(let i=0;i<=60;i++){p.scrollTop=(p.scrollHeight-p.clientHeight)*i/60;await sleep(100)}await sleep(3500);resetUI();titleScreen()`, 26000],
   sword7: [6, [5, 9], `window.S&&0;const s=chap().post;await talk(s.slice(s.indexOf('gareth|殿下。この剣')),{bg:'plain'})`, 6500],
 };
 /* その章を始めて、主人公を升に立たせる */

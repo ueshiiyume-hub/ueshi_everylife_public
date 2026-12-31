@@ -9,9 +9,10 @@ const saveOpt = () => { try { localStorage.setItem('ardia.opt', JSON.stringify(O
 const CALM = matchMedia('(prefers-reduced-motion:reduce)').matches;
 
 /* session が変わると、待機中の非同期処理はそのまま打ち切られる */
-let session = 0, ffwd = false;
-const sleep = ms => new Promise(r => { const s = session; setTimeout(() => { if (s === session) r(); }, ms / (ffwd ? 6 : OPT.spd)); });
-function tween(ms, fn) { const s = session; return new Promise(r => { let t0 = null, el = 0; const f = t => { if (s !== session) return; if (t0 !== null) el += (t - t0) * (ffwd ? 6 : OPT.spd); t0 = t; const k = Math.min(1, el / ms); fn(k); if (k < 1) requestAnimationFrame(f); else r(); }; requestAnimationFrame(f); }); }
+let session = 0, ffwd = false, SLOW = 1; // SLOW は、とどめの一瞬だけ時間を遅くする割合
+const rate = () => ffwd ? 6 : OPT.spd * SLOW;
+const sleep = ms => new Promise(r => { const s = session; setTimeout(() => { if (s === session) r(); }, ms / rate()); });
+function tween(ms, fn) { const s = session; return new Promise(r => { let t0 = null, el = 0; const f = t => { if (s !== session) return; if (t0 !== null) el += (t - t0) * rate(); t0 = t; const k = Math.min(1, el / ms); fn(k); if (k < 1) requestAnimationFrame(f); else r(); }; requestAnimationFrame(f); }); }
 
 const V = { on: false, k: 2, x: 0, y: 0, cur: { x: 0, y: 0 }, sel: null, move: null, atk: null, tgt: null, tiles: null, danger: null, path: null, off: new Map(), fx: [], ghosts: [], layer: [], shake: 0, map: null, mapv: -1, mapch: -1, W: 0, H: 0, dpr: 1, showCur: true };
 const cv = $('map'), cx = cv.getContext('2d', { alpha: false });
@@ -47,10 +48,11 @@ function buildIfNeeded() {
 }
 /* ---------- 描画 ---------- */
 function draw(now) {
-  requestAnimationFrame(draw); if (!V.on || !S || !S.map || B.on && ART.on) return; // 戦闘中は隠れているので描かない
+  requestAnimationFrame(draw); if (!V.on && V.nt) { V.nt = 0; Snd.near(0); } if (!V.on || !S || !S.map || B.on && ART.on) return; // 戦闘中は隠れているので描かない
   buildIfNeeded(); const T = ts(), t = now / 1000, k = V.k; cx.imageSmoothingEnabled = false; cx.setTransform(1, 0, 0, 1, 0, 0); cx.fillStyle = S.indoor ? '#1d1a24' : '#12231f'; cx.fillRect(0, 0, V.W, V.H);
   const shx = V.shake ? Math.round((Math.random() - 0.5) * V.shake * k) : 0, X0 = Math.round(-V.x) + shx, Y0 = Math.round(-V.y) + (V.shake ? Math.round((Math.random() - 0.5) * V.shake * k) : 0);
   const mz0 = V.map.z || 1; cx.imageSmoothingEnabled = mz0 > 1; cx.drawImage(V.map, X0, Y0, V.map.width / mz0 * k, V.map.height / mz0 * k); cx.imageSmoothingEnabled = false; const px = x => X0 + x * T, py = y => Y0 + y * T; if (V.heaven) heaven(Y0, T, V.heaven);
+  if (t - (V.nt || 0) > 0.5 || t < V.nt) { V.nt = t; let n = 0; for (const [x, y] of V.waters) { const X = px(x), Y = py(y); if (X > -T && X < V.W && Y > -T && Y < V.H) n++; } Snd.near(chap().amb === 'water' ? 0 : Math.min(1, n * T * T / (V.W * V.H) * 5) * 0.8); }
   // 水のきらめき
   if (!CALM) for (const [x, y] of V.waters) { const h = hash(x, y, 40), p = (t * 0.35 + h) % 1; if (p < 0.5) { cx.fillStyle = `rgba(225,240,240,${0.5 * Math.sin(p * 2 * Math.PI)})`; const wx = px(x) + (6 + h * 12) * k, wy = py(y) + (8 + hash(x, y, 41) * 16) * k; if (mz0 > 1) { cx.beginPath(); cx.ellipse(wx + 4 * k, wy, 4.4 * k, 0.55 * k, 0, 0, 7); cx.fill(); } else cx.fillRect(wx + 2 * k, wy, 6 * k, k); } }
   const paint = (set, col, edge) => { if (!set) return; for (const q of set) { const x = q % 64, y = q >> 6; cx.fillStyle = col; cx.fillRect(px(x) + k, py(y) + k, T - 2 * k, T - 2 * k); if (edge) { cx.fillStyle = edge; for (const [dx, dy, a, b, w, h] of [[0, -1, 0, 0, T, k * 2], [0, 1, 0, T - 2 * k, T, k * 2], [-1, 0, 0, 0, 2 * k, T], [1, 0, T - 2 * k, 0, 2 * k, T]]) if (!set.has(key(x + dx, y + dy)) || x + dx < 0) cx.fillRect(px(x) + a, py(y) + b, w, h); } } };

@@ -221,3 +221,12 @@ button.irow:hover:not(:disabled),.irow.on{border-color:var(--gold);background:#d
 @media(max-height:480px) and (min-aspect-ratio:4/5){picture~.title nav{grid-template-columns:1fr 1fr}picture~.title nav .btn{grid-column:1/-1}picture~.title nav [data-a=help],picture~.title nav [data-a=set]{grid-column:auto}}
 /* 王剣の場面（会話の背景の上、顔と文の下） */
 .scn{position:absolute;inset:0}.scn canvas{display:block}
+
+/* 敵将の名乗り（戦闘の場面） */
+#bname{grid-area:1/1;align-self:center;justify-self:center;width:min(100vw,calc(100vh*16/9 - 60px),1120px);padding:0 5% 9% 41%;pointer-events:none;color:#fff3d6;text-shadow:0 2px 6px #000c;animation:bnm .32s cubic-bezier(.2,.8,.3,1)}
+#bname p{font-size:clamp(14px,2.1vw,22px);color:#f0c79a;margin:0;text-wrap:balance;word-break:auto-phrase}#bname h1{font:800 clamp(38px,7.6vw,86px)/1.25 "Shippori Mincho B1",serif;letter-spacing:.06em;margin:0}
+#bname hr{border:0;height:3px;margin:6px 0 0;background:linear-gradient(90deg,#c2503c 70%,transparent);transform-origin:0 0;animation:bnl .5s .12s ease-out both}#bname.out{opacity:0;transition:opacity .22s}
+@keyframes bnm{from{opacity:0;transform:translateX(26px)}}@keyframes bnl{from{transform:scaleX(0)}}
+@media(prefers-reduced-motion:reduce){#bname,#bname hr{animation:none}}
+/* 結末：朝の明るい空の上でも読めるように */
+.end .mid{justify-self:center;padding:16px 34px;background:#e9dfc8ee;color:var(--ink);text-shadow:none;border-radius:2px}.end>div:not(.mid)>h1,.end>div:not(.bond):not(.ep):not(.mid)>p{text-shadow:0 0 3px #20140c,0 2px 10px #20140ccc,0 0 22px #20140c99}

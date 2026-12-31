@@ -5,19 +5,21 @@
  * ============================================================ */
 /* ---------- 会話の合図 ----------
  * 会話文の中に「@合図 値」だけの行を書く。返した数はミリ秒の間（ま）
- * @sword（王剣の場面。3秒）　@bgm 曲名　@quiet（曲を消す）　@se 効果音　@amb 環境音|off　@look red|dawn|dark|off　@wait ミリ秒　@shock（揺れと敵の曲） */
-const LOOKS = ['red', 'dawn', 'dark'], AMB_OF = { camp: 'fire', forest: 'wind', plain: 'wind', capital: 'wind', valley: 'wind', river: 'water', dungeon: 'drip', dusk: 'night' };
+ * @sword（王剣の場面。3秒）　@bgm 曲名　@quiet（曲を消す）　@se 効果音　@amb 環境音|off　@look red|dawn|dark|off　@wait ミリ秒　@shock（揺れと敵の曲）　@lamps（結末で、街の窓に明かりがともる） */
+const LOOKS = ['red', 'dawn', 'dark'], AMB_OF = { camp: 'fire', village: 'field', forest: 'night', plain: 'wind', capital: 'wind', valley: 'wind', river: 'water', dungeon: 'drip', castle: 'hall', dusk: 'night', dawn: 'field' };
 const look = k => { $('sbg').className = LOOKS.includes(k) ? 'look-' + k : ''; };
 const CUE = {
   bgm: k => Snd.bgm(k), quiet: () => Snd.hush(1), se: k => Snd.se(k), amb: k => Snd.amb(k === 'off' ? null : k), look, wait: n => +n || 900, sword: () => { swordScene(); return 3000; },
-  shock: () => { Snd.se('crash'); Snd.bgm('enemy'); if (!CALM && $('app').animate) $('app').animate([{ transform: 'translate(0,0)' }, { transform: 'translate(-9px,5px)' }, { transform: 'translate(8px,-5px)' }, { transform: 'translate(0,0)' }], { duration: 320 }); },
+  lamps: () => { SUN.lamp = 0.001; }, shock: () => { Snd.se('crash'); Snd.bgm('enemy'); if (!CALM && $('app').animate) $('app').animate([{ transform: 'translate(0,0)' }, { transform: 'translate(-9px,5px)' }, { transform: 'translate(8px,-5px)' }, { transform: 'translate(0,0)' }], { duration: 320 }); },
 };
 function cue(line) { const [k, v] = line.slice(1).split(' '), r = CUE[k] && CUE[k](v); return k === 'wait' || k === 'sword' ? r : 0; }
 const sceneOff = () => document.querySelectorAll('.scn').forEach(e => e.remove());
+/* 地図の上で流れる環境音。章に amb があればそれを、なければ場所で決める */
+const MAPAMB = { village: 'field', valley: 'wind', dungeon: 'drip', forest: 'night', river: 'field', castle: 'hall', plain: 'wind', capital: 'wind' }, mapAmb = () => chap().amb || MAPAMB[chap().scene] || null;
 /* 会話の始めと終わり。終わったら、変えた曲と音を元に戻す（章の前の会話は、次の画面が曲を決める） */
 function stageTalk(bg) {
   const m = Snd.now, st = S && S.phase; let used = 0; if (bg) { look(); Snd.amb(AMB_OF[bg] || null); }
-  return { cue(l) { if (/^@(bgm|shock)/.test(l)) used = 1; return cue(l); }, end() { sceneOff(); Snd.hush(0); if (bg) Snd.amb(null); if (used && st !== 'story' && Snd.now !== m) Snd.bgm(m); } };
+  return { cue(l) { if (/^@(bgm|shock)/.test(l)) used = 1; return cue(l); }, end() { sceneOff(); Snd.hush(0); if (bg || V.on) Snd.amb(V.on ? mapAmb() : null); if (used && st !== 'story' && Snd.now !== m) Snd.bgm(m); } };
 }
 /* ---------- 地図の上の演出 ---------- */
 const css = v => v / V.dpr;
@@ -35,7 +37,7 @@ const RUIN = { v: -1, c: -1, l: [] };
 function ruins() { if (RUIN.v !== S.mapv || RUIN.c !== S.ch) { RUIN.v = S.mapv; RUIN.c = S.ch; RUIN.l = []; S.map.forEach((r, y) => [...r].forEach((q, x) => { if (q === 'x') RUIN.l.push([x, y]); })); } return RUIN.l; }
 /* 焼け跡の煙、燃える村、明かりのともる村、別れの灯。view.js の draw から毎回呼ぶ */
 function stageDraw(px, py, k, T, t) {
-  const n = CALM ? 1 : t; lasting(px, py, k, T, n); for (const [x, y] of ruins()) if (!S.fog || visible(x, y)) smoke(px(x) + T * 0.45, py(y) + T * 0.45, T, n + x, 4, 0.3, 1.25, '#4a4442');
+  const n = CALM ? 1 : t; windows(px, py, k, T, n); lasting(px, py, k, T, n); for (const [x, y] of ruins()) if (!S.fog || visible(x, y)) smoke(px(x) + T * 0.45, py(y) + T * 0.45, T, n + x, 4, 0.3, 1.25, '#4a4442');
   const b = V.burn; if (b) { const X = px(b.x), Y = py(b.y); smoke(X + T * 0.5, Y + T * 0.2, T, t * 1.8, 11, 0.55 * b.k, 2.3, '#2c2624'); halo(X + T / 2, Y + T / 2, T * 2.4, '255,130,50', 0.5 * b.k * (0.88 + 0.12 * Math.sin(t * 13))); [[0.3, 0.3, 0.42], [0.68, 0.36, 0.46], [0.06, 0.7, 0.4], [0.94, 0.72, 0.44], [0.48, 0.58, 0.5], [0.24, 0.92, 0.46], [0.76, 0.96, 0.48]].forEach(([a, c, s], i) => { const g = Math.min(1, Math.max(0, b.k * 1.9 - i * 0.13)); if (g) flame(X + a * T, Y + c * T, s * T * g * 1.1, t, i * 2.3); }); }
   if (V.lit) for (const [x, y, q] of V.lit) { const X = px(x) + T / 2, Y = py(y) + T / 2; cx.globalCompositeOperation = 'lighter'; halo(X, Y, T * 1.7, '255,160,70', 0.42 * q.k * (0.94 + 0.06 * Math.sin(t * 5 + x))); cx.globalCompositeOperation = 'source-over'; }
   const m = V.mourn; if (m) {
@@ -70,7 +72,7 @@ async function farewell(u, last, after) {
   Snd.hush(0); await tween(350, k => { V.mourn.k = 1 - k; }); V.mourn = null; V.off.delete(u.uid); V.ghosts = []; Snd.bgm(m);
 }
 /* 途中で画面を離れるとき、演出を片付ける */
-function stageReset() { Snd.hush(0); Snd.amb(null); look(); $('toast').classList.remove('low'); Object.assign(V, { burn: null, lit: null, mourn: null, layer: [], red: undefined, sky: undefined, heaven: 0, mist: null, noro: undefined, bridge: undefined }); const m = $('map'); m.style.transition = 'none'; m.style.transform = ''; document.querySelectorAll('.jcard,.scn').forEach(e => e.remove()); }
+function stageReset() { SLOW = 1; B.cam = null; Snd.hush(0); Snd.amb(null); Snd.near(0); look(); $('toast').classList.remove('low'); Object.assign(V, { burn: null, lit: null, mourn: null, layer: [], red: undefined, sky: undefined, heaven: 0, mist: null, noro: undefined, bridge: undefined, wake: 0 }); SUN.n++; const m = $('map'); m.style.transition = 'none'; m.style.transform = ''; document.querySelectorAll('.jcard,.scn,#bname').forEach(e => e.remove()); }
 /* ============================================================
  * 章ごとの見せ場。章の仕掛けは { k:'show', s:名前, … } を返し、playFx が SHOW[名前] を呼ぶ
  * PRE は、地図が描き直される前の絵を取っておく下ごしらえ（playFx の始めに呼ぶ）
@@ -84,6 +86,40 @@ const oldTiles = (l, st, cut) => layer((px, py, k, T) => { for (const q of l) { 
 const PUFF = {}; function puff(X, Y, r, col, a) { let c = PUFF[col]; if (!c) { c = PUFF[col] = cv2(64, 64); const g = c.getContext('2d'), q = g.createRadialGradient(32, 32, 2, 32, 32, 32), n = parseInt(col.slice(1), 16), rgb = [n >> 16, n >> 8 & 255, n & 255].join(); q.addColorStop(0, `rgba(${rgb},.95)`); q.addColorStop(0.45, `rgba(${rgb},.6)`); q.addColorStop(1, `rgba(${rgb},0)`); g.fillStyle = q; g.fillRect(0, 0, 64, 64); } if (a <= 0) return; cx.globalAlpha = Math.min(1, a); cx.imageSmoothingEnabled = true; cx.drawImage(c, X - r, Y - r, r * 2, r * 2); }
 const dust = (x, y, n = 1, col = '#cdbd9c') => { for (let i = 0; i < n; i++) V.fx.push({ d: 0.9, draw(a, px, py, k, T) { for (let j = 0; j < 7; j++) { const h = hash(j, i + 70), r = T * (0.09 + 0.2 * a) * (0.7 + h * 0.6); puff(px(x) + T * (0.5 + (j / 6 - 0.5) * (0.7 + a * 1.3)), py(y) + T * (0.82 - a * (0.2 + h * 0.4)), r * 1.7, col, 0.75 * (1 - a)); } cx.globalAlpha = 1; } }); };
 /* その章のあいだ、ずっと見えているもの：警鐘の赤い縁、ともした灯籠、のろし、祭壇の黒い煙、上げた跳ね橋 */
+/* 夜の家の窓明かり。四章はともっている（仲間が隠れている家だけは暗い）。終章は、帝国を恐れて消しているので、訪ねた家から順にともり、勝つと全部ともる */
+const WIN = { V: [[25.52, 13.3, .8], [11.94, 16.4, .8], [22.4, 25.5, 1]], H: [[20.62, 22.9, 1]] }, HOMES = { v: -1, c: -1, l: [] };
+function windows(px, py, k, T, t) {
+  const c = chap(); if (!c.night) return; if (HOMES.v !== S.mapv || HOMES.c !== S.ch) { HOMES.v = S.mapv; HOMES.c = S.ch; HOMES.l = []; S.map.forEach((r, y) => [...r].forEach((q, x) => { if ('VvH'.includes(q)) HOMES.l.push([x, y, q]); })); }
+  cx.save(); cx.globalCompositeOperation = 'lighter';
+  for (const [x, y, q] of HOMES.l) {
+    const X = px(x), Y = py(y); if (X < -T * 2 || Y < -T * 2 || X > V.W + T || Y > V.H + T) continue; const vis = (c.visits || {})[x + ',' + y], been = S.fired['v' + x + ',' + y];
+    let a = c.night === 1 ? (vis && vis.join && !been ? 0 : 1) : Math.max(been ? 1 : 0, cl1((V.wake || 0) * 1.6 - hash(x, y, 77) * 0.6)); if (a <= 0) continue; if (S.fog && !visible(x, y)) a *= 0.55; const on = !unitAt(x, y);
+    halo(X + T * 0.62, Y + T * 0.92, T * 1.15, '255,170,84', 0.2 * a); for (const [u, v, s] of WIN[q === 'H' ? 'H' : 'V']) { const f = a * (0.9 + 0.06 * Math.sin(t * 2.3 + x * 3 + u) + 0.04 * Math.sin(t * 7.1 + y * 5 + u)), wx = X + u * k, wy = Y + v * k; halo(wx, wy, T * 0.36 * s, '255,178,86', 0.55 * f); if (on) { cx.fillStyle = `rgba(255,214,130,${0.85 * f})`; cx.fillRect(wx - 1.2 * s * k, wy - 1.2 * s * k, 2.4 * s * k, 2.4 * s * k); } }
+  }
+  cx.restore();
+}
+/* ---------- 結末の空 ----------
+ * SUN.p は 0=日の出前　1=日の出　2=朝。同じ構図の3枚を重ねて、少しずつ移す（絵は proto-art/daylight.py で作った）。SUN.lamp は、窓の明かりがともっていく割合 */
+const SUN = { p: 0, lamp: 0, n: 0 }, PANES = [[126, 254, 24, 78], [276, 350, 24, 66], [1505, 325, 22, 72], [1184, 462, 8, 32], [1203, 456, 8, 32], [1223, 455, 9, 34], [1097, 471, 9, 28], [1116, 466, 10, 32], [1034, 482, 6, 24], [1046, 479, 6, 26], [977, 502, 5, 15], [996, 496, 5, 18], [337, 390, 13, 58], [355, 398, 12, 56], [409, 420, 13, 52], [433, 426, 13, 52], [522, 467, 6, 32], [534, 471, 7, 30], [555, 482, 5, 24], [563, 486, 5, 24], [584, 491, 4, 20], [592, 492, 4, 20], [612, 496, 4, 18], [618, 497, 4, 18], [1304, 408, 13, 50], [1334, 400, 14, 50], [1403, 370, 15, 60], [1441, 360, 17, 62], [636, 502, 3, 16], [642, 503, 3, 15], [956, 503, 3, 14], [961, 503, 3, 14], [743, 334, 2, 5], [747, 334, 2, 5], [793, 301, 4, 7], [807, 301, 4, 7], [853, 334, 2, 5], [861, 334, 2, 5]];
+function skyRun(cv, tick) {
+  const n = ++SUN.n, ses = session; cv.kind = 'sky'; for (const k of ['early', 'dawn', 'morning']) ART.bg(k, () => {}); let was = 0, t0 = 0, last = '';
+  const f = now => {
+    if (n !== SUN.n || ses !== session || cv.kind !== 'sky' || !cv.isConnected) return; requestAnimationFrame(f); if (now - was < (CALM ? 200 : 45)) return; const dt = was ? Math.min(0.2, (now - was) / 1000) : 0; was = now; t0 += dt; tick(dt * OPT.spd, t0);
+    const p = SUN.p, q = `${p.toFixed(3)}${SUN.lamp.toFixed(2)}${Object.keys(ART.scenes)}`; if (q === last && (CALM || p < 1.3)) return; last = q; skyDraw(cv, p, t0);
+  }; tick(0, 0); skyDraw(cv, SUN.p, 0); requestAnimationFrame(f);
+}
+function skyDraw(cv, p, t) {
+  const A = ART.scenes, w = 1600, h = 900, g = cv.getContext('2d'); if (cv.width !== w) { cv.width = w; cv.height = h; } g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+  const put = (im, a) => { if (im && a > 0) { g.globalAlpha = a; g.drawImage(im, 0, 0, w, h); } }, day = scene('dawn'), glow = (x, y, r, c, a) => { const G = g.createRadialGradient(x, y, 0, x, y, r); G.addColorStop(0, `rgba(${c},${a})`); G.addColorStop(0.35, `rgba(${c},${a * 0.36})`); G.addColorStop(1, `rgba(${c},0)`); g.fillStyle = G; g.fillRect(x - r, y - r, r * 2, r * 2); };
+  if (p < 1) { put(A.early || day, 1); put(day, ease(p)); } else { put(day, 1); put(A.morning, ease(cl1(p - 1))); } g.globalAlpha = 1;
+  if (SUN.lamp > 0) { const day = p > 1 ? 1 - 0.85 * cl1(p - 1) : 1; g.globalCompositeOperation = 'lighter'; PANES.forEach(([x, y, a, b], i) => { const v = cl1(SUN.lamp * 1.5 - hash(i, 311) * 0.5) * day * (0.92 + 0.08 * Math.sin(t * 2 + i * 2.1)); if (v <= 0.01) return; glow(x, y, Math.max(a, b) * 1.3 + 4, '255,170,80', 0.42 * v); g.fillStyle = `rgba(255,196,104,${0.5 * v})`; g.fillRect(x - a / 2, y - b / 2, a, b); }); g.globalCompositeOperation = 'source-over'; }
+  const up = cl1(p - 1), y = 352 - 268 * ease(up), a = cl1((p - 0.5) * 2); if (a > 0) { g.globalCompositeOperation = 'screen'; g.save(); if (up < 0.25) { g.beginPath(); g.rect(0, 0, w, 353); g.rect(935, 0, w, 356); g.clip(); } glow(952 + 60 * up, y, 330 + 120 * up, '255,232,170', (0.4 + 0.4 * up) * a); if (up > 0.02) { g.globalAlpha = cl1(up * 6); glow(952 + 60 * up, y, 62, '255,252,230', 1); glow(952 + 60 * up, y, 30, '255,255,248', 1); } g.restore(); g.globalCompositeOperation = 'source-over'; }
+  if (p > 1.25 && !CALM) { g.strokeStyle = `rgba(60,66,92,${0.75 * cl1((p - 1.25) * 5)})`; g.lineCap = 'round'; for (let i = 0; i < 7; i++) { const u = (t * 0.021 + hash(i, 401) * 0.12) % 1.25 - 0.1, s = 7 + hash(i, 402) * 6, X = u * w, Y = 190 + hash(i, 403) * 80 - u * 70 + Math.sin(t * 0.6 + i) * 6, fl = Math.sin(t * (5 + hash(i, 404) * 2) + i) * s * 0.42; g.lineWidth = s * 0.17; g.beginPath(); g.moveTo(X - s, Y - fl); g.quadraticCurveTo(X - s * 0.4, Y - s * 0.32 - fl * 0.2, X, Y); g.quadraticCurveTo(X + s * 0.4, Y - s * 0.32 - fl * 0.2, X + s, Y - fl); g.stroke(); } }
+}
+/* 終わりの会話の間に、ゆっくり日が昇る。@lamps で窓の明かりがともる */
+const skyTalk = () => { Object.assign(SUN, { p: 0.22, lamp: 0 }); skyRun($('sbg'), dt => { SUN.p = Math.min(SUN.lamp ? 1 : 0.6, SUN.p + dt * (SUN.lamp ? 0.05 : 0.016)); if (SUN.lamp) SUN.lamp = Math.min(1, SUN.lamp + dt / 3.5); }); };
+/* それからの話。読み進めるか、時間がたつと、朝になる */
+const skyEnd = (cv, pg) => { SUN.p = 1; SUN.lamp = 1; skyRun(cv, dt => { const r = pg.scrollTop / Math.max(1, pg.scrollHeight - pg.clientHeight), to = Math.max(1 + 1.15 * r, SUN.p + dt / 90); SUN.p = Math.min(2, SUN.p + Math.min(to - SUN.p, dt * 0.35)); }); };
 function lasting(px, py, k, T, t) {
   const c = chap(), done = i => actDone(i);
   if (c.stealth && S.alarm) { const a = (V.red ?? 0.4) * (0.88 + 0.12 * Math.sin(t * 2.2)), W = V.W, H = V.H, r = Math.min(W, H) * 0.24; for (const [x0, y0, x1, y1] of [[0, 0, r, 0], [W, 0, W - r, 0], [0, 0, 0, r], [0, H, 0, H - r]]) { const g = cx.createLinearGradient(x0, y0, x1, y1); g.addColorStop(0, `rgba(176,30,20,${0.62 * a})`); g.addColorStop(0.45, `rgba(176,30,20,${0.2 * a})`); g.addColorStop(1, 'rgba(176,30,20,0)'); cx.fillStyle = g; cx.fillRect(0, 0, W, H); } }
@@ -199,7 +235,7 @@ async function dawnBreak() {
     sun('soft-light', R * (0.35 + 1.1 * e), [[0, '255,214,130', 1], [0.55, '255,190,110', 0.85], [1, '255,170,110', 0]]); sun('screen', R * (0.2 + 0.75 * e), [[0, '255,214,150', 0.62], [0.5, '240,160,90', 0.2], [1, '220,130,80', 0]]);
     cx.translate(W * 1.02, -H * 0.06); for (let i = 0; i < 5; i++) { const an = 2.2 + i * 0.19 + 0.02 * Math.sin(st.k * 5 + i), g = cx.createLinearGradient(0, 0, Math.cos(an) * R * e, Math.sin(an) * R * e); g.addColorStop(0, `rgba(255,226,170,${0.13 * e})`); g.addColorStop(1, 'rgba(255,226,170,0)'); cx.fillStyle = g; cx.beginPath(); cx.moveTo(0, 0); cx.lineTo(Math.cos(an - 0.035) * R, Math.sin(an - 0.035) * R); cx.lineTo(Math.cos(an + 0.035) * R, Math.sin(an + 0.035) * R); cx.fill(); }
   });
-  await tween(3000, k => { st.k = k; V.sky = s0 + (4 - s0) * ease(k); });
+  await tween(3000, k => { st.k = k; V.sky = s0 + (4 - s0) * ease(k); V.wake = cl1((k - 0.3) / 0.7); });
 }
 
 /* 敵将の顔見せ。まわりを暗くして、名を出す */
@@ -210,6 +246,12 @@ async function bossIntro(u) {
   Snd.se('toll'); await tween(350, k => { st.k = k; }); await sleep(950); await tween(300, k => { st.k = 1 - k; }); off();
 }
 
+/* 敵将を倒した。戦闘の場面を使わない設定のとき、地図の上で見せる */
+async function bossFall(u, o) {
+  const st = { k: 0 }, off = layer((px, py, k, T) => { const X = px(o.x) + T / 2, Y = py(o.y) + T * 0.45, g = cx.createRadialGradient(X, Y, T * 0.8, X, Y, T * 6); g.addColorStop(0, 'rgba(10,8,14,0)'); g.addColorStop(1, `rgba(10,8,14,${0.66 * st.k})`); cx.fillStyle = g; cx.fillRect(0, 0, V.W, V.H); });
+  Snd.hush(1); Snd.se('finish'); await Promise.all([zoomTo(u.x, u.y, 1.4), tween(260, k => { st.k = k; }), shake(5, 260)]); await sleep(300); Snd.se('ash'); for (let i = 0; i < 3; i++) sparkle(o.x, o.y, i ? '#f0a45a' : '#ffe2a8', 14);
+  await tween(900, k => { o.alpha = 0.999 * (1 - k); }); await Promise.all([zoomTo(u.x, u.y, 1), tween(260, k => { st.k = 1 - k; })]); off();
+}
 /* 七章：夕日の中で、王剣が輝きだす。会話の合図 @sword から呼ぶ（3秒） */
 function swordScene() {
   const d = document.createElement('div'); d.className = 'scn'; const c = document.createElement('canvas'); d.append(c); $('story').append(d); const r = $('app').getBoundingClientRect(), dp = V.dpr || 1, W = c.width = Math.round(r.width * dp), H = c.height = Math.round(r.height * dp), g = c.getContext('2d'); g.imageSmoothingQuality = 'high';
