@@ -37,8 +37,8 @@ function clampCam(tight) {
 }
 function centerOn(x, y) { V.x = x * ts() + ts() / 2 - V.W / 2; const p = pads(); V.y = y * ts() + ts() / 2 - (V.H + p.t - p.b) / 2; clampCam(true); }
 async function panTo(x, y, force) {
-  const m = ts() * 2.2, p = pads(), sx = x * ts() - V.x, sy = y * ts() - V.y; if (!force && sx > m && sy > Math.max(m + 30 * V.dpr, p.t) && sx < V.W - m - ts() && sy < V.H - Math.max(m, p.b) - ts()) return;
-  const x0 = V.x, y0 = V.y; centerOn(x, y); const x1 = V.x, y1 = V.y; V.x = x0; V.y = y0; if (Math.hypot(x1 - x0, y1 - y0) < 4) return;
+  const m = ts() * 2.2, p = pads(), sx = x * ts() - V.x, sy = y * ts() - V.y, okx = !force && sx > m && sx < V.W - m - ts(), oky = !force && sy > Math.max(m + 30 * V.dpr, p.t) && sy < V.H - Math.max(m, p.b) - ts(); if (okx && oky) return;
+  const x0 = V.x, y0 = V.y; centerOn(x, y); const x1 = okx ? x0 : V.x, y1 = oky ? y0 : V.y; // 見えている向きは動かさない V.x = x0; V.y = y0; if (Math.hypot(x1 - x0, y1 - y0) < 4) return;
   await tween(CALM ? 1 : 220, k => { const e = k * (2 - k); V.x = x0 + (x1 - x0) * e; V.y = y0 + (y1 - y0) * e; });
 }
 function buildIfNeeded() {
@@ -128,12 +128,19 @@ const chapTalk = u => talkTargets(u).length > 0;
 /* 数字やきらめきの演出 */
 function popText(x, y, text, col, big) { V.fx.push({ d: 0.9, draw(a, px, py, k, T) { cx.font = `${(big ? 17 : 13) * k}px DotGothic16,sans-serif`; cx.textAlign = 'center'; cx.lineWidth = 4 * k; cx.strokeStyle = '#1d1626'; cx.fillStyle = col; const X = px(x) + T / 2, Y = py(y) + T * 0.3 - Math.sin(Math.min(1, a * 2.4) * Math.PI / 2) * 13 * k; cx.globalAlpha = a > 0.75 ? (1 - a) * 4 : 1; cx.strokeText(text, X, Y); cx.fillText(text, X, Y); cx.globalAlpha = 1; } }); }
 function sparkle(x, y, col, n = 14) { V.fx.push({ d: 0.8, draw(a, px, py, k, T) { cx.fillStyle = col; for (let i = 0; i < n; i++) { const an = i / n * 6.283, r = (4 + a * 16 + hash(i, 3) * 6) * k; cx.globalAlpha = 1 - a; cx.fillRect(px(x) + T / 2 + Math.cos(an) * r, py(y) + T / 2 - a * 12 * k + Math.sin(an) * r * 0.8, 2 * k, 2 * k); } cx.globalAlpha = 1; } }); }
-/* 歩行 */
+/* 歩く人をなめらかに追う。画面の端へ近づいた分だけ動かす。地図の端で、それ以上寄れない向きは何もしない */
+function track(x, y, ms) {
+  const T = ts(), p = pads(), mx = Math.min(T * 2.4, (V.W - T) / 2), my = Math.max(0, Math.min(T * 1.7, (V.H - p.t - p.b - T) / 2)), x0 = V.x, y0 = V.y, X = x * T, Y = y * T, e = 1 - Math.exp(-ms / 75);
+  V.x = clamp(x0, X + T + mx - V.W, X - mx); const lo = Y + T + my + p.b - V.H, hi = Y - my - p.t; V.y = lo > hi ? (lo + hi) / 2 : clamp(y0, lo, hi); const wx = V.x !== x0, wy = V.y !== y0; clampCam(true);
+  const dx = wx ? V.x - x0 : 0, dy = wy ? V.y - y0 : 0; V.x = x0 + dx * e; V.y = y0 + dy * e; return Math.hypot(dx, dy);
+}
+/* 歩行。道のり全体を一続きの動きにして、升ごとに足を止めない */
 async function walk(u, path) {
   if (path.length < 2) { [u.x, u.y] = path[path.length - 1]; return; }
-  const o = { x: u.x, y: u.y, walk: 1, face: u.side === 'e' ? -1 : 1 }; V.off.set(u.uid, o); let lx = u.x, ly = u.y; const snd = isFly(u) ? 'fly' : u.mt ? 'hoof' : 'step';
-  for (let i = 1; i < path.length; i++) { const [x, y] = path[i]; if (x !== lx) o.face = x > lx ? 1 : -1; o.up = y < ly; if (i % 2) Snd.se(snd); const a = lx, b = ly; await tween(85, k => { o.x = a + (x - a) * k; o.y = b + (y - b) * k; }); lx = x; ly = y; if (V.follow) { const sx = x * ts() - V.x, sy = y * ts() - V.y, m = ts() * 1.5, p = pads(); if (sx < m || sy < Math.max(m, p.t) || sx > V.W - m * 1.6 || sy > V.H - Math.max(m * 1.6, p.b + ts())) await panTo(x, y); } }
-  u.x = lx; u.y = ly; V.off.delete(u.uid);
+  const o = { x: u.x, y: u.y, walk: 1, face: u.side === 'e' ? -1 : 1 }, n = path.length - 1, snd = isFly(u) ? 'fly' : u.mt ? 'hoof' : 'step'; V.off.set(u.uid, o); let i = -1, last = 0;
+  const cam = (x, y, el) => { const d = V.follow ? track(x, y, Math.min(60, el - last)) : 0; last = el; return d; };
+  await tween(85 * n, k => { const f = Math.min(n - 1, Math.floor(k * n)), [a, b] = f ? path[f] : [u.x, u.y], [x, y] = path[f + 1], q = k * n - f; if (f !== i) { i = f; if (x !== a) o.face = x > a ? 1 : -1; o.up = y < b; if (f % 2 === 0) Snd.se(snd); } o.x = a + (x - a) * q; o.y = b + (y - b) * q; cam(o.x, o.y, k * n * 85); });
+  [u.x, u.y] = path[n]; V.off.delete(u.uid); last = 0; if (V.follow && track(u.x, u.y, 0) > 2) await tween(180, k => cam(u.x, u.y, k * 180));
 }
 
 /* ============================================================ 入力 */
