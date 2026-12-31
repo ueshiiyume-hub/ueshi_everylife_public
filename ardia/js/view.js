@@ -13,7 +13,7 @@ let session = 0, ffwd = false;
 const sleep = ms => new Promise(r => { const s = session; setTimeout(() => { if (s === session) r(); }, ms / (ffwd ? 6 : OPT.spd)); });
 function tween(ms, fn) { const s = session; return new Promise(r => { let t0 = null, el = 0; const f = t => { if (s !== session) return; if (t0 !== null) el += (t - t0) * (ffwd ? 6 : OPT.spd); t0 = t; const k = Math.min(1, el / ms); fn(k); if (k < 1) requestAnimationFrame(f); else r(); }; requestAnimationFrame(f); }); }
 
-const V = { on: false, k: 2, x: 0, y: 0, cur: { x: 0, y: 0 }, sel: null, move: null, atk: null, tgt: null, tiles: null, danger: null, path: null, off: new Map(), fx: [], ghosts: [], shake: 0, map: null, mapv: -1, mapch: -1, W: 0, H: 0, dpr: 1, showCur: true };
+const V = { on: false, k: 2, x: 0, y: 0, cur: { x: 0, y: 0 }, sel: null, move: null, atk: null, tgt: null, tiles: null, danger: null, path: null, off: new Map(), fx: [], ghosts: [], layer: [], shake: 0, map: null, mapv: -1, mapch: -1, W: 0, H: 0, dpr: 1, showCur: true };
 const cv = $('map'), cx = cv.getContext('2d', { alpha: false });
 const PALS = ['field', 'field', 'field', 'forest', 'field', 'field', 'wheat', 'ash', 'field', 'canal'];
 
@@ -50,7 +50,7 @@ function draw(now) {
   requestAnimationFrame(draw); if (!V.on || !S || !S.map || B.on && ART.on) return; // 戦闘中は隠れているので描かない
   buildIfNeeded(); const T = ts(), t = now / 1000, k = V.k; cx.imageSmoothingEnabled = false; cx.setTransform(1, 0, 0, 1, 0, 0); cx.fillStyle = S.indoor ? '#1d1a24' : '#12231f'; cx.fillRect(0, 0, V.W, V.H);
   const shx = V.shake ? Math.round((Math.random() - 0.5) * V.shake * k) : 0, X0 = Math.round(-V.x) + shx, Y0 = Math.round(-V.y) + (V.shake ? Math.round((Math.random() - 0.5) * V.shake * k) : 0);
-  const mz0 = V.map.z || 1; cx.imageSmoothingEnabled = mz0 > 1; cx.drawImage(V.map, X0, Y0, V.map.width / mz0 * k, V.map.height / mz0 * k); cx.imageSmoothingEnabled = false; const px = x => X0 + x * T, py = y => Y0 + y * T;
+  const mz0 = V.map.z || 1; cx.imageSmoothingEnabled = mz0 > 1; cx.drawImage(V.map, X0, Y0, V.map.width / mz0 * k, V.map.height / mz0 * k); cx.imageSmoothingEnabled = false; const px = x => X0 + x * T, py = y => Y0 + y * T; if (V.heaven) heaven(Y0, T, V.heaven);
   // 水のきらめき
   if (!CALM) for (const [x, y] of V.waters) { const h = hash(x, y, 40), p = (t * 0.35 + h) % 1; if (p < 0.5) { cx.fillStyle = `rgba(225,240,240,${0.5 * Math.sin(p * 2 * Math.PI)})`; const wx = px(x) + (6 + h * 12) * k, wy = py(y) + (8 + hash(x, y, 41) * 16) * k; if (mz0 > 1) { cx.beginPath(); cx.ellipse(wx + 4 * k, wy, 4.4 * k, 0.55 * k, 0, 0, 7); cx.fill(); } else cx.fillRect(wx + 2 * k, wy, 6 * k, k); } }
   const paint = (set, col, edge) => { if (!set) return; for (const q of set) { const x = q % 64, y = q >> 6; cx.fillStyle = col; cx.fillRect(px(x) + k, py(y) + k, T - 2 * k, T - 2 * k); if (edge) { cx.fillStyle = edge; for (const [dx, dy, a, b, w, h] of [[0, -1, 0, 0, T, k * 2], [0, 1, 0, T - 2 * k, T, k * 2], [-1, 0, 0, 0, 2 * k, T], [1, 0, T - 2 * k, 0, 2 * k, T]]) if (!set.has(key(x + dx, y + dy)) || x + dx < 0) cx.fillRect(px(x) + a, py(y) + b, w, h); } } };
@@ -67,9 +67,9 @@ function draw(now) {
   const beat = Math.floor(t * 2.2) % 2;
   for (const u of list) drawUnit(u, px, py, k, t, beat, T);
   for (const r of chap().rooms || []) { const v = V.veil && V.veil.find(q => q.r === r), q = v ? v.k : roomShut(r.a[0], r.a[1]) ? 1 : 0; if (q > 0) veil(r.a, q, px, py, k); }
-  if (S.fog) { cx.fillStyle = 'rgba(16,22,40,.56)'; for (let y = 0; y < S.map.length; y++) for (let x = 0; x < S.map[0].length; x++) if (!visible(x, y)) cx.fillRect(px(x), py(y), T, T); }
-  const c = chap(); if (c.night) { cx.globalCompositeOperation = 'multiply'; cx.fillStyle = c.night === 1 ? '#8fa4c8' : '#e2a596'; cx.fillRect(0, 0, V.W, V.H); cx.globalCompositeOperation = 'source-over'; }
-  if (!CALM) weather(c, t);
+  if (S.fog || V.mist) { cx.fillStyle = 'rgb(16,22,40)'; for (let y = 0; y < S.map.length; y++) for (let x = 0; x < S.map[0].length; x++) { const a = V.mist ? V.mist.a(x, y) : visible(x, y) ? 0 : 1; if (a) { cx.globalAlpha = 0.56 * a; cx.fillRect(px(x), py(y), T, T); } } cx.globalAlpha = 1; }
+  const c = chap(); if (c.night) { cx.globalCompositeOperation = 'multiply'; cx.fillStyle = c.night === 1 ? '#8fa4c8' : skyCol(V.sky ?? altars()); cx.fillRect(0, 0, V.W, V.H); cx.globalCompositeOperation = 'source-over'; }
+  if (!CALM) { cx.globalAlpha = 1; weather(c, t); }
   stageDraw(px, py, k, T, t);
   if (V.tgt) for (const o of V.tgt.all) { const on = o === V.tgt.cur; frame(px(o.x), py(o.y), T, k, on ? '#ffe08a' : '#ffffff88', on ? Math.sin(t * 8) * k : 0); }
   if (V.showCur && inMap(V.cur.x, V.cur.y)) frame(px(V.cur.x), py(V.cur.y), T, k, '#fff6dc', Math.sin(t * 5) * k);
@@ -86,9 +86,11 @@ function steps(x, y, k, t, held) {
   const a = 0.62 + 0.3 * Math.sin(t * 5); cx.globalAlpha = a; cx.fillStyle = held ? '#2b63b0' : '#a02a1c'; cx.fillRect(x + 2 * k, y + 2 * k, 28 * k, 28 * k); cx.globalAlpha = 1; cx.fillStyle = held ? '#cfe6ff' : '#ffe2b0';
   for (const [i, dx, dy] of [[0, 8, 17], [1, 17, 7]]) { const o = (Math.floor(t * 3) % 2 === i) ? -1 : 0; for (const [a1, b1, w, h] of [[0, 0, 6, 5], [1, -1, 4, 1], [1, 6, 4, 3]]) cx.fillRect(x + (dx + a1) * k, y + (dy + b1 + o) * k, w * k, h * k); }
 }
+/* 霧の濃さ。灯籠が三つともれば消える */
+const mistK = () => V.mist && S.lit === 3 ? V.mist.k : chap().fog && !S.fog ? 0 : 1;
 function weather(c, t) {
   const w = c.scene === 'forest' ? 'mist' : c.scene === 'capital' ? 'ember' : c.scene === 'plain' ? 'wheat' : c.scene === 'village' ? 'leaf' : null; if (!w) return;
-  if (w === 'mist') { for (let i = 0; i < 6; i++) { const y = V.H * (0.08 + i * 0.17), x = ((t * (12 + i * 4) * V.dpr + i * 377) % (V.W * 1.6)) - V.W * 0.5, g = cx.createLinearGradient(x, 0, x + V.W * 0.7, 0); g.addColorStop(0, 'rgba(200,215,225,0)'); g.addColorStop(0.5, 'rgba(200,215,225,.11)'); g.addColorStop(1, 'rgba(200,215,225,0)'); cx.fillStyle = g; cx.fillRect(x, y, V.W * 0.7, V.H * 0.13); } return; }
+  if (w === 'mist') { cx.globalAlpha = mistK(); for (let i = 0; i < 6; i++) { const y = V.H * (0.08 + i * 0.17), x = ((t * (12 + i * 4) * V.dpr + i * 377) % (V.W * 1.6)) - V.W * 0.5, g = cx.createLinearGradient(x, 0, x + V.W * 0.7, 0); g.addColorStop(0, 'rgba(200,215,225,0)'); g.addColorStop(0.5, 'rgba(200,215,225,.11)'); g.addColorStop(1, 'rgba(200,215,225,0)'); cx.fillStyle = g; cx.fillRect(x, y, V.W * 0.7, V.H * 0.13); } cx.globalAlpha = 1; return; }
   for (let i = 0; i < 26; i++) { const s = V.k * (w === 'leaf' ? 2 : 1), h = hash(i, 51), u = hash(i, 52), v = (t * (0.03 + h * 0.04) + u) % 1; cx.fillStyle = w === 'ember' ? (i % 2 ? '#ff9a58' : '#ffc890') : w === 'leaf' ? '#cfe08a' : '#f4dc8c'; if (w === 'leaf' && i > 8) break; const x = ((h * 1.3 + v * (w === 'ember' ? 0.12 : 0.7) + Math.sin(t + i) * 0.015) % 1.1) * V.W, y = w === 'ember' ? (1 - v) * V.H : ((u + v * 0.5) % 1) * V.H; cx.globalAlpha = 0.75 * Math.sin(v * Math.PI); cx.fillRect(x | 0, y | 0, s * 2, s * (w === 'ember' ? 2 : 1)); } cx.globalAlpha = 1;
 }
 function frame(x, y, T, k, col, o) { const a = Math.round(-1 * k - o), b = T - a, l = 9 * k, w = 2 * k; for (const [c, d] of [['#1d1626', k], [col, 0]]) { cx.fillStyle = c; for (const [sx, sy] of [[0, 0], [1, 0], [0, 1], [1, 1]]) { const X = x + (sx ? b - w : a), Y = y + (sy ? b - w : a); cx.fillRect((sx ? X - l + w : X) + d, Y + d, l, w); cx.fillRect(X + d, (sy ? Y - l + w : Y) + d, w, l); } } }
@@ -107,7 +109,7 @@ function drawUnit(u, px, py, k, t, beat, T) {
   const o = V.off.get(u.uid), x = o ? o.x : u.x, y = o ? o.y : u.y, mv = o && o.walk; const slow = u.stt && u.stt.k === 'sleep';
   let fr = mv ? [2, 0, 3, 1][Math.floor(t * 11) % 4] : slow || u.act || CALM ? 0 : (beat ^ (u.uid & 1)); let im = mapSprite(u, fr); if (u.act && u.side === 'p' && !mv) im = grayOf(im);
   const X = px(0) + Math.round(x * T), Y = py(0) + Math.round(y * T), a = o && o.alpha !== undefined ? o.alpha : 1, fly = isFly(u) ? 3 : 0;
-  cx.globalAlpha = 0.32 * a; cx.fillStyle = '#10141c'; cx.beginPath(); cx.ellipse(X + T / 2, Y + 29.5 * k, 11 * k, 3.4 * k, 0, 0, 7); cx.fill(); cx.globalAlpha = a;
+  cx.globalAlpha = y < -0.6 ? 0 : 0.32 * a; cx.fillStyle = '#10141c'; cx.beginPath(); cx.ellipse(X + T / 2, Y + 29.5 * k, 11 * k, 3.4 * k, 0, 0, 7); cx.fill(); cx.globalAlpha = a;
   if (u.tag === 'cart') { const fl = o && o.face !== undefined ? o.face < 0 : false; const cs = propSprite('cart'); cx.imageSmoothingEnabled = cs.width > 32; cx.drawImage(cs, X + (fl ? 7 : -7) * k, Y - 11 * k, 32 * k, 40 * k); cx.imageSmoothingEnabled = false; }
   const flip = o && o.face !== undefined ? o.face < 0 : u.side === 'e' && u.tag !== 'cart', W = SPW * k, H = SPH * k, dx = X - 4 * k, dy = Y - (12 + fly) * k + (o && o.jump ? -o.jump * k : 0);
   cx.save(); if (o && o.flash) cx.filter = 'brightness(2.4)'; if (flip) { cx.translate(dx + W, dy); cx.scale(-1, 1); cx.drawImage(im, 0, 0, W, H); } else cx.drawImage(im, dx, dy, W, H); cx.restore();

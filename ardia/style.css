@@ -219,3 +219,5 @@ button.irow:hover:not(:disabled),.irow.on{border-color:var(--gold);background:#d
 .pick{margin:10px 0 14px;justify-content:start;gap:8px 16px}.irow.pk{grid-template-columns:minmax(0,1fr) auto;padding-left:14px}.irow.re{margin-bottom:12px}.irow>small{white-space:nowrap}
 @media(min-width:700px){.pick{grid-template:auto auto/repeat(3,auto);grid-auto-flow:column;gap:4px 28px}.pick>span:not(.seg){font-size:15px;color:var(--dim)}}
 @media(max-height:480px) and (min-aspect-ratio:4/5){picture~.title nav{grid-template-columns:1fr 1fr}picture~.title nav .btn{grid-column:1/-1}picture~.title nav [data-a=help],picture~.title nav [data-a=set]{grid-column:auto}}
+/* 王剣の場面（会話の背景の上、顔と文の下） */
+.scn{position:absolute;inset:0}.scn canvas{display:block}

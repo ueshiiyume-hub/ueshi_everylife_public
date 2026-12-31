@@ -76,9 +76,10 @@ CH.push(
     ['fighter', 3, 4, 12, ['ironaxe'], 'atk', { side: 'n', n: '谷の若者' }],
     ['archer', 3, 0, 10, ['ironbow'], 'atk', { side: 'n', n: '谷の若者' }],
   ],
-  acts: [{ id: 'rk', k: 'rocks', x: 14, y: 5, n: '岩を落とす', if: () => !unitAt(14, 7), do(u, fx) { setTer(14, 7, 'm'); S.fired.rkT = S.turn; fx.push({ k: 'map', x: 14, y: 7 }, { k: 'toast', s: '岩が中段の街道をふさいだ！<br>荷車は、しばらく通れない' }); } }],
+  acts: [{ id: 'rk', k: 'rocks', x: 14, y: 5, n: '岩を落とす', if: () => !unitAt(14, 7), do(u, fx) { setTer(14, 7, 'm'); S.fired.rkT = S.turn; fx.push({ k: 'show', s: 'rocks', x: 14, y: 5, to: [[14, 7]], old: [14, 7] }, { k: 'toast', s: '岩が中段の街道をふさいだ！<br>荷車は、しばらく通れない' }); } }],
   hook(point, fx) {
     if (point === 'p' && S.fired.rkT && !S.fired.rkE && S.turn >= S.fired.rkT + 4) { S.fired.rkE = 1; setTer(14, 7, ','); fx.push({ k: 'map', x: 14, y: 7, se: 'door' }, { k: 'toast', s: '徴発隊が、街道の岩をどけた' }); }
+    const g = cartState().got; if (g > (S.fired.cg || 0)) { S.fired.cg = g; const u = carts().find(o => (o.dead || o.by || o.side === 'x') && !S.fired['cs' + o.uid]), c = u && (u.by ? U(u.by) : u); if (u) { S.fired['cs' + u.uid] = 1; fx.push({ k: 'show', s: 'cart', x: c.x < 0 ? 11 : c.x, y: c.y < 0 ? 7 : c.y, n: g }); } }
     const n = cartState().lost; if (point === 'eend' && n > (S.fired.cl || 0)) { S.fired.cl = n; fx.push({ k: 'toast', s: '<span class="red">荷車が峠を越えて逃げた……</span>' }); if (cartState().run) { const l = spawn([['cav', 4, 21, 3, ['ironlance'], 'atk']]); for (const u of l) u.born = S.turn; fx.push({ k: 'spawn', u: l }); } }
   },
   talks: [{ a: '*', b: 'yona', join: 'yona', s: `*|荷車を引いていた若者は、槍を握ったまま、ぶるぶる震えていた。
@@ -142,7 +143,7 @@ nagi|さあ、急ごう！　ベルゲン砦で、捕まった人たちが待っ
 },
 /* ------------------------------------------------------------ 第六章外伝 */
 {
-  t: '第六章外伝', n: '水底の抜け道', place: '王都アルディア 地下水路', bgm: 'dungeon', fund: 4000, scene: 'dungeon', indoor: 1, ver: 1, next: () => 6, cell: 2,
+  t: '第六章外伝', n: '水底の抜け道', place: '王都アルディア 地下水路', bgm: 'dungeon', amb: 'water', fund: 4000, scene: 'dungeon', indoor: 1, ver: 1, next: () => 6, cell: 2,
   obj: { k: 'escape', s: '左下の抜け道から脱出（ユリスは最後に）', l: 'ユリスの敗北' },
   hud: () => `救った人質${S.saved || 0}／3　${S.turn <= 12 ? `夜明けまで${13 - S.turn}ターン` : '夜は明けた'}`,
   map: [
@@ -191,8 +192,8 @@ nagi|さあ、急ごう！　ベルゲン砦で、捕まった人たちが待っ
   ],
   acts: [
     ...[[8, 2, 0, 'host1|だ、誰ですか！？　お願い、殺さないで……！\n@A|大丈夫、助けに来ました！　左下の出口まで、走れますか？\nhost1|助けに……？　は、走れます！　ずっと離ればなれだった夫に、もう一度会えるなら、どこまでだって走ります！'], [15, 2, 1, 'host2|おお、助けが来たのか……！？　わしは、ラグナルの父です。わしらが捕まっておるせいで、息子は十年も、帝国の言いなりに……！\n@A|ラグナルさんのためにも、逃げましょう！　歩けますか？\nhost2|もちろんですとも！　息子に会うまでは、死んでも死にきれん！　この足が折れても、走ってみせますぞ！'], [21, 12, 2, 'host3|ひっ……！　だ、だれ？　おひげのおじちゃんの、お友だち……？\n@A|そうだよ！　おじちゃんの所へ、一緒に帰ろう！\nhost3|ほんと！？　おじちゃんに会えるの！？　やったあ！　わたし、かけっこ速いんだよ！']].map(([x, y, i, s]) => ({ id: 'jl' + i, k: 'cage', x, y, n: '牢を開ける', if: () => S.units.some(u => u.id === HOSTS[i] && u.on && u.safe), do(u, fx) { const h = S.units.find(o => o.id === HOSTS[i]); h.safe = 0; h.ai = 'flee'; fx.push({ k: 'talk', s }); } })),
-    ...[[3, 10, 'fw', '西', [4, 5]], [20, 10, 'fe', '東', [18, 19]]].map(([x, y, id, n, xs]) => ({ id, k: 'lever', x, y, n: '水門を開ける', ask: `${n}の渡り場を水に沈めます。<br>敵も味方も、二度と渡れなくなります。`, if: () => !xs.some(q => unitAt(q, 8) || unitAt(q, 9)), do(u, fx) { for (const q of xs) { setTer(q, 8, '~'); setTer(q, 9, '~'); } fx.push({ k: 'map', x: xs[0], y: 8, se: 'warp', col: '#90c8f0' }, { k: 'toast', s: `${n}の渡り場が、水に沈んだ` }); } })),
-    { id: 'dr', k: 'lever', x: 12, y: 10, n: '中央の水を抜く', do(u, fx) { for (const x of [11, 12]) for (const y of [8, 9]) setTer(x, y, '_'); fx.push({ k: 'map', x: 11, y: 8, se: 'door', col: '#90c8f0' }, { k: 'toast', s: '中央の水が引き、底の石畳が現れた！<br>敵も、ここを通れる' }); } },
+    ...[[3, 10, 'fw', '西', [4, 5]], [20, 10, 'fe', '東', [18, 19]]].map(([x, y, id, n, xs]) => ({ id, k: 'lever', x, y, n: '水門を開ける', ask: `${n}の渡り場を水に沈めます。<br>敵も味方も、二度と渡れなくなります。`, if: () => !xs.some(q => unitAt(q, 8) || unitAt(q, 9)), do(u, fx) { for (const q of xs) { setTer(q, 8, '~'); setTer(q, 9, '~'); } fx.push({ k: 'show', s: 'water', in: 1, to: xs.flatMap(q => [[q, 8], [q, 9]]) }, { k: 'toast', s: `${n}の渡り場が、水に沈んだ` }); } })),
+    { id: 'dr', k: 'lever', x: 12, y: 10, n: '中央の水を抜く', do(u, fx) { for (const x of [11, 12]) for (const y of [8, 9]) setTer(x, y, '_'); fx.push({ k: 'show', s: 'water', to: [[11, 8], [12, 8], [11, 9], [12, 9]] }, { k: 'toast', s: '中央の水が引き、底の石畳が現れた！<br>敵も、ここを通れる' }); } },
   ],
   hook(point, fx) {
     for (const u of S.units) if (HOSTS.includes(u.id) && u.by && u.safe) { u.safe = 0; u.ai = 'flee'; }

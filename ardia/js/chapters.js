@@ -174,9 +174,9 @@ nagi|あたしはナギ。鍵を開けるのは、まかせといて！　給料
     { id: 'east', from: 5, to: 10, p: 60, max: 3, cap: 16, at: [[18, 8]], ai: 'vill', if: () => alive('looke'), src: 'looke', srcS: '東の指笛が途絶えた。<br>東からの増援は止まった', blockS: '東の山道をふさいだ！', list: [['bandit', 3, ['ironaxe']], ['fighter', 2, ['ironaxe']]] },
   ],
   mark: () => actDone('rock') ? null : ROCKZ,
-  acts: [{ id: 'rock', k: 'rocks', x: 12, y: 3, n: '岩を落とす', do(u, fx) { const l = hurtZone('e', ROCKZ, 16); fx.push({ k: 'map', x: 9, y: 3 }); if (l.length) fx.push({ k: 'dmg', l }); fx.push({ k: 'toast', s: l.length ? '谷底の山賊が、岩に巻き込まれた！' : '岩は、誰もいない谷底に転がった' }); } }],
+  acts: [{ id: 'rock', k: 'rocks', x: 12, y: 3, n: '岩を落とす', do(u, fx) { const l = hurtZone('e', ROCKZ, 16); fx.push({ k: 'show', s: 'rocks', x: 12, y: 2, to: ROCKZ }); if (l.length) fx.push({ k: 'dmg', l }); fx.push({ k: 'toast', s: l.length ? '谷底の山賊が、岩に巻き込まれた！' : '岩は、誰もいない谷底に転がった' }); } }],
   hook(point, fx) {
-    if (point === 'e' && !actDone('rock') && alive('rock') && field('p').some(u => ROCKZ.some(([x, y]) => u.x === x && u.y === y))) { S.fired.arock = 1; const l = hurtZone('p', ROCKZ, 9); fx.push({ k: 'talk', s: 'soldierB|がははは！　かかったぜ、間抜けどもが！　それっ、岩を落とせ！　ぺちゃんこにしてやれ！' }, { k: 'map', x: 9, y: 3 }, { k: 'dmg', l }); }
+    if (point === 'e' && !actDone('rock') && alive('rock') && field('p').some(u => ROCKZ.some(([x, y]) => u.x === x && u.y === y))) { S.fired.arock = 1; const l = hurtZone('p', ROCKZ, 9); fx.push({ k: 'talk', s: 'soldierB|がははは！　かかったぜ、間抜けどもが！　それっ、岩を落とせ！　ぺちゃんこにしてやれ！' }, { k: 'show', s: 'rocks', x: 12, y: 2, to: ROCKZ }, { k: 'dmg', l }); }
     if (point === 'p' && S.turn === 11) fx.push({ k: 'toast', s: '山賊が倉の麦に火をかけた。<br>急いで奪い返す好機は去った' });
   },
   reward() {
@@ -467,10 +467,10 @@ fana|戦うのは苦手だけど、踊りなら誰にも負けない！　わた
       list: [['bandit', 6, ['steelaxe']], ['dark', 5, ['shadow']], ['merc', 6, ['steelsword']], ['archer', 6, ['steelbow']]] },
   ],
   acts: [[3, 8, 'A'], [15, 10, 'B'], [11, 3, 'C']].map(([x, y, i]) => ({ id: 'lamp' + i, k: 'lamp', x, y, n: '灯をともす', do(u, fx) {
-    S.lit++; const g = S.units.find(o => o.id === 'igna'); if (g) { g.st.def -= 2; g.st.mag -= 1; g.st.skl -= 2; g.hp = Math.min(g.hp, g.st.hp -= 2); }
-    fx.push({ k: 'map', x, y, se: 'light', col: '#ffd070' }); if (S.lit === 3) { S.fog = 0; fx.push({ k: 'talk', s: 'igna|なっ……霧が、消えていく！？　誰なの、灯籠に火をつけたのは！　よくも、私の霧を……！\n*|三つの灯籠に火がともり、森を覆っていた霧が、すうっと晴れていった。' }); } else { if (S.turn > 10) S.fog = 3; fx.push({ k: 'toast', s: `灯籠に火がともった（${S.lit}／3）<br>敵将イグナの力が弱まった` }); }
+    const fog = S.fog; S.lit++; const g = S.units.find(o => o.id === 'igna'); if (g) { g.st.def -= 2; g.st.mag -= 1; g.st.skl -= 2; g.hp = Math.min(g.hp, g.st.hp -= 2); }
+    fx.push({ k: 'show', s: 'lamp', id: i, x, y, fog }); if (S.lit === 3) { S.fog = 0; fx.push({ k: 'talk', s: 'igna|なっ……霧が、消えていく！？　誰なの、灯籠に火をつけたのは！　よくも、私の霧を……！\n*|三つの灯籠に火がともり、森を覆っていた霧が、すうっと晴れていった。' }); } else { if (S.turn > 10) S.fog = 3; fx.push({ k: 'toast', s: `灯籠に火がともった（${S.lit}／3）<br>敵将イグナの力が弱まった` }); }
   } })),
-  hook(point, fx) { if (point === 'p' && S.turn === 11 && !S.lit) { S.fog = 2; fx.push({ k: 'talk', s: 'igna|うふふ、まだ来られないの？　じゃあ、霧をもっと濃くしてあげる。そのまま、永遠に迷っていなさい！\n*|霧が濃くなり、見える範囲が狭くなった。灯籠に火をともせば、元に戻せそうだ。' }); } },
+  hook(point, fx) { if (point === 'p' && S.turn === 11 && !S.lit) { S.fog = 2; fx.push({ k: 'show', s: 'fogin' }, { k: 'talk', s: 'igna|うふふ、まだ来られないの？　じゃあ、霧をもっと濃くしてあげる。そのまま、永遠に迷っていなさい！\n*|霧が濃くなり、見える範囲が狭くなった。灯籠に火をともせば、元に戻せそうだ。' }); } },
   reward() { const o = []; if (S.lit === 3) o.push({ s: '霧の晴れた森で見つかった隊商の荷', gold: 3000 }); if (S.turn <= 14) o.push({ s: '儀式の前に救い出した薬師の礼', item: 'elixir' }); return o; },
   legacy() { if (S.lit === 3) S.flags.lamps = 1; },
   gift: () => valleyWheat('oldwoman|みなさーん、谷からパンを届けに来ましたよ！　麦を取り返してくださったお礼です。たくさん食べて、元気を出してくださいな！'),
@@ -600,10 +600,10 @@ yuris|助けるに決まってる！　橋で、帝国軍を食い止めるん�
   ],
   acts: [
     ...[[3, 'n', '北'], [11, 's', '南']].map(([y, i, n]) => ({ id: 'br' + i, k: 'axe', x: 13, y, n: '橋を落とす', ask: `${n}の橋を落とします。<br>敵も味方も、避難民も渡れなくなります。`, if: () => ![10, 11, 12].some(x => unitAt(x, y)), do(u, fx) { for (const x of [10, 11, 12]) setTer(x, y, '~'); fx.push({ k: 'map', x: 11, y }, { k: 'toast', s: `${n}の橋が落ちた` }); } })),
-    { id: 'fire', k: 'beacon', x: 7, y: 1, n: 'のろしを上げる', if: () => S.turn <= (S.flags.lamps ? 8 : 6), do(u, fx) { S.flags.noro = S.turn; fx.push({ k: 'map', x: 7, y: 1, se: 'light', col: '#ff9a50' }, { k: 'talk', s: '*|西の丘から、赤い煙がまっすぐに立ちのぼった。\n' + (S.flags.lamps ? 'theod|霧がないから、本当によく見えます！　……あっ、聞こえませんか？　翼の音が、もう近づいてきていますよ！' : 'theod|やった、きっと見えたはずです！　二ターンもあれば、翼騎兵が飛んできてくれますよ！') }); } },
+    { id: 'fire', k: 'beacon', x: 7, y: 1, n: 'のろしを上げる', if: () => S.turn <= (S.flags.lamps ? 8 : 6), do(u, fx) { S.flags.noro = S.turn; fx.push({ k: 'show', s: 'noro', x: 7, y: 1 }, { k: 'talk', s: '*|西の丘から、赤い煙がまっすぐに立ちのぼった。\n' + (S.flags.lamps ? 'theod|霧がないから、本当によく見えます！　……あっ、聞こえませんか？　翼の音が、もう近づいてきていますよ！' : 'theod|やった、きっと見えたはずです！　二ターンもあれば、翼騎兵が飛んできてくれますよ！') }); } },
   ],
   hook(point, fx) {
-    if (point === 'p' && actDone('fire') && !S.fired.serva && S.turn >= S.flags.noro + (S.flags.lamps ? 1 : 2)) { S.fired.serva = 1; const l = spawn([['griffon', 8, 16, 0, ['steellance', 'javelin'], 'atk', { side: 'n', n: 'セルヴァ翼騎兵' }], ['griffon', 8, 18, 0, ['steelsword'], 'atk', { side: 'n', n: 'セルヴァ翼騎兵' }], ['griffon', 8, 17, 1, ['horselance'], 'atk', { side: 'n', n: 'セルヴァ翼騎兵' }]]); fx.push({ k: 'talk', s: '*|北の空に、グリフォンに乗った三人の騎士が現れた。\nserva|のろしを見て、飛んできたぞ！　セルヴァ翼騎兵隊だ！　もう大丈夫、我らも一緒に戦う！' }, { k: 'spawn', u: l }); }
+    if (point === 'p' && actDone('fire') && !S.fired.serva && S.turn >= S.flags.noro + (S.flags.lamps ? 1 : 2)) { S.fired.serva = 1; const l = spawn([['griffon', 8, 16, 0, ['steellance', 'javelin'], 'atk', { side: 'n', n: 'セルヴァ翼騎兵' }], ['griffon', 8, 18, 0, ['steelsword'], 'atk', { side: 'n', n: 'セルヴァ翼騎兵' }], ['griffon', 8, 17, 1, ['horselance'], 'atk', { side: 'n', n: 'セルヴァ翼騎兵' }]]); fx.push({ k: 'talk', s: '*|北の空に、グリフォンに乗った三人の騎士が現れた。' }, { k: 'show', s: 'wings', l: l.map(u => u.uid) }, { k: 'talk', s: 'serva|のろしを見て、飛んできたぞ！　セルヴァ翼騎兵隊だ！　もう大丈夫、我らも一緒に戦う！' }); }
     const h = S.units.find(u => u.id === 'heidel'); if (point === 'e' && S.turn === 8 && h && h.on && !h.by && h.ai === 'hold') { h.ai = 'atk'; fx.push({ k: 'talk', s: 'heidel|まだ橋を渡れないのか、役立たずどもめ！　もういい、私が行く！　全員、ついてこい！\nheidel|逃げる町人も、反乱軍も、まとめて川に突き落としてしまえ！' }); }
   },
   legacy() { S.flags.people = S.saved || 0; const t = S.units.find(u => u.tag === 'tax'); if (t && (t.dead || t.by)) S.flags.tax = 2; },
@@ -728,9 +728,9 @@ yuris|よし、行こう！　もう、逃げたり隠れたりするのは終�
       list: [['soldier', 9, ['steellance']], ['merc', 9, ['steelsword']], ['thief', 9, ['ironsword', 'elixir'], { drop: 1 }], ['archer', 9, ['steelbow']]] },
   ],
   acts: [
-    { id: 'gate', k: 'lever', x: 1, y: 11, n: '鉄格子を上げる', do(u, fx) { setTer(11, 10, '_'); fx.push({ k: 'map', x: 11, y: 10, se: 'door' }, { k: 'toast', s: '正面の鉄格子が上がった！' }); } },
-    { id: 'draw', k: 'lever', x: 20, y: 11, n: '跳ね橋を上げる', do(u, fx) { if (S.wv) S.wv.pend = []; fx.push({ k: 'map', x: 11, y: 16, se: 'door' }, { k: 'toast', s: '跳ね橋が上がった！<br>もう背後から敵は来ない' }); } },
-    { id: 'jail', k: 'cage', x: 19, y: 8, n: '牢を開ける', do(u, fx) { const l = S.units.filter(o => o.tag === 'pow' && o.on); for (const o of l) { o.safe = 0; o.ai = 'atk'; } fx.push({ k: 'talk', s: '*|牢の扉が開いた。中にいたのは、十年前に捕らえられた、アルディア王国の騎士たちだった。\npow|その紋章は……アルディアの！？　まさか、ユリス殿下が、生きておいでだったのか！\n@A|助けに来ました！　立てますか？\npow|立てますとも！　十年、この日だけを信じて、待っておったのです！　剣をくだされ、我らも一緒に戦いますぞ！' }); if (l[0]) fx.push({ k: 'join', uid: l[0].uid }); } },
+    { id: 'gate', k: 'lever', x: 1, y: 11, n: '鉄格子を上げる', do(u, fx) { setTer(11, 10, '_'); fx.push({ k: 'show', s: 'gate', x: 11, y: 10 }, { k: 'toast', s: '正面の鉄格子が上がった！' }); } },
+    { id: 'draw', k: 'lever', x: 20, y: 11, n: '跳ね橋を上げる', do(u, fx) { if (S.wv) S.wv.pend = []; fx.push({ k: 'show', s: 'bridge', x: 11, y: 16 }, { k: 'toast', s: '跳ね橋が上がった！<br>もう背後から敵は来ない' }); } },
+    { id: 'jail', k: 'cage', x: 19, y: 8, n: '牢を開ける', do(u, fx) { const l = S.units.filter(o => o.tag === 'pow' && o.on); for (const o of l) { o.safe = 0; o.ai = 'atk'; } fx.push({ k: 'talk', s: '*|牢の扉が開いた。中にいたのは、十年前に捕らえられた、アルディア王国の騎士たちだった。\npow|その紋章は……アルディアの！？　まさか、ユリス殿下が、生きておいでだったのか！\n@A|助けに来ました！　立てますか？\npow|立てますとも！　十年、この日だけを信じて、待っておったのです！　剣をくだされ、我らも一緒に戦いますぞ！' }); if (l[0]) fx.push({ k: 'show', s: 'jail', l: l.map(o => o.uid) }); } },
   ],
   hook(point, fx) {
     const g = S.units.find(u => u.tag === 'gun'); if (!g || !g.on || g.by) return;
@@ -970,8 +970,7 @@ yuris|これが、父上の……王剣アルディオン。ラグナル卿、�
 yuris|みんな、本当にありがとう！　僕一人だったら、絶対にここまで来られなかった。
 gareth|殿下。この剣は、持ち主を選ぶと言われております。さあ、握ってみてくだされ。
 @quiet
-@wait 900
-@se light
+@sword
 @look dawn
 @bgm title
 *|ユリスが剣を握ると、曇っていた刃が、夕焼けの空のように、明るく輝きだした。
@@ -1049,7 +1048,7 @@ yuris|行こう。父上の都……ううん、みんなの都を、取り返�
   acts: [
     ...[[3, 6, 'W'], [21, 6, 'E'], [22, 13, 'C']].map(([x, y, i]) => ({ id: 'al' + i, k: 'altar', x, y, n: '祭壇を壊す', do(u, fx) {
       const z = S.units.find(o => o.id === 'zahak'), n = altars(); if (z) { z.st.def -= 3; z.st.mag -= 2; z.st.skl -= 3; z.st.hp -= 6; z.hp = Math.min(z.hp, z.st.hp); }
-      fx.push({ k: 'map', x, y, col: '#c080ff' }, n === 3 ? { k: 'talk', s: 'zahak|なにっ、闇の門が閉じていく……！？　おのれ、虫けらどもめ！　よくも、私の祭壇を……！\n*|三つの祭壇がすべて壊れ、王都を包んでいた嫌な空気が、軽くなった。もう、影は現れない。' } : { k: 'toast', s: `祭壇を砕いた（${n}／3）<br>ザハクの力が弱まった` });
+      fx.push({ k: 'show', s: 'altar', x, y }, n === 3 ? { k: 'talk', s: 'zahak|なにっ、闇の門が閉じていく……！？　おのれ、虫けらどもめ！　よくも、私の祭壇を……！\n*|三つの祭壇がすべて壊れ、王都を包んでいた嫌な空気が、軽くなった。もう、影は現れない。' } : { k: 'toast', s: `祭壇を砕いた（${n}／3）<br>ザハクの力が弱まった` });
     } })),
     ...[[1, 16, 'gw', '西'], [22, 16, 'ge', '東']].map(([x, y, id, n]) => ({ id, k: 'lever', x, y, n: '城門を閉じる', do(u, fx) { if (S.wv) S.wv.pend = S.wv.pend.filter(q => (n === '西') !== (q.x === 0)); fx.push({ k: 'map', x, y, se: 'door' }, { k: 'toast', s: `${n}の城門を閉じた！<br>${n}からの増援はもう来ない` }); } })),
   ],
