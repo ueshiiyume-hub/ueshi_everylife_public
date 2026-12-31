@@ -84,7 +84,7 @@ const RIG={
   thighA:{poly:[[393,630],[434,645],[448,615],[480,624],[486,632],[484,680],[464,705],[442,745],[442,806],[378,806],[381,735],[388,690]]},
   cape:{poly:[[412,236],[444,250],[434,300],[422,345],[420,470],[400,500],[385,560],[378,640],[398,655],[396,705],[332,738],[338,802],[290,808],[222,762],[238,690],[300,560],[318,480],[345,410],[378,330],[398,285],[402,250]],fill:[[418,240],[450,240],[450,470],[405,500],[418,380]],keep:290},
   head:{poly:[[386,0],[590,0],[590,110],[562,182],[522,192],[505,202],[470,190],[440,186],[398,170],[386,140]]}}},
- elna:{robe:1,hairFront:1,tip:[685,40],waist:[490,415],fist:'#f0c09c',foot:[485,975],hip:[495,600],neck:[470,205],shoulder:[462,295],elbow:[512,400],wrist:[688,366],ang:[65,-11,-90],kn:[[410,750],[540,750]],ank:[[395,945],[545,945]],thigh:'#b9ab93',tw:30,parts:{
+ elna:{staff:400,robe:1,hairFront:1,tip:[685,40],waist:[490,415],fist:'#f0c09c',foot:[485,975],hip:[495,600],neck:[470,205],shoulder:[462,295],elbow:[512,400],wrist:[688,366],ang:[65,-11,-90],kn:[[410,750],[540,750]],ank:[[395,945],[545,945]],thigh:'#b9ab93',tw:30,parts:{
   sword:{poly:[[628,20],[738,20],[738,150],[706,165],[703,338],[714,345],[714,385],[704,400],[704,962],[666,962],[666,398],[648,397],[642,385],[646,370],[658,350],[666,338],[666,165],[632,148]]},
   forearm:{poly:[[503,395],[540,363],[590,368],[647,360],[657,385],[642,440],[630,480],[560,452],[520,432],[503,427]],fill:[[490,350],[548,350],[572,455],[500,455]],tone:'#e2d3bd'},
   pauldron:{poly:[[393,374],[410,300],[436,242],[480,234],[518,246],[530,268],[527,312],[500,325],[460,347],[402,378]],fill:1,avoid:['sleeve']},
@@ -515,8 +515,14 @@ RIG.load=async(id,url,map)=>{const i=new Image;i.src=url;await i.decode();RIGS[i
 /* 奥の手足に使う暗い写し。端末の記憶を使いすぎないよう、最近の分だけ持つ */
 const SHADE=new Map(),shade=id=>{let d=SHADE.get(id);if(d){SHADE.delete(id);SHADE.set(id,d);return d}const i=RIGS[id].img;d=document.createElement('canvas');d.width=i.width;d.height=i.height;const g=d.getContext('2d');g.drawImage(i,0,0);g.globalCompositeOperation='source-atop';g.fillStyle='rgba(46,30,34,.3)';g.fillRect(0,0,d.width,d.height);SHADE.set(id,d);if(SHADE.size>10){const[k,o]=SHADE.entries().next().value;SHADE.delete(k);o.width=o.height=0}return d};
 RIG.has=id=>!!(RIG[id]&&RIGS[id]);
-/* s 1単位の画素数、hs 頭の拡大率（地図用） */
-RIG.draw=(cv,id,ps,{cx,gy,s,hs=1})=>{const x=cv.getContext('2d'),R=RIG[id],A=RIGS[id],q={arm:28,wa:-52,lean:0,leg:0,cape:0,...ps},rot=(p,a)=>{x.translate(p[0],p[1]);x.rotate(a*Math.PI/180);x.translate(-p[0],-p[1])},P=n=>{const r=A.map[n];if(r)x.drawImage(A.img,r[0],r[1],r[2],r[3],r[4],r[5],r[6],r[7])},grp=f=>{x.save();f();x.restore()},
+/* 戦闘での体つき。h 頭の大きさ、l 脚の長さ（どちらも元の絵を1とする）。絵は脚が短く、頭の大きさも人によって違うので、ここでそろえる。
+ * 若い人は約6.2頭身、大人は約6.7頭身、体の大きな人は約7頭身 */
+const BUILD={_:{h:.9,l:1.18},mount:{h:.93,l:1},
+ gareth:{h:.97},rent:{h:.94},therese:{h:.9},ragnar:{h:1},cav:{h:1},wyvern:{h:.96},
+ yuris:{h:.84},miley:{h:.88},soldier:{h:.93},orgh:{h:.95},bandit:{h:.89},archer:{h:.91},elna:{h:.90},rosetta:{h:.93},vict:{h:.95},nagi:{h:.91},fana:{h:.94},yona:{h:.94},merc:{h:1.00},isane:{h:.94},bram:{h:1.00},theod:{h:.99},armor:{h:1.00},mage:{h:1.00},dark:{h:.93},fighter:{h:.98},myrm:{h:1.00},thief:{h:.96},priest:{h:.93},governor:{h:1.00}};
+RIG.build=id=>({...BUILD[RIG[id].mount?'mount':'_'],...BUILD[id]});
+/* s 1単位の画素数、hs 頭の拡大率（地図用）。指定がなければ BUILD の体つきで描く */
+RIG.draw=(cv,id,ps,{cx,gy,s,hs:hs0})=>{const BL=hs0?{h:hs0,l:1}:RIG.build(id),hs=BL.h,LG=BL.l,x=cv.getContext('2d'),R=RIG[id],A=RIGS[id],q={arm:28,wa:-52,lean:0,leg:0,cape:0,...ps},rot=(p,a)=>{x.translate(p[0],p[1]);x.rotate(a*Math.PI/180);x.translate(-p[0],-p[1])},P=n=>{const r=A.map[n];if(r)x.drawImage(A.img,r[0],r[1],r[2],r[3],r[4],r[5],r[6],r[7])},grp=f=>{x.save();f();x.restore()},
  /* 部品の横帯だけを描く（高さ a〜b） */
  Q=(n,a,b,sx=1,ox=0,o=0,img=A.img)=>{const r=A.map[n];if(!r)return;const y0=Math.max(a,r[5]),y1=Math.min(b,r[5]+r[7]);if(y1<=y0)return;const k=r[3]/r[7];x.drawImage(img,r[0],r[1]+(y0-r[5])*k,r[2],(y1-y0)*k,o+(r[4]-o)*sx+ox,y0,r[6]*sx,y1-y0)},
  /* 布：上は止めたまま、裾へ行くほど大きくなびかせる */
@@ -526,6 +532,7 @@ RIG.draw=(cv,id,ps,{cx,gy,s,hs=1})=>{const x=cv.getContext('2d'),R=RIG[id],A=RIG
  /* 腕と武器の向きは画面に対する角度なので、上体の傾きを打ち消す */
  /* 本を持つ人は、手前の空いた腕で術を放つ。ca [上腕,前腕,手] */
  const CA=R.cast&&(q.ca||[74,14,8]);if(CA)Object.assign(q,{arm:CA[0]-24,el:CA[1]-CA[0]+50,wa:CA[2]});
+ const EX=R.mount?0:(R.ank[1][1]-R.hip[1])*(LG-1);
  const B=R.bow,ln=R.mount?0:q.lean||0,au=(B?8+(q.arm+4)*1.8:q.arm+24)-R.ang[0]-ln*(B?.7:1),af=(B?-6+(q.arm+4)*.25:q.arm-26+(q.el||0))-R.ang[1]-ln*(B?.7:1),aw=B?-ln:q.wa-R.ang[2]-ln;
  const tn=(p,o,a)=>{const r=a*Math.PI/180,c=Math.cos(r),s2=Math.sin(r),u=p[0]-o[0],v=p[1]-o[1];return[u*c-v*s2,u*s2+v*c]};
  const bowAt=()=>{const e=tn(R.elbow,R.shoulder,au),w=tn(R.wrist,R.elbow,af),W=[R.shoulder[0]+e[0]+w[0],R.shoulder[1]+e[1]+w[1]],f=p=>{const t=tn(p,R.wrist,aw);return[W[0]+t[0],W[1]+t[1]]},n=q.bow||0;return{t:f(B.top),b:f(B.bot),g:f(B.grip),k:f([B.top[0]-B.pull*n,B.grip[1]])}};
@@ -543,7 +550,7 @@ RIG.draw=(cv,id,ps,{cx,gy,s,hs=1})=>{const x=cv.getContext('2d'),R=RIG[id],A=RIG
  const offGrip=d=>{const rd=Math.PI/180,e=tn(R.elbow,R.shoulder,au),w=tn(R.wrist,R.elbow,af),a=(aw+R.ang[2])*rd,g=[R.shoulder[0]+e[0]+w[0]+Math.cos(a)*d,R.shoulder[1]+e[1]+w[1]+Math.sin(a)*d],dx=g[0]-SH[0],dy=g[1]-SH[1],l=Math.min(L1+L2-1,Math.max(40,Math.hypot(dx,dy))),b=Math.atan2(dy,dx),u=b+Math.acos(Math.max(-1,Math.min(1,(L1*L1+l*l-L2*L2)/(2*L1*l)))),E=[SH[0]+Math.cos(u)*L1,SH[1]+Math.sin(u)*L1];offArm(u/rd,Math.atan2(SH[1]+Math.sin(b)*l-E[1],SH[0]+Math.cos(b)*l-E[0])/rd)};
  /* 槍は長さ ln だけ柄を伸ばして描く。o はその絵の持ち主 */
  const ln2=q.ln??(R.mount?0:LONG),spear=(D,o)=>{const r=D.map.sword,z=SHAFT[o],k=r[2]/r[6];if(!z||!ln2)return x.drawImage(D.img,...r);const[a,b]=z,t=Math.tan(RIG[o].ang[2]*Math.PI/180),e=r[4]+r[6],c=(u,v)=>x.drawImage(D.img,r[0]+(u-r[4])*k,r[1],(v-u)*k,r[3],u,r[5],v-u,r[7]);c(r[4],a+1);grp(()=>{x.transform((b-a+ln2)/(b-a),t*ln2/(b-a),0,1,-a*ln2/(b-a),-t*ln2/(b-a)*a);c(a,b)});grp(()=>{x.translate(ln2,t*ln2);c(b-1,e)})},tipOf=o=>GRIP[o]&&GRIP[o][0]==='lance'&&SHAFT[o]?[RIG[o].tip[0]+ln2,RIG[o].tip[1]+Math.tan(RIG[o].ang[2]*Math.PI/180)*ln2]:RIG[o].tip;
- const arm=()=>{if(B)string(q.bow||0);grp(()=>{rot(R.shoulder,au);P('sleeve');rot(R.elbow,af-au);grp(()=>{rot(R.wrist,aw-af);if(R.tip){const m=x.getTransform(),z=p=>[m.a*p[0]+m.c*p[1]+m.e,m.b*p[0]+m.d*p[1]+m.f];const T=tipOf(id);cv.tip=z(T);cv.base=z([R.wrist[0]+(T[0]-R.wrist[0])*.35,R.wrist[1]+(T[1]-R.wrist[1])*.35])}if(q.nw)A.map.hand?P('hand'):fist(R.wrist);else if(lend)hold();else if(SHAFT[id])spear(A,id);else if(R.slide){/* 長い柄を、手の中で穂先の側へずらして持つ */grp(()=>{x.translate(...R.slide);P('sword')});P('hand')}else P('sword')});P('forearm')});grp(()=>{rot(R.shoulder,Math.max(-55,Math.min(20,au*.45)));P('pauldron')})};
+ const arm=()=>{if(B)string(q.bow||0);grp(()=>{rot(R.shoulder,au);P('sleeve');rot(R.elbow,af-au);grp(()=>{rot(R.wrist,aw-af);if(R.tip){const m=x.getTransform(),z=p=>[m.a*p[0]+m.c*p[1]+m.e,m.b*p[0]+m.d*p[1]+m.f];const T=tipOf(id);cv.tip=z(T);cv.base=z([R.wrist[0]+(T[0]-R.wrist[0])*.35,R.wrist[1]+(T[1]-R.wrist[1])*.35])}if(q.nw)A.map.hand?P('hand'):fist(R.wrist);else if(lend)hold();else if(SHAFT[id])spear(A,id);else if(R.slide){/* 長い柄を、手の中で穂先の側へずらして持つ */grp(()=>{x.translate(...R.slide);P('sword')});P('hand')}else if(R.staff&&EX>0){/* 長くした脚の分だけ、杖の握りより下を伸ばす */const m=R.staff;Q('sword',0,m+1);grp(()=>{x.translate(0,m);x.scale(1,1+EX/(R.foot[1]-m));x.translate(0,-m);Q('sword',m,2e3)})}else P('sword')});P('forearm')});grp(()=>{rot(R.shoulder,Math.max(-55,Math.min(20,au*.45)));P('pauldron')})};
  /* 借りた武器を握る。元の持ち主の手の所は柄の色で埋め、自分の手を上に重ねる */
  const me=GRIP[id],ln0=q.wk&&me&&me[1]&&me[0]!==q.wk&&LEND[q.wk],lend=ln0&&RIGS[ln0]?ln0:0;
  const hold=()=>{const L=RIG[lend],D=RIGS[lend],g=GRIP[lend],r=D.map.sword,a=(R.ang[2]-L.ang[2])*Math.PI/180,H=[(me[1]+me[2])/2,me[3]],G=[(g[1]+g[2])/2,g[3]],[hc,hw]=HILT[q.wk],w=(g[2]-g[1])/2-4,put=p=>{const u=p[0]-G[0],v=p[1]-G[1];return[H[0]+u*Math.cos(a)-v*Math.sin(a),H[1]+u*Math.sin(a)+v*Math.cos(a)]};
@@ -563,23 +570,26 @@ RIG.draw=(cv,id,ps,{cx,gy,s,hs=1})=>{const x=cv.getContext('2d'),R=RIG[id],A=RIG
   part(0,0,wy);part(1,wy,2e3);part(0,wy-1,2e3);ride(()=>part(1,0,wy+1));lg('legHN',0,0);lg('legFN',2.8,1);ride(()=>{if(A.map.braid)grp(()=>{rot(R.neck,-q.lean*.45);x.translate(...R.neck);x.scale(hs,hs);x.translate(-R.neck[0],-R.neck[1]);rot(R.parts.braid.pivot,q.cape*1.5+Math.sin((q.t||0)*3)*1.5);P('braid')});head();arm()})}
  else{const N=q.bow||0,V=14,rad=Math.PI/180,H=R.hip,W0=R.waist||[H[0],H[1]-200],hy=H[1];/* V 1画面単位あたりの絵の長さ */
   /* 脚：足の置き場所を決めてから、ひざの曲がりを逆算する。[0]=奥の足 [1]=手前の足 */
-  const f=[[q.fa,q.ya,q.pa],[q.fb,q.yb,q.pb]].map(([a,b,c])=>R.robe?[(a||0)*V*.45,(b||0)*V*.5,(c||0)*.6]:[(a||0)*V,(b||0)*V,c||0]);if(q.fa===undefined&&q.leg){f[0][0]=-q.leg*V;f[1][0]=q.leg*V}
-  const G=[0,1].map(n=>{const k=R.kn[n],a=R.ank[n],h=(R.hj||[[R.kn[0][0],hy],[R.kn[1][0],hy]])[n],t=[62,58],p=f[n][2]*rad,c=Math.cos(p),z=Math.sin(p);return{k,a,h,l1:Math.hypot(k[0]-h[0],k[1]-h[1]),l2:Math.hypot(a[0]-k[0],a[1]-k[1]),to:p>0?[a[0]+f[n][0]+t[0]-(t[0]*c-t[1]*z),a[1]-f[n][1]+t[1]-(t[0]*z+t[1]*c)]:[a[0]+f[n][0],a[1]-f[n][1]],p:f[n][2]}});
-  let cr=(q.cr||0)*V;for(const g of G){const L=(g.l1+g.l2)*.998,dx=g.to[0]-g.h[0];cr=Math.max(cr,g.to[1]-Math.sqrt(Math.max(0,L*L-dx*dx))-g.h[1])}
+  const FAR=hs0?0:R.robe?6:11,f=[[q.fa,q.ya,q.pa],[q.fb,q.yb,q.pb]].map(([a,b,c])=>R.robe?[(a||0)*V*.45,(b||0)*V*.5,(c||0)*.6]:[(a||0)*V,(b||0)*V,c||0]);if(q.fa===undefined&&q.leg){f[0][0]=-q.leg*V;f[1][0]=q.leg*V}/* 奥の足は少し高く置き、暗くする。同じ高さだと切り紙のように平らに見える */f[0][1]+=FAR;
+  const G=[0,1].map(n=>{const k=R.kn[n],a=R.ank[n],h=(R.hj||[[R.kn[0][0],hy],[R.kn[1][0],hy]])[n],t=[62,58],p=f[n][2]*rad,c=Math.cos(p),z=Math.sin(p);return{k,a,h,l1:Math.hypot(k[0]-h[0],k[1]-h[1])*LG,l2:Math.hypot(a[0]-k[0],a[1]-k[1])*LG,to:p>0?[a[0]+f[n][0]+t[0]-(t[0]*c-t[1]*z),a[1]-f[n][1]+t[1]-(t[0]*z+t[1]*c)]:[a[0]+f[n][0],a[1]-f[n][1]],p:f[n][2]}});
+  /* hx 腰の前後。体重を前の足へ乗せる */const HX=(q.hx||0)*V;let cr=(q.cr||0)*V-EX;for(const g of G){const L=(g.l1+g.l2)*.998,dx=g.to[0]-g.h[0]-HX;cr=Math.max(cr,g.to[1]-Math.sqrt(Math.max(0,L*L-dx*dx))-g.h[1])}
   const at=(p,o,a,fn)=>grp(()=>{x.translate(p[0],p[1]);x.rotate(a);x.translate(-o[0],-o[1]);fn()});
-  const leg=n=>{const g=G[n],nm='AB'[n],h=[g.h[0],g.h[1]+cr],dx=g.to[0]-h[0],dy=g.to[1]-h[1],d=Math.max(1,Math.min(g.l1+g.l2-.01,Math.hypot(dx,dy))),b=Math.atan2(dy,dx),i=Math.acos(Math.max(-1,Math.min(1,(g.l1*g.l1+d*d-g.l2*g.l2)/(2*g.l1*d)))),t=b-i,k=[h[0]+Math.cos(t)*g.l1,h[1]+Math.sin(t)*g.l1],a=[h[0]+Math.cos(b)*d,h[1]+Math.sin(b)*d],u=Math.atan2(a[1]-k[1],a[0]-k[0]);
-   /* 長い法衣は、裾の中からすねを短く出すだけにする */if(R.robe){const z=[h[0]*.35+a[0]*.65,a[1]-85];if(R.shin){line(z,a,50,'#3e2c25');line(z,a,41,R.shin)}at(a,g.a,g.p*rad,()=>P('boot'+nm));return}
-   if(!R.robe){line(h,k,(R.tw||66)+10,'#3e2c25');line(h,k,R.tw||66,R.thigh)}at(h,g.h,t-Math.atan2(g.k[1]-g.h[1],g.k[0]-g.h[0]),()=>P('thigh'+nm));
-   at(a,g.a,g.p*rad,()=>Q('boot'+nm,g.a[1]-10,2e3));at(k,g.k,u-Math.atan2(g.a[1]-g.k[1],g.a[0]-g.k[0]),()=>{if(R.shin){const t=i=>g.k[i]+(g.a[i]-g.k[i])*.14,K2=[t(0),t(1)];x.lineCap='butt';for(const[w,c]of[[52,'#3e2c25'],[43,R.shin]]){x.strokeStyle=c;x.lineWidth=w;x.beginPath();x.moveTo(...K2);x.lineTo(...g.a);x.stroke()}}Q('boot'+nm,0,g.a[1]+8)})};
-  const la=q.lean||0,lo=la*(R.robe?.1+.25*Math.max(0,Math.min(1,(Math.abs(la)-14)/14)):.3),upper=fn=>grp(()=>{x.translate(0,cr);rot(H,lo);rot(W0,la-lo);fn()}),hr=-la*.62+(q.hd||0);
+  /* 骨の向きにだけ k 倍に伸ばす */
+  const along=(o,a,k,fn)=>{if(k!==1){x.translate(o[0],o[1]);x.rotate(a);x.scale(k,1);x.rotate(-a);x.translate(-o[0],-o[1])}fn()};
+  const leg=n=>{const g=G[n],nm='AB'[n],D=n||!FAR?A.img:A.dark||A.img,LP=(k,a=0,b=2e3)=>Q(k,a,b,1,0,0,D),col=c=>n||!FAR?c:F2.dk(c,.16),h=[g.h[0]+HX,g.h[1]+cr],dx=g.to[0]-h[0],dy=g.to[1]-h[1],d=Math.max(1,Math.min(g.l1+g.l2-.01,Math.hypot(dx,dy))),b=Math.atan2(dy,dx),i=Math.acos(Math.max(-1,Math.min(1,(g.l1*g.l1+d*d-g.l2*g.l2)/(2*g.l1*d)))),t=b-i,k=[h[0]+Math.cos(t)*g.l1,h[1]+Math.sin(t)*g.l1],a=[h[0]+Math.cos(b)*d,h[1]+Math.sin(b)*d],u=Math.atan2(a[1]-k[1],a[0]-k[0]);
+   /* 長い法衣は、裾の中からすねを短く出すだけにする */if(R.robe){const z=[h[0]*.35+a[0]*.65,a[1]-85];if(R.shin){line(z,a,50,'#3e2c25');line(z,a,41,col(R.shin))}at(a,g.a,g.p*rad,()=>LP('boot'+nm));return}
+   const a1=Math.atan2(g.k[1]-g.h[1],g.k[0]-g.h[0]),a2=Math.atan2(g.a[1]-g.k[1],g.a[0]-g.k[0]);
+   line(h,k,(R.tw||66)+10,'#3e2c25');line(h,k,R.tw||66,col(R.thigh));at(h,g.h,t-a1,()=>along(g.h,a1,LG,()=>LP('thigh'+nm)));
+   at(a,g.a,g.p*rad,()=>LP('boot'+nm,g.a[1]-10));at(k,g.k,u-a2,()=>along(g.k,a2,LG,()=>{if(R.shin){const t=i=>g.k[i]+(g.a[i]-g.k[i])*.14,K2=[t(0),t(1)];x.lineCap='butt';for(const[w,c]of[[52,'#3e2c25'],[43,col(R.shin)]]){x.strokeStyle=c;x.lineWidth=w;x.beginPath();x.moveTo(...K2);x.lineTo(...g.a);x.stroke()}}LP('boot'+nm,0,g.a[1]+8)}))};
+  const la=q.lean||0,lo=la*(R.robe?.1+.25*Math.max(0,Math.min(1,(Math.abs(la)-14)/14)):.3),upper=fn=>grp(()=>{x.translate(HX,cr);rot(H,lo);rot(W0,la-lo);fn()}),hr=-la*.62+(q.hd||0);
   const headF=fn=>grp(()=>{rot(R.neck,hr);x.translate(...R.neck);x.scale(hs,hs);x.translate(-R.neck[0],-R.neck[1]);fn()});
   const cape=()=>grp(()=>{rot(R.cp||[402,300],3+q.cape*1.7-la*.45);strips('cape',v=>[-(q.cape*5+Math.sin((q.t||0)*5-v*3.4)*(5+q.cape*1.1))*v*v,1])});
   const SHD=R.shield&&RIG.has(R.shield),shp=q.sh||[72,-8];
-  /* 杖を地面に突く人は、腰を落とした分だけ杖が沈まないよう、足元で切る */const book=()=>grp(()=>{rot(R.book,(q.bo||0)-ln*.75);P('book')});if(R.plant)grp(()=>{x.beginPath();x.rect(-3e3,-3e3,6e3,3e3+R.foot[1]+4);x.clip();upper(book)});
+  /* 杖を地面に突く人は、腰を落とした分だけ杖が沈まないよう、足元で切る */const book=()=>grp(()=>{rot(R.book,(q.bo||0)-ln*.75);if(R.plant&&EX>0){const m=500;Q('book',0,m+1);x.translate(0,m);x.scale(1,1+EX/(R.foot[1]-m));x.translate(0,-m);Q('book',m,2e3)}else P('book')});if(R.plant)grp(()=>{x.beginPath();x.rect(-3e3,-3e3,6e3,3e3+R.foot[1]+4);x.clip();upper(book)});
   upper(()=>{if(R.book&&!R.plant)book();if(SHD)offArm(shp[0]-ln,shp[1]-ln);else if(q.off)offArm(q.off[0]-ln,q.off[1]-ln);else if(q.two)offGrip(q.two);if(!R.scarf&&A.map.cape)cape();P('back1');P('back2')});
   leg(0);leg(1);
   const sp=Math.min(R.robe?.12:.34,(Math.abs(f[1][0]-f[0][0])/V)*.011);
-  grp(()=>{x.translate(0,cr);rot(H,lo);/* 長衣は裾を地面に残して腰だけ落とす */if(R.robe||R.long){const z=R.foot[1]-W0[1]-20;x.translate(0,W0[1]);x.scale(1,(z-cr)/z);x.translate(0,-W0[1])}strips('body',v=>[-(q.cape*2.2)*v*v,1+sp*v],W0[1]-6)});
+  grp(()=>{x.translate(HX,cr);rot(H,lo);/* 長衣は裾を地面に残して腰だけ落とす */if(R.robe||R.long){const z=R.foot[1]-W0[1]-20;x.translate(0,W0[1]);x.scale(1,(z-cr)/z);x.translate(0,-W0[1])}strips('body',v=>[-(q.cape*2.2)*v*v,1+sp*v],W0[1]-6)});
   upper(()=>{if(R.bow&&N>.02)pullArm(N);headF(()=>{if(A.map.pony&&!R.hairFront){rot(R.parts.pony.pivot,q.cape*1.6-2-la*.3);P('pony')}});Q('body',0,W0[1]+12);if(R.scarf&&A.map.cape)cape();if(R.hairFront)headF(()=>{rot(R.parts.pony.pivot,q.cape*1.2-la*.3+Math.sin((q.t||0)*2.6)*.8);P('pony')});headF(()=>P('head'));if(A.map.braid)headF(()=>{rot([494,150],q.cape*1.4-la*.2);P('braid')});if(SHD)shield(shp[0]-ln,shp[1]-ln,ln);arm()})}
  x.restore();return cv};
 /* 決めの姿を描く。o.ph 駆け足の拍子（0 伸びきった形、.5 脚を集めた形、1で一巡）、o.set 突撃のあと脚をゆるめる量、o.aim 槍を上げる角度、o.t 時刻 */

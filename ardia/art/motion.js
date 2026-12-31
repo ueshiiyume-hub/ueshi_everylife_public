@@ -1,33 +1,33 @@
 /* 戦闘の構えと動き（入れ替えは swap.js と load.js）
  * 姿勢の値：arm/el 手前の腕、wa 武器の向き、lean 上体の傾き、cr 腰の落とし、fa/fb 奥・手前の足の位置、ya/yb 足を上げる高さ、
- *           pa/pb かかとの上がり、off 奥の腕[上腕,前腕]、two 奥の手で柄を握る位置、bk 奥の腕（描いた体）、cape なびき
+ *           hx 腰の前後（前の足に体重を乗せる）、pa/pb かかとの上がり、off 奥の腕[上腕,前腕]、two 奥の手で柄を握る位置、bk 奥の腕（描いた体）、cape なびき
  *           sh 盾を持つ腕[上腕,前腕]、sr 盾の傾き、ca 術を放つ腕[上腕,前腕,手]、bo 本の傾き */
 const ARM=(u,f)=>({arm:u-24,el:f-u+50});
 const MOVE={
  /* 剣：ひざを伸ばして立ち、剣を下げて静かに構える。踏み込みは低く跳ばず、斬る時だけ前のひざを使う
     w,s,f 下から斬り上げる / w2,s2,f2 肩から斬り下ろす */
- sword:{i:{...ARM(100,42),wa:24,lean:2,cr:0,fa:-3,fb:4,off:[104,72],bk:84},
-  run:{...ARM(128,96),wa:158,lean:21,cr:1,off:[70,10],bk:60,cape:12},
-  w:{...ARM(138,104),wa:164,lean:7,cr:.6,fa:-8,pa:10,fb:3,off:[62,8],bk:60,cape:3},
-  s:{...ARM(14,-8),wa:-12,lean:13,cr:2,fa:-14,pa:26,fb:7,off:[140,150],bk:120,cape:12},
-  f:{...ARM(-34,-58),wa:-84,lean:5,cr:.6,fa:-10,pa:18,fb:5,off:[128,118],bk:110,cape:7},
-  w2:{...ARM(-58,-112),wa:-150,lean:-5,cr:.3,fa:-7,pa:8,fb:4,off:[50,0],bk:50,cape:4},
-  s2:{...ARM(12,8),wa:14,lean:15,cr:2.2,fa:-14,pa:28,fb:7,off:[142,160],bk:120,cape:12},
-  f2:{...ARM(58,40),wa:46,lean:9,cr:1,fa:-11,pa:20,fb:5,off:[126,118],bk:110,cape:6}},
- lance:{i:{...ARM(118,34),wa:-9,lean:4,cr:.6,fa:-6,fb:5,pa:4,two:170},
-  run:{...ARM(122,34),wa:-3,lean:18,cr:1.5,two:170,cape:11},
-  w:{...ARM(158,58),wa:-2,lean:-5,cr:2,fa:-8,fb:2,pb:0,two:190,cape:2},
-  s:{...ARM(16,2),wa:1,lean:19,cr:5,fa:-17,pa:32,fb:10,two:60,cape:9},
-  f:{...ARM(112,34),wa:-5,lean:9,cr:1.6,fa:-11,pa:20,fb:7,two:165,cape:4}},
- axe:{i:{...ARM(104,28),wa:-58,lean:5,cr:1,fa:-6,fb:5,pa:4,off:[112,50],bk:66},
-  run:{...ARM(130,60),wa:140,lean:19,cr:1.5,off:[70,0],bk:40,cape:11},
-  w:{...ARM(-92,-128),wa:-176,lean:-16,cr:2,fa:-9,ya:5,pa:36,fb:5,yb:8,off:[20,-30],bk:0,cape:4},
-  s:{...ARM(8,14),wa:22,lean:18,cr:4,fa:-15,pa:30,fb:9,off:[150,170],bk:130,cape:9},
-  f:{...ARM(74,84),wa:98,lean:24,cr:4.5,fa:-14,pa:30,fb:9,off:[150,170],bk:130,cape:4}},
- bow:{i:{arm:20,bow:0,lean:3,cr:3.2,fa:-7,fb:5},
-  w:{arm:-4,bow:1,lean:-5,cr:5.5,fa:-11,fb:8,cape:2},
-  s:{arm:-4,bow:0,lean:-9,cr:5,fa:-11,fb:8,cape:6},
-  f:{arm:2,bow:0,lean:-3,cr:4.5,fa:-10,fb:7,cape:2}},
+ sword:{i:{...ARM(116,16),wa:-24,lean:6,hx:2.4,cr:0,fa:-6,pa:10,fb:5,off:[122,70],bk:84,cape:2},
+  run:{hx:2,...ARM(128,96),wa:158,lean:21,cr:1,off:[70,10],bk:60,cape:12},
+  w:{hx:-1,...ARM(138,104),wa:164,lean:7,cr:.6,fa:-8,pa:10,fb:3,off:[62,8],bk:60,cape:3},
+  s:{hx:4,...ARM(14,-8),wa:-12,lean:13,cr:2,fa:-14,pa:26,fb:7,off:[140,150],bk:120,cape:12},
+  f:{hx:3,...ARM(-34,-58),wa:-84,lean:5,cr:.6,fa:-10,pa:18,fb:5,off:[128,118],bk:110,cape:7},
+  w2:{hx:-1.6,...ARM(-58,-112),wa:-150,lean:-5,cr:.3,fa:-7,pa:8,fb:4,off:[50,0],bk:50,cape:4},
+  s2:{hx:4,...ARM(12,8),wa:14,lean:15,cr:2.2,fa:-14,pa:28,fb:7,off:[142,160],bk:120,cape:12},
+  f2:{hx:3,...ARM(58,40),wa:46,lean:9,cr:1,fa:-11,pa:20,fb:5,off:[126,118],bk:110,cape:6}},
+ lance:{i:{...ARM(126,28),wa:-12,lean:8,hx:2.2,cr:.4,fa:-8,fb:5,pa:12,two:175},
+  run:{hx:2,...ARM(122,34),wa:-3,lean:18,cr:1.5,two:170,cape:11},
+  w:{hx:-2,...ARM(158,58),wa:-2,lean:-5,cr:2,fa:-8,fb:2,pb:0,two:190,cape:2},
+  s:{hx:4,...ARM(16,2),wa:1,lean:19,cr:5,fa:-17,pa:32,fb:10,two:60,cape:9},
+  f:{hx:2.4,...ARM(112,34),wa:-5,lean:9,cr:1.6,fa:-11,pa:20,fb:7,two:165,cape:4}},
+ axe:{i:{...ARM(116,6),wa:-60,lean:7,hx:2,cr:.6,fa:-7,fb:5,pa:10,off:[74,-20],bk:66},
+  run:{hx:2,...ARM(130,60),wa:140,lean:19,cr:1.5,off:[70,0],bk:40,cape:11},
+  w:{hx:-2,...ARM(-92,-128),wa:-176,lean:-16,cr:2,fa:-9,ya:5,pa:36,fb:5,yb:8,off:[20,-30],bk:0,cape:4},
+  s:{hx:4,...ARM(8,14),wa:22,lean:18,cr:4,fa:-15,pa:30,fb:9,off:[150,170],bk:130,cape:9},
+  f:{hx:3.4,...ARM(74,84),wa:98,lean:24,cr:4.5,fa:-14,pa:30,fb:9,off:[150,170],bk:130,cape:4}},
+ bow:{i:{arm:20,bow:0,lean:3,hx:.6,cr:.6,fa:-5,fb:4,pa:6},
+  w:{hx:-1.2,arm:-4,bow:1,lean:-5,cr:5.5,fa:-11,fb:8,cape:2},
+  s:{hx:-1.6,arm:-4,bow:0,lean:-9,cr:5,fa:-11,fb:8,cape:6},
+  f:{hx:-0.6,arm:2,bow:0,lean:-3,cr:4.5,fa:-10,fb:7,cape:2}},
  magic:{i:{arm:46,wa:0,lean:3,cr:2.6,fa:-3,fb:3,bk:74,ca:[80,24,14],bo:4},
   w:{arm:36,wa:0,lean:-6,cr:1.5,fa:-4,fb:3,bk:-72,ca:[-38,-72,-66],bo:-7,cape:10},
   s:{arm:42,wa:0,lean:14,cr:6.5,fa:-9,pa:24,fb:8,bk:2,ca:[10,-6,-10],bo:8,cape:13},
@@ -37,12 +37,20 @@ const MOVE={
   s:{...ARM(18,-4),wa:-64,lean:12,cr:6,fa:-8,pa:20,fb:7,bk:60,cape:12},
   f:{...ARM(30,0),wa:-70,lean:8,cr:5,fa:-8,pa:16,fb:7,bk:60,cape:6}},
  none:{i:{arm:66,wa:0,lean:4,cr:3,fa:-4,fb:4,bk:70},w:{arm:66,wa:0,lean:4,cr:3},s:{arm:66,wa:0,lean:4,cr:3},f:{arm:66,wa:0,lean:4,cr:3}},
- hit:{lean:-20,hd:-10,cr:1.6,fa:-9,fb:3,yb:2,cape:-3},
- dodge:{lean:-13,cr:1,fa:-6,ya:5,pa:20,fb:4,yb:7,cape:-5},
- guard:{...ARM(74,-52),wa:-78,lean:-4,cr:3,fa:-10,fb:6,pa:14},
- fall:{...ARM(96,70),wa:28,lean:32,hd:26,cr:16,fa:-17,pa:46,fb:3,cape:0}};
+ hit:{hx:-1.6,lean:-20,hd:-10,cr:1.6,fa:-9,fb:3,yb:2,cape:-3},
+ dodge:{hx:-1.6,lean:-13,cr:1,fa:-6,ya:5,pa:20,fb:4,yb:7,cape:-5},
+ guard:{hx:-1,...ARM(74,-52),wa:-78,lean:-4,cr:3,fa:-10,fb:6,pa:14},
+ fall:{hx:1,...ARM(96,70),wa:28,lean:32,hd:26,cr:16,fa:-17,pa:46,fb:3,cape:0}};
 /* 人ごとの剣の構え */
-const STY=RIG.sty={isane:{...ARM(114,98),wa:142,lean:1,fa:-2,fb:3,off:[98,84]},nagi:{...ARM(116,58),wa:-4,lean:7,cr:1,fa:-5,fb:5,off:[118,64]},fana:{...ARM(74,6),wa:-58,lean:0,fa:-2,fb:3,pa:12,off:[132,96]},vict:{...ARM(104,34),wa:-18,lean:3,fa:-4,fb:5},merc:{...ARM(100,28),wa:-30,lean:3,fa:-4,fb:5},myrm:{...ARM(108,40),wa:-12,lean:3,fa:-4,fb:5},thief:{...ARM(112,30),wa:-12,lean:10,cr:2,fa:-6,fb:5,off:[112,40]}};
+const STY=RIG.sty={
+ yuris:{...ARM(110,22),wa:-16,lean:5,off:[124,78]},
+ isane:{...ARM(118,96),wa:140,lean:4,hx:1.4,fa:-3,fb:5,pa:6,off:[72,96]},
+ nagi:{...ARM(124,40),wa:-8,lean:13,hx:2.6,cr:1.6,fa:-7,fb:6,pa:20,off:[60,-24]},
+ fana:{...ARM(74,6),wa:-58,lean:2,hx:1.2,fa:-3,fb:3,pa:16,off:[134,100]},
+ vict:{...ARM(116,30),wa:-20,lean:6},
+ merc:{...ARM(110,18),wa:-34,lean:6},
+ myrm:{...ARM(104,52),wa:22,lean:4,hx:1.4,fa:-4,pa:6,off:[116,88]},
+ thief:{...ARM(118,24),wa:-10,lean:15,hx:2.6,cr:2.2,fa:-7,fb:6,pa:22,off:[70,-10]}};
 /* 盾を持つ人の、奥の腕 */
 for(const k of['sword','lance','axe']){const M=MOVE[k];if(M.w2){M.w2.sh=[36,-24];M.s2.sh=[116,66];M.f2.sh=[112,58]}M.i.sh=[74,-10];M.run.sh=[82,10];M.w.sh=[36,-24];M.s.sh=[116,66];M.f.sh=[112,58];M.s.sr=M.f.sr=10}MOVE.guard.sh=[28,-34];MOVE.guard.sr=-6;MOVE.hit.sh=[60,-40];MOVE.fall.sh=[96,40];
 /* 馬上：腕と上体だけ */
@@ -56,8 +64,8 @@ for(const k in MOVE)if(POSE[k]){POSE[k].i=MOVE[k].i;POSE[k].w=MOVE[k].w;POSE[k].
 const K=1.14,Z=K/.95,wait=sleep;
 const rid=q=>RIG.of(q.u),heavy=q=>['bram','armor'].includes(rid(q));
 /* 胸の高さ（画面の単位）。突く武器はここへ向ける */
-const chest=q=>(q.u.mt?51:43)*Z+(isFly(q.u)?15:0),textY=t=>GY-(t.u.mt?70:67)*Z-(isFly(t.u)?6:0);
-const aim=(q,t,p)=>{if(q.k!=='lance'&&!q.u.mt)return p;const h=chest(t)-(q.u.mt?46:47)*Z-(isFly(q.u)?7:0);return{...p,wa:p.wa-Math.max(-24,Math.min(24,h/(46*Z)*57))}};
+const chest=q=>(q.u.mt?51:47)*Z+(isFly(q.u)?15:0),textY=t=>GY-70*Z-(isFly(t.u)?6:0);
+const aim=(q,t,p)=>{if(q.k!=='lance'&&!q.u.mt)return p;const h=chest(t)-(q.u.mt?46:51)*Z-(isFly(q.u)?7:0);return{...p,wa:p.wa-Math.max(-24,Math.min(24,h/(46*Z)*57))}};
 /* 人物ごとの構え。馬上なら上体だけの値を重ねる */
 const pose=(q,n)=>{const m=q.u.mt,r=(m&&RIDE[q.k])||{},b=MOVE[q.k]||MOVE.none,st=!m&&q.k==='sword'&&STY[RIG.of(q.u)]||{};const p=n==='i'?{...b.i,...st}:b[n]||MOVE[n]||b.i,o={...b.i,...st,...(r.i||{}),...p,...(m?r[n]||RIDE[n]||{}:{})};return o};
 const to=(q,p,ms,o={})=>{const p0={...q.pose},x0=q.x,h0=q.hop||0;for(const k of['off','two'])if(p[k]===undefined)delete p0[k];
