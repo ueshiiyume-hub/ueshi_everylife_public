@@ -1,6 +1,7 @@
 /* 戦闘の構えと動き（入れ替えは swap.js と load.js）
  * 姿勢の値：arm/el 手前の腕、wa 武器の向き、lean 上体の傾き、cr 腰の落とし、fa/fb 奥・手前の足の位置、ya/yb 足を上げる高さ、
  *           hx 腰の前後（前の足に体重を乗せる）、pa/pb かかとの上がり、off 奥の腕[上腕,前腕]、two 奥の手で柄を握る位置、bk 奥の腕（描いた体）、cape なびき
+ *           ys/yh 肩と腰の回り（度。＋で手前の肩が前へ出る。体のねじり）
  *           sh 盾を持つ腕[上腕,前腕]、sr 盾の傾き、ca 術を放つ腕[上腕,前腕,手]、bo 本の傾き */
 const ARM=(u,f)=>({arm:u-24,el:f-u+50});
 const MOVE={
@@ -8,37 +9,37 @@ const MOVE={
     w,s,f 下から斬り上げる / w2,s2,f2 肩から斬り下ろす */
  sword:{i:{...ARM(116,16),wa:-24,lean:6,hx:2.4,cr:0,fa:-6,pa:10,fb:5,off:[122,70],bk:84,cape:2},
   run:{hx:2,...ARM(128,96),wa:158,lean:21,cr:1,off:[70,10],bk:60,cape:12},
-  w:{hx:-1,...ARM(138,104),wa:164,lean:7,cr:.6,fa:-8,pa:10,fb:3,off:[62,8],bk:60,cape:3},
-  s:{hx:4,...ARM(14,-8),wa:-12,lean:13,cr:2,fa:-14,pa:26,fb:7,off:[140,150],bk:120,cape:12},
-  f:{hx:3,...ARM(-34,-58),wa:-84,lean:5,cr:.6,fa:-10,pa:18,fb:5,off:[128,118],bk:110,cape:7},
-  w2:{hx:-1.6,...ARM(-58,-112),wa:-150,lean:-5,cr:.3,fa:-7,pa:8,fb:4,off:[50,0],bk:50,cape:4},
-  s2:{hx:4,...ARM(12,8),wa:14,lean:15,cr:2.2,fa:-14,pa:28,fb:7,off:[142,160],bk:120,cape:12},
-  f2:{hx:3,...ARM(58,40),wa:46,lean:9,cr:1,fa:-11,pa:20,fb:5,off:[126,118],bk:110,cape:6}},
+  w:{ys:-48,yh:-30,hx:-1,...ARM(138,104),wa:164,lean:7,cr:.6,fa:-8,pa:10,fb:3,off:[62,8],bk:60,cape:3},
+  s:{ys:24,yh:16,hx:4,...ARM(14,-8),wa:-12,lean:13,cr:2,fa:-14,pa:26,fb:7,off:[140,150],bk:120,cape:12},
+  f:{ys:46,yh:30,hx:3,...ARM(-34,-58),wa:-84,lean:5,cr:.6,fa:-10,pa:18,fb:5,off:[128,118],bk:110,cape:7},
+  w2:{ys:-36,yh:-24,hx:-1.6,...ARM(-58,-112),wa:-150,lean:-5,cr:.3,fa:-7,pa:8,fb:4,off:[50,0],bk:50,cape:4},
+  s2:{ys:26,yh:18,hx:4,...ARM(12,8),wa:14,lean:15,cr:2.2,fa:-14,pa:28,fb:7,off:[142,160],bk:120,cape:12},
+  f2:{ys:38,yh:26,hx:3,...ARM(58,40),wa:46,lean:9,cr:1,fa:-11,pa:20,fb:5,off:[126,118],bk:110,cape:6}},
  lance:{i:{...ARM(126,28),wa:-12,lean:8,hx:2.2,cr:.4,fa:-8,fb:5,pa:12,two:175},
   run:{hx:2,...ARM(122,34),wa:-3,lean:18,cr:1.5,two:170,cape:11},
-  w:{hx:-2,...ARM(158,58),wa:-2,lean:-5,cr:2,fa:-8,fb:2,pb:0,two:190,cape:2},
-  s:{hx:4,...ARM(16,2),wa:1,lean:19,cr:5,fa:-17,pa:32,fb:10,two:60,cape:9},
-  f:{hx:2.4,...ARM(112,34),wa:-5,lean:9,cr:1.6,fa:-11,pa:20,fb:7,two:165,cape:4}},
+  w:{ys:-34,yh:-22,hx:-2,...ARM(158,58),wa:-2,lean:-5,cr:2,fa:-8,fb:2,pb:0,two:190,cape:2},
+  s:{ys:34,yh:26,hx:4,...ARM(16,2),wa:1,lean:19,cr:5,fa:-17,pa:32,fb:10,two:60,cape:9},
+  f:{ys:10,yh:6,hx:2.4,...ARM(112,34),wa:-5,lean:9,cr:1.6,fa:-11,pa:20,fb:7,two:165,cape:4}},
  axe:{i:{...ARM(116,6),wa:-60,lean:7,hx:2,cr:.6,fa:-7,fb:5,pa:10,off:[74,-20],bk:66},
   run:{hx:2,...ARM(130,60),wa:140,lean:19,cr:1.5,off:[70,0],bk:40,cape:11},
-  w:{hx:-2,...ARM(-92,-128),wa:-176,lean:-16,cr:2,fa:-9,ya:5,pa:36,fb:5,yb:8,off:[20,-30],bk:0,cape:4},
-  s:{hx:4,...ARM(8,14),wa:22,lean:18,cr:4,fa:-15,pa:30,fb:9,off:[150,170],bk:130,cape:9},
-  f:{hx:3.4,...ARM(74,84),wa:98,lean:24,cr:4.5,fa:-14,pa:30,fb:9,off:[150,170],bk:130,cape:4}},
+  w:{ys:-36,yh:-22,hx:-2,...ARM(-92,-128),wa:-176,lean:-16,cr:2,fa:-9,ya:5,pa:36,fb:5,yb:8,off:[20,-30],bk:0,cape:4},
+  s:{ys:26,yh:20,hx:4,...ARM(8,14),wa:22,lean:18,cr:4,fa:-15,pa:30,fb:9,off:[150,170],bk:130,cape:9},
+  f:{ys:34,yh:24,hx:3.4,...ARM(74,84),wa:98,lean:24,cr:4.5,fa:-14,pa:30,fb:9,off:[150,170],bk:130,cape:4}},
  bow:{i:{arm:20,bow:0,lean:3,hx:.6,cr:.6,fa:-5,fb:4,pa:6},
-  w:{hx:-1.2,arm:-4,bow:1,lean:-5,cr:5.5,fa:-11,fb:8,cape:2},
-  s:{hx:-1.6,arm:-4,bow:0,lean:-9,cr:5,fa:-11,fb:8,cape:6},
-  f:{hx:-0.6,arm:2,bow:0,lean:-3,cr:4.5,fa:-10,fb:7,cape:2}},
+  w:{ys:22,yh:10,hx:-1.2,arm:-4,bow:1,lean:-5,cr:5.5,fa:-11,fb:8,cape:2},
+  s:{ys:26,yh:12,hx:-1.6,arm:-4,bow:0,lean:-9,cr:5,fa:-11,fb:8,cape:6},
+  f:{ys:14,yh:6,hx:-0.6,arm:2,bow:0,lean:-3,cr:4.5,fa:-10,fb:7,cape:2}},
  magic:{i:{arm:46,wa:0,lean:3,cr:2.6,fa:-3,fb:3,bk:74,ca:[80,24,14],bo:4},
-  w:{arm:36,wa:0,lean:-6,cr:1.5,fa:-4,fb:3,bk:-72,ca:[-38,-72,-66],bo:-7,cape:10},
-  s:{arm:42,wa:0,lean:14,cr:6.5,fa:-9,pa:24,fb:8,bk:2,ca:[10,-6,-10],bo:8,cape:13},
-  f:{arm:42,wa:0,lean:10,cr:5.5,fa:-9,pa:20,fb:8,bk:6,ca:[18,2,-2],bo:6,cape:7}},
+  w:{ys:-24,yh:-12,arm:36,wa:0,lean:-6,cr:1.5,fa:-4,fb:3,bk:-72,ca:[-38,-72,-66],bo:-7,cape:10},
+  s:{ys:28,yh:16,arm:42,wa:0,lean:14,cr:6.5,fa:-9,pa:24,fb:8,bk:2,ca:[10,-6,-10],bo:8,cape:13},
+  f:{ys:20,yh:10,arm:42,wa:0,lean:10,cr:5.5,fa:-9,pa:20,fb:8,bk:6,ca:[18,2,-2],bo:6,cape:7}},
  staff:{i:{...ARM(66,-8),wa:-89,lean:2,cr:1.2,fa:-3,fb:3,bk:74},
-  w:{...ARM(-20,-52),wa:-92,lean:-6,cr:1,fa:-4,fb:3,bk:40,cape:9},
-  s:{...ARM(18,-4),wa:-64,lean:12,cr:6,fa:-8,pa:20,fb:7,bk:60,cape:12},
-  f:{...ARM(30,0),wa:-70,lean:8,cr:5,fa:-8,pa:16,fb:7,bk:60,cape:6}},
+  w:{ys:-20,yh:-10,...ARM(-20,-52),wa:-92,lean:-6,cr:1,fa:-4,fb:3,bk:40,cape:9},
+  s:{ys:20,yh:12,...ARM(18,-4),wa:-64,lean:12,cr:6,fa:-8,pa:20,fb:7,bk:60,cape:12},
+  f:{ys:12,yh:6,...ARM(30,0),wa:-70,lean:8,cr:5,fa:-8,pa:16,fb:7,bk:60,cape:6}},
  none:{i:{arm:66,wa:0,lean:4,cr:3,fa:-4,fb:4,bk:70},w:{arm:66,wa:0,lean:4,cr:3},s:{arm:66,wa:0,lean:4,cr:3},f:{arm:66,wa:0,lean:4,cr:3}},
- hit:{hx:-1.6,lean:-20,hd:-10,cr:1.6,fa:-9,fb:3,yb:2,cape:-3},
- dodge:{hx:-1.6,lean:-13,cr:1,fa:-6,ya:5,pa:20,fb:4,yb:7,cape:-5},
+ hit:{ys:-30,yh:-10,hx:-1.6,lean:-20,hd:-10,cr:1.6,fa:-9,fb:3,yb:2,cape:-3},
+ dodge:{ys:-26,yh:-14,hx:-1.6,lean:-13,cr:1,fa:-6,ya:5,pa:20,fb:4,yb:7,cape:-5},
  guard:{hx:-1,...ARM(74,-52),wa:-78,lean:-4,cr:3,fa:-10,fb:6,pa:14},
  fall:{hx:1,...ARM(96,70),wa:28,lean:32,hd:26,cr:16,fa:-17,pa:46,fb:3,cape:0}};
 /* 人ごとの剣の構え */
@@ -74,7 +75,7 @@ const dust=(x,n,d=0)=>{const s=Math.random()*99;bfx(.42,(a,g)=>{for(let i=0;i<n;
 /* 走る。足を交互に出して体を上下させる */
 const run=async(q,x,ms)=>{const p=pose(q,'run'),d=Math.abs(x-q.x);await to(q,{...pose(q,'i'),cr:q.k==='sword'?1.6:3,lean:q.u.mt?6:12,fa:-8,pa:14,cape:0},80);dust(q.x,5,-q.dir);const x0=q.x,c=d/((q.u.mt?50:heavy(q)?20:27)*Z),A=heavy(q)?9:13;q.run=1;const from={...q.pose};let n1=0;
  await tween(ms,k=>{const e=k<.25?k*k*2:.125+(k-.25)*1.1667,h1=Math.floor(e*c*(q.u.mt?1.5:2)+.5);if(h1>n1){n1=h1;Snd.se(isFly(q.u)?'fly':q.u.mt?'hoof':'step')}const w=e*c*Math.PI*2,b=Math.min(1,k*6),n={};for(const a of Object.keys(p))n[a]=typeof p[a]==='number'?(from[a]??p[a])+(p[a]-(from[a]??p[a]))*b:p[a];
-  Object.assign(n,q.u.mt?{run:b,gp:w}:{fa:-1+Math.cos(w)*A,ya:Math.max(0,-Math.sin(w))*9,pa:Math.max(0,-Math.sin(w))*46+8,fb:-2-Math.cos(w)*A,yb:Math.max(0,Math.sin(w))*9,pb:Math.max(0,Math.sin(w))*46+8,cr:p.cr+Math.abs(Math.cos(w))*1.2});q.pose=n;q.x=x0+(x-x0)*Math.min(1,e);q.hop=q.u.mt?(RIG.has(q.u.id)?0:Math.abs(Math.sin(w*2))*6):Math.abs(Math.sin(w))*2.5});q.run=0;if(q.u.mt){delete q.pose.gp;q.pose.run=0}};
+  Object.assign(n,q.u.mt?{run:b,gp:w}:{fa:-1+Math.cos(w)*A,ya:Math.max(0,-Math.sin(w))*9,pa:Math.max(0,-Math.sin(w))*46+8,fb:-2-Math.cos(w)*A,yb:Math.max(0,Math.sin(w))*9,pb:Math.max(0,Math.sin(w))*46+8,yh:-Math.cos(w)*16*b,ys:Math.cos(w)*22*b,cr:p.cr+Math.abs(Math.cos(w))*1.2});q.pose=n;q.x=x0+(x-x0)*Math.min(1,e);q.hop=q.u.mt?(RIG.has(q.u.id)?0:Math.abs(Math.sin(w*2))*6):Math.abs(Math.sin(w))*2.5});q.run=0;if(q.u.mt){delete q.pose.gp;q.pose.run=0}};
 /* 後ろへ踏み替えて戻る（馬と重い鎧）。足が地面を滑らないよう、歩幅と進む距離を合わせる */
 const back=async(q,x,ms)=>{const x0=q.x,d=Math.abs(x-x0),m=q.u.mt,p=pose(q,'i'),f0={...q.pose};q.run=1;
  await tween(ms,k=>{const e=k*k*(3-2*k),w=-e*Math.max(1,Math.round(d/((m?27:20)*Z)))*Math.PI*2,b=Math.min(1,k*5)*Math.min(1,(1-k)*6),n={};for(const a in p)n[a]=typeof p[a]==='number'&&typeof(f0[a]??0)==='number'?(f0[a]??0)+(p[a]-(f0[a]??0))*Math.min(1,k*3):p[a];
@@ -96,6 +97,48 @@ const settle=async(q,ms)=>{const a=q.key.aim,x0=q.x,rc=RIG.has(rid(q)+'-recover'
  q.key=null;q.run=0;q.pose={...pose(q,'f'),lean:rc?(RIG.has(rid(q)+'-recover-b')?2:7):12,cape:rc?9:12,run:.18,gp:0}};
 /* 武器の通り道に残る光 */
 const swing=q=>{q.tr=[];q.sw=1};
+
+/* 手本（clips.js）の動きを、その人の構えに重ねる。槍は構えからの差、剣と斧は手の通り道を写す
+ * from 始めのコマ、w0 溜めきり、hit 当たり、end 終わり。w,s,f は溜め・振り・戻りの時間（ミリ秒） */
+const CUT={lance:{from:0,w0:9.8,hit:14,end:40,w:330,s:85,f:420},up:{from:0,w0:8,hit:22,end:42,w:230,s:115,f:300},down:{from:8,w0:17,hit:26,end:47,w:230,s:110,f:300},axe:{from:4,w0:12,hit:23,end:45,w:320,s:110,f:360}};
+/* 絵で見て分かるように足す分。槍は [中心のコマ, 前の幅, 後ろの幅, 上腕, 前腕, 武器, 傾き]、剣と斧は [中心のコマ, 前の幅, 後ろの幅, 手の前後, 手の上下, 武器, 傾き, 肩の回り, 腰の回り, 奥の手の前後, 上下] */
+const ADD={lance:[[7,5,4,-14,-6,0,-8],[15,3,14,-12,-8,0,5]],up:[[8,8,6,-.1,.1,0,-9],[22,5,5,.15,0,0,2],[40,12,9,.12,-.12,0,-4]],down:[[14,10,8,-.98,-.62,-30,-6,-22,-14,.12,.62],[26,5,5,.3,-.05,0,0,14,12],[33,8,9,.35,.2,10,-22,8,6]],axe:[[11,9,6,-.1,-.1,0,-9,-34,-20],[24,5,14,0,0,0,0,30,24]]};
+/* 人ごとの癖：v 速さ、st 踏み込みの深さ、tw 体のひねり、ln 上体の傾き */
+const WAY={yuris:{},nagi:{v:.84,st:1.15,tw:1.1,ln:1.2},isane:{v:.95,st:.85,tw:.9,ln:.7},gareth:{v:1.08,st:.9,tw:.9,ln:.8},ragnar:{v:1.1,tw:1.1},bram:{v:1.15,st:.85,tw:.8,ln:.8},armor:{v:1.15,st:.85,tw:.8,ln:.8},bandit:{v:1.05,ln:1.15}};
+const way=q=>({v:1,st:1,tw:1,ln:1,...WAY[rid(q)]});
+const bell=(i,[c,a,b])=>{const u=i<c?(c-i)/a:(i-c)/b;return u>=1?0:(1+Math.cos(u*Math.PI))/2},soft=z=>{z=Math.max(0,Math.min(1,z));return z*z*(3-2*z)},near=(t,r)=>t+360*Math.round((r-t)/360);
+const frame=(L,i)=>{const n=L.length-1,a=Math.max(0,Math.min(n,Math.floor(i))),b=Math.min(n,a+1),u=Math.max(0,Math.min(1,i-a));return L[a].map((x,j)=>x+(L[b][j]-x)*u)};
+/* 槍 */
+const clipAt=(q,i)=>{const C=CLIPS.lance,n=C.length-1,a=Math.max(0,Math.min(n,Math.floor(i))),b=Math.min(n,a+1),v=frame(C,i),v0=C[0],I=pose(q,'i'),c=CUT.lance,y=way(q);
+ const s=1-soft((i-c.from)/((c.hit-c.from)*.55)),e=soft((i-(c.hit+(c.end-c.hit)*.35))/((c.end-c.hit)*.65));
+ const ang=(j,own)=>{const x=v[j]+(near(own,v0[j])-v0[j])*s;return x+(near(own,x)-x)*e},V=62,B=70,dl=v[5]-v0[5];
+ const dz=(j)=>{const p=C[Math.max(0,a-1)],w=C[Math.min(n,b+1)];return Math.abs(w[j]-p[j])*V},g=1-e,lg=bell(i,[c.hit+1,4,c.end-c.hit])*.6;
+ const o={...I,arm:ang(0,I.arm+24)-24,wa:ang(2,I.wa),lean:I.lean+dl*1.05*g,hx:(I.hx||0)+(v[6]-v0[6])*V*.8*g,cr:Math.max(0,(I.cr||0)+(v0[7]-v[7])*B*.6*g),ys:y.tw*(Math.asin(Math.max(-.95,Math.min(.95,(v[8]-v0[8])/.2)))*57.3*g+22*lg),yh:y.tw*(Math.asin(Math.max(-.95,Math.min(.95,(v[8]-v0[8])/.3)))*57.3*g+20*lg),
+  fa:I.fa+(v[12]-v0[12])*V*.7*g-lg*5,fb:I.fb+(v[9]-v0[9])*V*.7*g+lg*3,ya:Math.min(5,dz(12)*.7),yb:Math.min(5,dz(9)*.7),pa:(I.pa||0)+lg*16,pb:Math.max(0,(v[11]-v0[11])*.6*g),cape:(I.cape||0)+Math.max(-3,Math.min(12,(i>c.hit-3&&i<c.hit+5?9:2)))*g};
+ /* どちらかの足は必ず地面に着ける */{const m=Math.min(o.ya,o.yb);o.ya-=m;o.yb-=m}
+ o.el=ang(1,I.el+I.arm-26)-(o.arm-26);
+ for(const b of ADD.lance){const w=bell(i,b);o.arm+=b[3]*w;o.el+=(b[4]-b[3])*w;o.wa+=b[5]*w;o.lean+=b[6]*w}
+ o.two=150;
+ return o};
+/* 剣（up 下から、down 肩から）と斧 */
+const clip2=(q,k,i)=>{const L=CLIPS[k],C=CUT[k],v=frame(L,i),I=pose(q,'i'),y=way(q),D=180/Math.PI,e=soft((i-(C.hit+(C.end-C.hit)*.45))/((C.end-C.hit)*.55)),g=1-e;
+ let[hx,hy,ox,oy,wx,wy,ln,px,py,tw,ys,yh]=v,wa=Math.atan2(wy,wx)*D;for(const A of ADD[k]){const w=bell(i,A);hx+=A[3]*w;hy+=A[4]*w;wa+=A[5]*w;ln+=A[6]*w;ys+=(A[7]||0)*w;yh+=(A[8]||0)*w;ox+=(A[9]||0)*w;oy+=(A[10]||0)*w}
+ /* 腰は肩より少し先に回す */yh+=frame(L,i+2.5)[11]-v[11];
+ /* 手の位置から、ひじの曲がりを逆算する。ひじは人の関節の向きにだけ曲がる */
+ const ik=(x,y)=>{const d=Math.max(.42,Math.min(.985,Math.hypot(x,y)*1.08)),t=Math.atan2(y,x)*D,c=Math.acos(d)*D;return[t+c,t-c]},[u,f]=ik(hx,hy),O=ik(ox,oy),mixA=(x,own)=>{x=near(x,own);return x+(own-x)*e};
+ /* 足：溜めで後ろ足に乗り、前の足を上げて大きく踏み込み、当たりで着地する */
+ const s1=soft((i-C.from)/(C.w0-C.from)),st=soft((i-C.w0)/(C.hit-C.w0-1)),up=Math.sin(Math.PI*Math.max(0,Math.min(1,(i-C.w0+2)/(C.hit-C.w0+1)))),bk=s1*(1-st),fw=st*g;
+ const o={...I,wa:mixA(wa,I.wa),lean:I.lean*e+ln*g*y.ln,ys:ys*g*y.tw,yh:yh*g*.9*y.tw,hx:(I.hx||0)-4.5*bk+2.6*fw*y.st,cr:(I.cr||0)*(1-fw)+1.5*bk+3*fw,fa:I.fa-1*bk-8*fw*y.st,pa:(I.pa||0)*(1-bk)+24*fw,fb:I.fb-1*bk+6*fw*y.st,yb:4.5*up*g,pb:0,ya:0,cape:(I.cape||0)+(i>C.w0?6*fw+4*up:-1)};
+ const U=mixA(u,I.arm+24),W=near(f,U);o.arm=U-24;o.el=(W+(near(I.arm-26+I.el,W)-W)*e)-(o.arm-26);
+ if(k==='axe'){o.two=-60;delete o.off}else{const J=I.off||[122,70];o.off=[mixA(O[0],J[0]),mixA(O[1],J[1])];delete o.two}
+ return o};
+/* 手本の i0 コマ目から i1 コマ目までを ms かけて動かす。mix は前の姿勢からなじませる長さの割合 */
+const play=(q,k,i0,i1,ms,o={})=>{const x0=q.x,p0={...q.pose};return tween(ms,t=>{const e=o.in?t*t*(1.6-.6*t):o.out?1-(1-t)*(1-t):t,i=i0+(i1-i0)*e,p=k==='lance'?clipAt(q,i):clip2(q,k,i);if(o.mix&&t<o.mix){const w=t/o.mix;for(const a in p)if(typeof p[a]==='number'){const u=p0[a]??0,v=a==='wa'?near(p[a],u):p[a];p[a]=u+(v-u)*w}}q.pose=p;if(o.x!==undefined)q.x=x0+(o.x-x0)*e;q.hop=0})};
+/* 手本で動く攻撃。馬上と必殺は使わない。back 溜めの間合い、fwd 当たりの踏み込み */
+const CLIPPED={sword:{back:16,fwd:-1},lance:{back:13,fwd:3},axe:{back:19,fwd:-7}};
+const cutBy=async(q,n,fast)=>{const k=q.k==='sword'?q.sn%2?'up':'down':q.k,C=CUT[k],g=CLIPPED[q.k],v=way(q).v;q.clip=k;await play(q,k,C.from,C.w0,C.w*v*fast,{out:1,mix:k==='lance'?.3:.45,x:n-q.dir*g.back*Z});if(k==='lance')dust(q.x,3,-q.dir);swing(q);Snd.se('swing');await play(q,k,C.w0,C.hit,C.s*v,{in:1,x:n+q.dir*g.fwd*Z});if(k!=='lance')dust(q.x+q.dir*10*Z,k==='axe'?8:4,-q.dir)};
+MOVE.clip=(q,k,i)=>k==='lance'?clipAt(q,i):clip2(q,k,i);MOVE.cut=CUT;/* 検査で使う */
+
 const colorOf=w=>({fire:'#ffb060',light:'#fff0a0',dark:'#b080ff',staff:'#a0ffe0'})[w.t]||'#fff080';
 /* 術の絵。四角い粒をやめ、舌の形の炎・枝分かれする雷・渦・光の柱・闇の渦を、線画に合う落ち着いた色で描く */
 const fade=(a,i=.12,o=.3)=>Math.min(1,a/i)*Math.min(1,(1-a)/o),glow=(g,x,y,r,c,al)=>{const G=g.createRadialGradient(x,y,0,x,y,r);G.addColorStop(0,c);G.addColorStop(1,c+'00');g.globalAlpha=al;g.fillStyle=G;g.fillRect(x-r,y-r,r*2,r*2)};
@@ -146,9 +189,11 @@ playStrike=async(q,t,e,log)=>{/* 前のやられの動きが終わってから�
  const lunge=async(n)=>{const c=e.crit?1:0;
   /* 溜め → 踏み込み → 打ち抜き → 残心 */
   if(keyed(q)){if(!q.key){await to(q,{...pose(q,'w'),rear:.35},130*fast,{x:t.x0-q.dir*100});q.run=1}if(c)await wait(60);return thrust(q,t,c?80:100)}
+  if(q.k==='sword')q.sn=(q.sn??(['isane','nagi'].includes(rid(q))?0:1))+1;
+  if(CLIPPED[q.k]&&!q.u.mt&&!c)return cutBy(q,n,fast);
   if(q.k==='lance'||q.u.mt){const fly=isFly(q.u),mt=q.u.mt,S0=aim(q,t,pose(q,'s'));await to(q,{...pose(q,'w'),...(fly?{flap:.1,pt:-8}:mt?{run:.5,gp:1.2}:{})},(c?190:mt?90:120)*fast,fly?{hop:c?30:22,x:n-q.dir*26*Z}:mt?{x:n-q.dir*10*Z}:{});if(c)await wait(140);swing(q);Snd.se('swing');dust(q.x,mt?6:3,-q.dir);await to(q,{...S0,...(fly?{flap:.95,pt:9,run:.5}:mt?{run:.35,gp:2.6}:{})},fly?110:75,{x:n+q.dir*4,hop:fly?-8:0,in:1})}
   else if(q.k==='sword'){/* 剣：跳ばずに踏み込み、下から、上からと交互に斬る。必殺は残像を引いて相手の後ろまで駆け抜ける */
-   const v=(q.sn=(q.sn??(['isane','nagi'].includes(rid(q))?0:1))+1)%2?'':'2';q.cut=v;await to(q,pose(q,'w'+v),(c?170:120)*fast,{x:n-q.dir*(c?26:15)*Z,hop:0});if(c){await wait(230);q.gh=[];q.thru=1}dust(q.x,c?7:3,-q.dir);swing(q);Snd.se('swing');await to(q,pose(q,'s'+v),c?95:75,{x:c?Math.max(27,Math.min(293,t.x+q.dir*42*Z)):n+q.dir*3,hop:0,in:!c,lx:c});if(c){dust(q.x,6,q.dir);const X=t.x,D=q.dir;bfx(.34,(a,g)=>{const l=Math.min(1,a*3.2),o=1-a;for(const[w,k]of[['#ffe9ae',7],['#ffffff',3]]){g.globalAlpha=o;g.fillStyle=w;brush(g,[...Array(9)].map((_,i)=>{const u=(i/8-.5)*2*l;return[X+u*56*D,GY-42-u*20]}),k*o+.6,1)}});await wait(60)}}
+   const v=q.sn%2?'':'2';q.cut=v;await to(q,pose(q,'w'+v),(c?170:120)*fast,{x:n-q.dir*(c?26:15)*Z,hop:0});if(c){await wait(230);q.gh=[];q.thru=1}dust(q.x,c?7:3,-q.dir);swing(q);Snd.se('swing');await to(q,pose(q,'s'+v),c?95:75,{x:c?Math.max(27,Math.min(293,t.x+q.dir*42*Z)):n+q.dir*3,hop:0,in:!c,lx:c});if(c){dust(q.x,6,q.dir);const X=t.x,D=q.dir;bfx(.34,(a,g)=>{const l=Math.min(1,a*3.2),o=1-a;for(const[w,k]of[['#ffe9ae',7],['#ffffff',3]]){g.globalAlpha=o;g.fillStyle=w;brush(g,[...Array(9)].map((_,i)=>{const u=(i/8-.5)*2*l;return[X+u*56*D,GY-42-u*20]}),k*o+.6,1)}});await wait(60)}}
   else{await to(q,{...pose(q,'w'),cr:4,ya:0,yb:0,lean:4},80*fast,{hop:0});dust(q.x,3,-q.dir);await to(q,pose(q,'w'),(c?230:150)*fast,{x:n-q.dir*11*Z,hop:c?16:7});if(c)await wait(110);swing(q);Snd.se('swing');await to(q,pose(q,'s'),70,{x:n,hop:0,in:1});dust(q.x,q.k==='axe'?9:5);if(q.k==='axe'){B.shake=3;setTimeout(()=>{B.shake=0},120)}}};
  if(magic){const c=colorOf(w);circle(q,c);/* 掲げた手に光が集まる */
   bfx(.56*fast,(a,g)=>{const r=RIG.of(q.u),p=RIG.has(r)&&RIG[r].cast&&q.tv;if(!p)return;const s=Math.min(1,a*1.6)*(a>.9?(1-a)*10:1),R=9*s+Math.sin(a*40)*.6,G=g.createRadialGradient(p[0],p[1],0,p[0],p[1],R*1.9+.1);G.addColorStop(0,'#fffdf0');G.addColorStop(.35,c);G.addColorStop(1,'rgba(255,220,160,0)');g.globalAlpha=.95;g.fillStyle=G;g.beginPath();g.arc(p[0],p[1],R*1.9+.1,0,7);g.fill();for(let i=0;i<9;i++){const r=(1-(a*2+hash(i,7))%1)*20,o=i*.7+a*4;g.globalAlpha=.8*s;g.fillStyle=c;g.fillRect(p[0]+Math.cos(o)*r,p[1]+Math.sin(o)*r,1.4,1.4)}});
@@ -166,7 +211,7 @@ playStrike=async(q,t,e,log)=>{/* 前のやられの動きが終わってから�
   else{if(e.crit&&!CALM){B.flash=.55;B.flashC='#fff6e0';B.zoom=1.1;B.zx=t.x-160}if(!e.fin)Snd.se(e.crit?'crit':'hit');if(!magic)burst(X,Y,e.crit?15:9,e.crit?'#ffd060':'#fff0b8',e.crit?1.7:1.1);btext(t.x,textY(t)+(e.fin&&!CALM?26:0),e.crit?`必殺 ${e.dmg}`:String(e.dmg),e.crit?'#ffd98a':'#fff8e8',(e.crit?25:22)*(e.fin&&!CALM?.76:1));t.flash=1;B.shake=e.crit?9:Math.min(5,1.5+e.dmg/5);setTimeout(()=>{t.flash=0;B.flash=0},60);setTimeout(()=>{B.shake=0;B.zoom=1},e.crit?320:160);if(e.fin)await finish(t)}
   t.hp=e.a?e.hpD:e.hpA;setHp(t);/* 当たった瞬間だけ両者を止める */const stop=magic?0:e.crit?130:70;act=(async()=>{if(stop)await wait(stop);await hurt(q,t,e)})()}
  else{if(e.sk.includes('miracle'))blabel(t,nm('miracle'));Snd.se('miss');btext(t.x-t.dir*12,textY(t),'MISS','#e0e8f0',17);act=evade(t)}
- if(!magic&&q.k!=='bow'&&!ranged){await wait(e.hit?(e.crit?150:85):15);if(q.key)await settle(q,e.crit?220:180);else await to(q,pose(q,'f'+(q.k==='sword'&&!q.u.mt&&q.cut||'')),q.k==='axe'?170:q.u.mt?150:120);q.gh=null}
+ if(!magic&&q.k!=='bow'&&!ranged){await wait(e.hit?(e.crit?150:85):15);if(q.key)await settle(q,e.crit?220:180);else if(q.clip){const k=q.clip,C=CUT[k];q.clip=0;await play(q,k,C.hit,C.end,C.f*way(q).v,{out:k!=='lance'})}else await to(q,pose(q,'f'+(q.k==='sword'&&!q.u.mt&&q.cut||'')),q.k==='axe'?170:q.u.mt?150:120);q.gh=null}
  /* 倒れるときと必殺だけ最後まで見せる。ふだんは、受け手が立て直す間に攻め手が戻り始める */
  if(t.hp<=0||e.crit||magic||q.k==='bow'||ranged||e.heal||e.broke)await act;else t.act=act;
  if(e.hit&&e.heal){q.hp=e.a?e.hpA:e.hpD;setHp(q);blabel(q,nm('sol'));btext(q.x,textY(q),'+'+e.heal,'#90f0b0');MFX.heal(q.x);Snd.se('heal');await wait(300)}if(e.hit&&e.psn)btext(t.x,GY-44,'毒','#d090f0',15);

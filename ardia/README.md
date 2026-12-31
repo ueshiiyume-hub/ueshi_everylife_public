@@ -2,6 +2,11 @@
 
 捕獲・担ぐ・疲労・離脱・索敵といった、少し手厳しいシステムを備えた、全8章と外伝2本の手番制シミュレーションRPGです。
 世界観・人物・絵・曲はすべてオリジナルです。人物と場面の背景の絵は ChatGPT が描き、体の動きと地図はプログラムで作っています。効果音と環境音は、CC0（自由に使える）の録音を組み合わせました（[`sfx/README.md`](sfx/README.md)）。
+剣・槍・斧の動きは、公開されている人の動きのデータを手本にしました。槍は KayKit Character Animations（Kay Lousberg、CC0 1.0）、剣と斧は CMU Graphics Lab Motion Capture Database です。
+> The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217.
+
+CMU のデータは製品に入れて使えますが、データそのものを（形を変えても）売ることはできません。使っているのは `art/clips.js` の数字だけです。
+
 曲は、制作者が Suno で作ったものを `music/` に置いて流します。ファイルがない曲は、プログラムが鳴らす電子音の曲になります。
 
 ## 起動
