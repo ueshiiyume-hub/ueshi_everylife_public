@@ -9,13 +9,15 @@ const load_ = k => { try { return localStorage.getItem(SK + k) || mem[k] || null
 let turnStack = []; // ターン開始時の記録（巻き戻し用）
 const pack = () => JSON.stringify({ t: Date.now(), S });
 const parseSave = s => { try { const o = JSON.parse(s); return o && o.S && o.S.v === 1 ? o : null; } catch (e) { return null; } };
-const autosave = () => { store('auto', pack()); };
-const saveLabel = o => o ? `${CH[o.S.ch].t}「${CH[o.S.ch].n}」<small>${o.S.phase === 'p' ? `${o.S.turn}ターン目` : '出撃前'}　${o.S.hard ? '難関' : '通常'}${o.S.casual ? '・撤退' : ''}　${new Date(o.t).toLocaleString('ja-JP', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</small>` : '<span class="dim">空き</span>';
+/* 章を選んで始めた試し遊び（S.trial）は、記録の名前を分ける。本来の「つづきから」を上書きしない */
+const sk = k => S && S.trial ? 't.' + k : k;
+const autosave = () => { store(sk('auto'), pack()); };
+const saveLabel = o => o ? `${CH[o.S.ch].t}「${CH[o.S.ch].n}」<small>${o.S.trial ? '章を選んで開始　' : ''}${o.S.phase === 'p' ? `${o.S.turn}ターン目` : '出撃前'}　${o.S.hard ? '難関' : '通常'}${o.S.casual ? '・撤退' : ''}　${new Date(o.t).toLocaleString('ja-JP', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</small>` : '<span class="dim">空き</span>';
 function resetUI() { session++; V.veil = null; stageReset(); ffwd = false; waiter = null; B.on = false; for (const i of ['hud', 'info', 'cmd', 'fc', 'tip', 'banner', 'battle', 'page', 'story', 'talk', 'toast']) $(i).hidden = true; $('modal').innerHTML = ''; $('modal').hidden = true; document.querySelectorAll('.tcard').forEach(e => e.remove()); Object.assign(V, { on: false, sel: null, move: null, atk: null, tgt: null, tiles: null, danger: null, sight: null, path: null, fx: [], ghosts: [], shake: 0, dangerOn: false, follow: false }); V.off.clear(); $('bDanger').classList.remove('on'); $('fade').classList.remove('on'); }
 function loadState(o) {
   resetUI(); S = o.S; V.mapch = -1; VIS = null; turnStack = []; S.flags = S.flags || {};
   if (S.phase !== 'story' && (S.cv || 1) !== (chap().ver || 1)) { setupChapter(S.ch); autoDeploy(); S.phase = 'prep'; setTimeout(() => toast('この章は作り直されました。<br>出撃準備からやり直します。', 2600), 900); }
-  const st = load_('stack'); if (st && S.phase === 'p') { try { const a = JSON.parse(st); if (a.ch === S.ch && a.id === S.gid) turnStack = a.l.filter(q => JSON.parse(q).S.turn <= S.turn); } catch (e) { /* 壊れた記録は使わない */ } } runChapter().catch(oops); }
+  const st = load_(sk('stack')); if (st && S.phase === 'p') { try { const a = JSON.parse(st); if (a.ch === S.ch && a.id === S.gid) turnStack = a.l.filter(q => JSON.parse(q).S.turn <= S.turn); } catch (e) { /* 壊れた記録は使わない */ } } runChapter().catch(oops); }
 const oops = e => { console.error(e); toast('問題が起きました。題字に戻り「つづきから」で再開できます。', 4000); };
 
 /* ---------- 題字 ---------- */
@@ -23,10 +25,10 @@ const oops = e => { console.error(e); toast('問題が起きました。題字�
 function embers(g, t) { for (let i = 0; i < 14; i++) { const v = (t / 1000 * (0.02 + hash(i, 1) * 0.02) + hash(i, 2)) % 1, x = (hash(i, 3) * 340 + v * 46 + Math.sin(v * 9 + i) * 4) % 330, y = 172 - v * 110, r = 0.35 + hash(i, 4) * 0.45; g.fillStyle = '#ffcf8a'; g.globalAlpha = Math.sin(v * 3.14) * 0.16; g.beginPath(); g.arc(x, y, r * 3, 0, 7); g.fill(); g.globalAlpha = Math.sin(v * 3.14) * 0.75; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); } g.globalAlpha = 1; }
 async function titleScreen() {
   resetUI(); S = null; const p = $('page'); const o = parseSave(load_('auto')), clear = load_('clear'); Snd.bgm('title');
-  let pic = ART.on && TITLEART; p.innerHTML = `${pic ? '<picture><source media="(max-aspect-ratio:4/5)" srcset="art/scenes/title-tall.webp"><img class="bg tl" src="art/scenes/title-wide.webp" alt=""></picture>' : ''}<canvas class="bg tb" width="320" height="180"></canvas><div class="title"><div><h1>残照のアルディア</h1><h2>日は沈んでも、灯はまだ残っている</h2></div><nav>${o ? '<button class="btn hot" data-a="cont">つづきから</button>' : ''}<button class="btn${o ? '' : ' hot'}" data-a="new">はじめから</button><button class="btn" data-a="load">記録を読み込む</button><button class="btn" data-a="help">遊び方</button><button class="btn" data-a="set">設定</button></nav><footer>${clear ? '★ 戦記を最後まで見届けた者　' : ''}全八章と外伝のシミュレーションRPG。記録はこのブラウザーに保存されます。</footer></div>`; p.hidden = false;
+  let pic = ART.on && TITLEART; p.innerHTML = `${pic ? '<picture><source media="(max-aspect-ratio:4/5)" srcset="art/scenes/title-tall.webp"><img class="bg tl" src="art/scenes/title-wide.webp" alt=""></picture>' : ''}<canvas class="bg tb" width="320" height="180"></canvas><div class="title"><div><h1>残照のアルディア</h1><h2>日は沈んでも、灯はまだ残っている</h2></div><nav>${o ? '<button class="btn hot" data-a="cont">つづきから</button>' : ''}<button class="btn${o ? '' : ' hot'}" data-a="new">はじめから</button><button class="btn" data-a="pick">章を選ぶ</button><button class="btn" data-a="load">記録を読み込む</button><button class="btn" data-a="help">遊び方</button><button class="btn" data-a="set">設定</button></nav><footer>${clear ? '★ 戦記を最後まで見届けた者　' : ''}全八章と外伝のシミュレーションRPG。記録はこのブラウザーに保存されます。</footer></div>`; p.hidden = false;
   const g = p.querySelector('.tb').getContext('2d'); const u = { uid: 1, id: 'yuris', cls: 'lord', side: 'p', mt: false }, ses = session; const base = scene('title'), fine = ART.on ? 4 : 1; if (fine > 1) { g.canvas.width = 1280; g.canvas.height = 720; g.scale(4, 4); g.imageSmoothingQuality = 'high'; }
   const f = t => { if (ses !== session) return; if (!document.contains(g.canvas)) return; if (pic) { g.clearRect(0, 0, 320, 180); if (!CALM) embers(g, t); requestAnimationFrame(f); return; } g.imageSmoothingEnabled = fine > 1; g.drawImage(base, 0, 0, 320, 180); if (!CALM) for (let i = 0; i < 22; i++) { const v = (t / 1000 * (0.03 + hash(i, 1) * 0.03) + hash(i, 2)) % 1; g.globalAlpha = Math.sin(v * 3.14) * 0.8; g.fillStyle = i % 3 ? '#ffd890' : '#ff9a70'; g.fillRect((hash(i, 3) * 340 + v * 40) % 330 | 0, 170 - v * 120 | 0, 1 + i % 2, 1 + i % 2); } g.globalAlpha = 1; const w = CALM ? 4 : 5 + Math.sin(t / 420) * 4; g.save(); g.filter = 'brightness(.42) saturate(1.2)'; const im = battleSprite(u, { arm: 72, wa: 84, cape: w, lean: 2 }, 'rapier'); g.drawImage(im, 22, 48, im.width / fine, im.height / fine); g.restore(); requestAnimationFrame(f); }; requestAnimationFrame(f); if (pic) p.querySelector('.tl').onerror = e => { pic = false; e.target.remove(); }; // 絵が届かなければ以前の絵
-  p.onclick = async e => { const b = e.target.closest('[data-a]'); Snd.init(); if (!b) return; Snd.se('ok'); const a = b.dataset.a; if (a === 'cont') { const q = parseSave(load_('auto')); if (q) { await fade(true); loadState(q); } } else if (a === 'new') newGameUI(); else if (a === 'load') loadUI(); else if (a === 'help') helpUI(); else { const on = ART.on; await settingsUI(); if (on !== ART.on) titleScreen(); } };
+  p.onclick = async e => { const b = e.target.closest('[data-a]'); Snd.init(); if (!b) return; Snd.se('ok'); const a = b.dataset.a; if (a === 'cont') { const q = parseSave(load_('auto')); if (q) { await fade(true); loadState(q); } } else if (a === 'new') newGameUI(); else if (a === 'load') loadUI(); else if (a === 'pick') pickUI(); else if (a === 'help') helpUI(); else { const on = ART.on; await settingsUI(); if (on !== ART.on) titleScreen(); } };
 }
 async function newGameUI() {
   const h = await ask(`<h2>難易度</h2><p>通常：はじめての方に。敵は標準の強さ、巻き戻しは章ごとに３回。</p><p style="margin-top:6px">難関：敵のレベルが高く、巻き戻しは章ごとに１回。</p>`, ['通常', '難関', 'やめる']); if (h === 2) return;
@@ -49,7 +51,7 @@ async function runChapter() {
     const gift = c.gift && c.gift(); if (gift) { await talk(gift, { bg: 'camp' }); Snd.jingle('item'); await toast('全員の疲労が消えた', 1300); }
     for (const id of c.join || []) { joinAt(id); if (S.ch) await joinCard(id); } S.phase = 'prep'; autoDeploy();
   }
-  if (S.phase === 'prep') { store('chap', pack()); if (c.noprep) { autoDeploy(); } else { autosave(); await prepScreen(); } commitDeploy(); S.turn = 0; S.started = 1; }
+  if (S.phase === 'prep') { store(sk('chap'), pack()); if (c.noprep) { autoDeploy(); } else { autosave(); await prepScreen(); } commitDeploy(); S.turn = 0; S.started = 1; }
   await battleMain();
 }
 /* ---------- 出撃準備 ---------- */
@@ -123,7 +125,7 @@ const hudOff = () => { $('hud').hidden = true; $('info').hidden = true; };
 async function startPlayer() {
   const evs = beginPhase('p'); S.phase = 'p'; if (await ended()) return true; Snd.bgm(chap().bgm); Snd.jingle('turn'); await banner('自軍の番', `${S.turn}ターン目`, '#2c5a9c'); await phaseFx(evs); if (await runEvents('p')) return true; await playHook('p');
   if (!S.hard && S.wv && S.wv.pend.length && !S.seen.wave) { S.seen.wave = 1; const q = S.wv.pend[0]; await panTo(q.x, q.y, true); await talk('gareth|お気をつけくだされ！　足音が聞こえます。印の出ている所から、敵の応援が来ますぞ！\n*|※印の上に味方が立っていれば、そこからの増援は防げます。'); }
-  const y = Uc('yuris'); await panTo(y.x, y.y, true); V.cur = { x: y.x, y: y.y }; hudOn(); turnStack.push(pack()); if (turnStack.length > 6) turnStack.shift(); store('stack', JSON.stringify({ ch: S.ch, id: S.gid, l: turnStack.slice(-3) })); autosave(); showInfo(); return false;
+  const y = Uc('yuris'); await panTo(y.x, y.y, true); V.cur = { x: y.x, y: y.y }; hudOn(); turnStack.push(pack()); if (turnStack.length > 6) turnStack.shift(); store(sk('stack'), JSON.stringify({ ch: S.ch, id: S.gid, l: turnStack.slice(-3) })); autosave(); showInfo(); return false;
 }
 async function phaseFx(evs) { for (const e of evs) { const u = U(e.uid); if (!seen(u)) continue; await panTo(u.x, u.y); if (e.k === 'heal') { Snd.se('heal'); sparkle(u.x, u.y, '#a0f0c8'); popText(u.x, u.y, '+' + e.v, '#a0f0b8'); } else if (e.k === 'psn') { Snd.se('bad'); popText(u.x, u.y, '-' + e.v, '#d090f0'); } else popText(u.x, u.y, e.s === 'sleep' ? '目覚めた' : '沈黙が解けた', '#ffe8a0'); await sleep(380); } }
 async function runEvents(side) {
@@ -193,7 +195,7 @@ async function fieldMenu(at) {
 }
 async function rewind(lost) {
   const l = turnStack.slice().reverse().map(q => JSON.parse(q)); const same = pack0(l[0]); const opts = l.filter((o, i) => i > 0 || !same).slice(0, 3); if (!opts.length) { await toast('これより前には戻れない', 900); return; }
-  const r = await ask(`<h2>巻き戻し</h2><p>ターンの始めに戻ります（残り${S.rew}回）。</p>`, [...opts.map(o => `${o.S.turn}ターン目`), 'やめる'], { menu: opts.map(() => '') }); if (r >= opts.length) return; const n = S.rew - 1, o = opts[r]; await fade(true); o.S.rew = n; const keep = turnStack.map(q => { const z = JSON.parse(q); z.S.rew = n; return z; }).filter(z => z.S.turn <= o.S.turn).map(z => JSON.stringify(z)); store('stack', JSON.stringify({ ch: o.S.ch, id: o.S.gid, l: keep.slice(-3) })); loadState(o); return never();
+  const r = await ask(`<h2>巻き戻し</h2><p>ターンの始めに戻ります（残り${S.rew}回）。</p>`, [...opts.map(o => `${o.S.turn}ターン目`), 'やめる'], { menu: opts.map(() => '') }); if (r >= opts.length) return; const n = S.rew - 1, o = opts[r]; await fade(true); o.S.rew = n; const keep = turnStack.map(q => { const z = JSON.parse(q); z.S.rew = n; return z; }).filter(z => z.S.turn <= o.S.turn).map(z => JSON.stringify(z)); store(sk('stack'), JSON.stringify({ ch: o.S.ch, id: o.S.gid, l: keep.slice(-3) })); loadState(o); return never();
 }
 const pack0 = o => o && JSON.stringify(o.S) === JSON.stringify(S);
 /* ---------- 一人の行動 ---------- */
@@ -340,11 +342,11 @@ ragnar|師匠……！　……わかりました。この命、もう一度、�
   if ([GAIDEN1, GAIDEN2].includes(nextChapter(n))) got.push('<br><span class="gold">外伝への道が開いた</span>');
   if (n !== 7) await ask(`<h2>${c.t}　完</h2><p>${got.join('<br>')}</p>`, ['先へ進む']);
   if (n === 6) { const y = Uc('yuris'); addItem(y, mkItem('regalia')); Snd.jingle('item'); await toast('ユリスは<span class="gold">王剣アルディオン</span>を手に入れた', 1500); await promoUI(y, promote(y)); }
-  $('story').hidden = true; if (n === 7) { store('clear', '1'); await endingScreen(); return; } await fade(true); setupChapter(nextChapter(n)); S.phase = 'story'; turnStack = []; runChapter().catch(oops); return never();
+  $('story').hidden = true; if (n === 7) { if (!S.trial) store('clear', '1'); await endingScreen(); return; } await fade(true); setupChapter(nextChapter(n)); S.phase = 'story'; turnStack = []; runChapter().catch(oops); return never();
 }
 async function defeat() {
   hudOff(); Snd.bgm(null); Snd.jingle('lose'); await banner('敗北', '', '#4a3a4a'); const can = S.rew > 0 && turnStack.length; const o = [...(can ? [`巻き戻す（残り${S.rew}回）`] : []), 'この章をやり直す', '題字へ']; const r = o[await ask('<h2>灯は、まだ消えていない</h2><p>もう一度、立ち上がりますか？</p>', o)];
-  if (r.startsWith('巻き戻す')) { await rewind(true); return defeat(); } if (r === 'この章をやり直す') { const q = parseSave(load_('chap')); if (q && q.S.ch === S.ch && q.S.gid === S.gid) { await fade(true); loadState(q); return never(); } } await fade(true); titleScreen(); return never();
+  if (r.startsWith('巻き戻す')) { await rewind(true); return defeat(); } if (r === 'この章をやり直す') { const q = parseSave(load_(sk('chap'))); if (q && q.S.ch === S.ch && q.S.gid === S.gid) { await fade(true); loadState(q); return never(); } } await fade(true); titleScreen(); return never();
 }
 async function endingScreen() {
   await fade(true); resetUI(); const p = $('page'); p.hidden = false; p.scrollTop = 0; Snd.bgm('ending'); const al = D.playable.map(id => S.units.find(u => u.id === id && u.side === 'p')).filter(Boolean); const mvp = al.slice().sort((a, b) => b.kills - a.kills)[0], tot = S.turns.reduce((a, b) => a + (b || 0), 0);
