@@ -399,13 +399,16 @@ const sellPrice = i => { const d = it(i); return d.p ? Math.floor(d.p / 2 * (d.u
 
 /* ---------- 章の開始・フェイズ進行 ---------- */
 const chap = () => CH[S.ch];
+/* 章の頭に加わる人・話しかけ損ねても章の終わりに加わる人・章の頭の野営。縁で変わる章は関数で書く */
+const val = q => typeof q === 'function' ? q() : q;
+const joinOf = c => val(c.join) || [], lateOf = c => (val(c.late) || []).filter(id => !D.hold.includes(id)), campOf = c => { const q = val(c.camp); return q ? q.s ? q : { s: q, join: [] } : null; };
 function setupChapter(n) {
   S.ch = n; const c = CH[n];
   S.units = S.units.filter(u => u.side === 'p' || u.keep); S.map = c.map.slice(); S.mapv = 0; S.turn = 0; S.phase = 'prep'; S.fog = c.fog || 0; S.indoor = !!c.indoor;
   S.fired = {}; S.vis = {}; S.wv = null; S.alarm = 0; S.stg = 1; S.lit = 0; S.cv = c.ver || 1; S.obj = c.obj; S.rew = S.hard ? 1 : 3; S.saved = 0;
   for (const u of S.units) { u.on = false; u.x = u.y = -1; u.act = false; u.carry = 0; u.by = 0; u.stt = null; u.psn = 0; u.torch = 0; u.esc = 0; u.hp = u.st.hp; u.wound = 0; u.mt = !!cls(u).hs && !(S.indoor && cls(u).mt === 'horse') && !(S.indoor && cls(u).mt === 'fly'); }
   freshen();
-  for (const e of c.units) if (!(e[6] && D.playable.includes(e[6].id) && Uc(e[6].id))) S.units.push(newFoe(e));
+  for (const e of c.units) if (!(e[6] && e[6].if && !e[6].if()) && !(e[6] && D.playable.includes(e[6].id) && Uc(e[6].id))) S.units.push(newFoe(e));
 }
 /* 出撃可能なユニットを既定で配置する */
 function autoDeploy() {
@@ -451,7 +454,7 @@ function finishChapter() {
   if (S.obj.k === 'escape') for (const u of S.units) if (u.side === 'p' && u.on && !u.esc && !u.by && u.id !== 'yuris') { u.away = chap().cell || 1; left.push(u.uid); }
   for (const u of S.units) if (u.carry) u.carry = 0;
   S.units = S.units.filter(u => u.side === 'p');
-  for (const id of chap().late || []) if (!S.units.some(u => u.id === id)) { S.units.push(newChar(id)); late.push(id); } // 話しかけ損ねた者も、章の終わりに合流
+  for (const id of lateOf(chap())) if (!S.units.some(u => u.id === id)) { S.units.push(newChar(id)); late.push(id); } // 話しかけ損ねた者も、章の終わりに合流
   for (const u of S.units) { u.on = false; u.by = 0; }
   S.turns[ch] = S.turn;
   return { got, left, joined, late };
@@ -560,7 +563,7 @@ const talkTargets = u => (chap().talks || []).map((t, i) => ({ t, i })).filter((
 /* 話せば仲間になる相手なら、話しかけられる者（'*' は誰でも）を返す */
 const joinTalkers = o => { if (!o || o.side === 'p' || o.by) return null; const l = (chap().talks || []).filter((t, i) => t.join && t.b === o.id && !S.fired['talk' + i]).map(t => t.a); return l.length ? l.includes('*') ? '*' : [...new Set(l.flat())] : null; };
 /* この章を終えると仲間にできなくなる相手：地図にいる者と、まだ訪ねていない家 */
-const unmet = () => { const late = chap().late || [], v = chap().visits || {}; return { who: S.units.filter(o => o.on && joinTalkers(o)), lost: S.units.some(o => o.on && joinTalkers(o) && !late.includes(o.id)) || Object.keys(v).some(k => v[k].join && !S.fired['v' + k] && 'VH'.includes(ter(...k.split(',').map(Number)))) }; };
+const unmet = () => { const late = lateOf(chap()), v = chap().visits || {}; return { who: S.units.filter(o => o.on && joinTalkers(o)), lost: S.units.some(o => o.on && joinTalkers(o) && !late.includes(o.id)) || Object.keys(v).some(k => v[k].join && !S.fired['v' + k] && 'VH'.includes(ter(...k.split(',').map(Number)))) }; };
 /* 会話による加入。元の駒を消し、仲間として置き直す */
 function recruit(o, t) {
   const { x, y, hp, st } = o, keepHp = hp / st.hp; o.on = false; o.side = 'x';

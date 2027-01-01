@@ -47,9 +47,9 @@ async function runChapter() {
     autosave(); Snd.bgm(null); const t = document.createElement('div'); t.className = 'tcard'; t.innerHTML = `<h2>${c.t}</h2><h1>${c.n}</h1><hr><p>${c.place}</p>`; $('app').append(t); await fade(false); Snd.bgm(S.ch === 0 ? 'prep' : S.ch === 7 ? 'sad' : 'prep'); await new Promise(r => { const s = session; const f = () => { if (s === session) r(); }; t.onclick = f; setTimeout(f, 2600); }); await fade(true); t.remove();
     const freed = u => u.away && ([6, GAIDEN2].includes(S.ch) ? u.away === 1 : S.ch === 7);
     if (S.units.some(freed)) { const l = S.units.filter(freed); l.forEach(u => u.away = 0); await fade(false); await talk(`*|${S.ch === 7 ? '王都の地下牢' : '鉄冠城の地下牢'}から、${l.map(u => u.n).join('、')}が救い出された。`, { bg: 'dungeon' }); await fade(true); }
-    const gift = c.gift && c.gift(), camp = gift || c.camp; if (camp) { $('fade').classList.remove('on'); await talk(camp, { bg: 'camp' }); if (gift) { Snd.jingle('item'); await toast('全員の疲労が消えた', 1300); } await fade(true); }
+    const gift = c.gift && c.gift(), camp = campOf(c); if (gift || camp) { $('fade').classList.remove('on'); if (gift) { await talk(gift, { bg: 'camp' }); Snd.jingle('item'); await toast('全員の疲労が消えた', 1300); } if (camp) { await talk(camp.s, { bg: 'camp' }); for (const id of camp.join) { joinAt(id); await joinCard(id); } } await fade(true); }
     $('fade').classList.remove('on'); await talk(typeof c.pre === 'function' ? c.pre() : c.pre, { bg: S.ch === 0 ? 'dusk' : c.scene });
-    for (const id of c.join || []) { joinAt(id); if (S.ch) await joinCard(id); } S.phase = 'prep'; autoDeploy();
+    for (const id of joinOf(c)) { joinAt(id); if (S.ch) await joinCard(id); } S.phase = 'prep'; autoDeploy();
   }
   if (S.phase === 'prep') { freshen(); store(sk('chap'), pack()); if (c.noprep) { autoDeploy(); } else { autosave(); await prepScreen(); } commitDeploy(); S.turn = 0; S.started = 1; }
   await battleMain();
@@ -302,9 +302,31 @@ async function aiPhase(side) {
   }
   V.showCur = true; return false;
 }
-const LAST = { yuris: 'ごめん、みんな……。僕、もっと……みんなと、一緒にいたかった……。', gareth: '殿下……申し訳、ございませぬ……。どうか、どうか、生きて……くだされ……。', miley: 'うそでしょ……。あたし、まだ……村に、帰ってないのに……。', orgh: 'すまない……。先に、休む……。みんなは……生きろ……。', elna: 'ユリス……ごめんね。一緒に……夜明けを、見たかったな……。', rent: '師匠……ごめんなさい……。僕、ちゃんと……騎士に、なれましたか……？', nagi: 'ちぇっ、しくじっちゃった……。まだ、給料……もらって、ないのに……。', vict: 'へっ……俺も、焼きが回ったな……。約束の麦酒……お前らで、飲んでくれ……。', rosetta: '悔しい……！　あたし、まだ……やりたいことが、いっぱい、あるのに……。', bram: 'みなさん……無事、ですか……？　よかった……。おれ、ちゃんと、守れた……。', fana: '一座のみんなが……見える……。わたし、もう一度……みんなと、踊るね……。', isane: '負けた、か……。不思議だ……。もっと、お前たちと……いたかった……。', therese: 'どうか……この子だけは、助けてください……！　空へ……帰して、あげて……。', theod: 'まだ、償いが……終わって、いないのに……。みなさん、あとを……頼みます……。', ragnar: '陛下……今、そちらへ……お詫びに、参ります……。師匠……お先に……。', yona: '母さん、ごめん……。僕、谷に……帰れそうに、ないや……。' };
+const LAST = { cal: 'ごめん、なさい……。せっかく、助けて……もらったのに……。フィオに……帰りたかった、な……。', marta: 'はは……医者が、先に倒れちゃ……だめだね……。みんな……けがは、すぐに、治すんだよ……。', goz: 'へっ……これで、借りは……返したぜ……。坊主……いい王様に、なれよ……。', yuris: 'ごめん、みんな……。僕、もっと……みんなと、一緒にいたかった……。', gareth: '殿下……申し訳、ございませぬ……。どうか、どうか、生きて……くだされ……。', miley: 'うそでしょ……。あたし、まだ……村に、帰ってないのに……。', orgh: 'すまない……。先に、休む……。みんなは……生きろ……。', elna: 'ユリス……ごめんね。一緒に……夜明けを、見たかったな……。', rent: '師匠……ごめんなさい……。僕、ちゃんと……騎士に、なれましたか……？', nagi: 'ちぇっ、しくじっちゃった……。まだ、給料……もらって、ないのに……。', vict: 'へっ……俺も、焼きが回ったな……。約束の麦酒……お前らで、飲んでくれ……。', rosetta: '悔しい……！　あたし、まだ……やりたいことが、いっぱい、あるのに……。', bram: 'みなさん……無事、ですか……？　よかった……。おれ、ちゃんと、守れた……。', fana: '一座のみんなが……見える……。わたし、もう一度……みんなと、踊るね……。', isane: '負けた、か……。不思議だ……。もっと、お前たちと……いたかった……。', therese: 'どうか……この子だけは、助けてください……！　空へ……帰して、あげて……。', theod: 'まだ、償いが……終わって、いないのに……。みなさん、あとを……頼みます……。', ragnar: '陛下……今、そちらへ……お詫びに、参ります……。師匠……お先に……。', yona: '母さん、ごめん……。僕、谷に……帰れそうに、ないや……。' };
 /* 戦場で話しかけないまま章を終えたとき、章の終わりに加わる者の会話 */
 const LATE = {
+  marta: `*|戦いが終わっても、東の門の手前では、一人の女が、休まずにけが人の手当てを続けていた。町の医者、マルタだ。
+yuris|あの、手伝います！　何をすればいいですか？
+marta|助かるよ！　じゃあ、そこの水をくんできておくれ！　……って、あんた、王子様じゃないか！　王子様に水くみなんて、させられないよ！
+yuris|気にしないでください。この人たちを助けたいのは、僕も同じですから。
+marta|……変わった王子様だねえ。でも、うれしいよ。町を追い出されてから、ずっと腹が立って、心細かったんだ。
+marta|決めた！　あたしも連れていっておくれ。あんたたち、けがをしても我慢しそうな顔ばかりだ。心配で、放っておけないよ！
+yuris|ありがとうございます、マルタさん！　お医者さんが来てくれたら、みんな安心して戦えます！`,
+  goz: `*|戦いが終わると、ゴズがユリスの所へやって来た。何か頼みたいことがあるのに、ひどく言いにくそうにしている。
+goz|あー……坊主。その、なんだ。……俺を、お前の軍に入れてくれねえか。
+yuris|えっ、いいの！？　でも、帝国軍のほうは？
+goz|とっくに逃げ出してきた！　もう戻る気はねえ。フィオの村で自分がしたことを思い出すと、情けなくて、夜も眠れねえんだよ。
+miley|……あたしは、まだ怒ってるからね。村のみんながどれだけ怖い思いをしたか、わかってるの？
+goz|ああ。……すまなかった。許してくれとは言わねえ。その代わり、俺の鎧で、お前たちを守らせてくれ！
+miley|……わかった。じゃあ、ちゃんと働いてよね！　逃げたりしたら、あたしが承知しないから！
+yuris|よろしく、ゴズ！　君が一緒に戦ってくれて、すごくうれしいよ！`,
+  cal: () => `*|城を取り返したあと、ユリスたちは、奥の牢で一人の若者を見つけた。フィオの村のカルだ。ベルゲン砦が襲われたあと、この城へ移されていたのだ。
+cal|ユリス様……！　オルグも……！　俺、もう誰も来ないんだって、あきらめかけてました……！
+orgh|カル……！　遅くなって、すまない。本当に、すまない……！
+yuris|ごめんよ、カル。砦で助けられなかったこと、ずっと気になってたんだ。生きていてくれて、本当によかった！
+cal|二人とも、謝らないでください！　こうして来てくれて、俺、すごくうれしいんです！${calTobi()}
+cal|お願いです、俺も一緒に戦わせてください！　弓なら使えます。今度は、俺が誰かを助ける番です！
+yuris|うん、わかった。一緒に行こう、カル！`,
   nagi: `*|戦いが終わると、丘のかげから、一人の少女が飛び出してきた。両手を上げて、慌てている。
 nagi|待って、斬らないで！　あたしはナギ。山賊じゃないよ！　あいつらが村から盗んだ麦を、取り返しに来ただけ！
 yuris|取り返しに？　……もしかして、村の人たちに返すつもりだったのかい？
@@ -328,7 +350,7 @@ rosetta|あなたたち、帝国と戦ってるんでしょ？　だったら、
 async function victory() {
   hudOff(); clearRange(); V.danger = null; const c = chap(), n = S.ch; Snd.bgm(null); if (n === 7) await dawnBreak(); Snd.jingle('win'); await banner('勝利', `${S.turn}ターンで達成`, '#b8862c'); await thankVillages(); const rew = c.reward ? c.reward() : [], had = bondsOn(); if (c.legacy) c.legacy(); const tied = bondsOn().filter(b => !had.includes(b)), r = finishChapter(); await fade(true); V.on = false; V.lit = null; V.layer = []; V.sky = undefined; V.wake = 0; $('fade').classList.remove('on'); Snd.bgm(n === 7 ? 'ending' : 'prep');
   const hasR = () => S.units.some(u => u.id === 'ragnar' && !u.dead) || r.joined.includes('ragnar');
-  for (const id of r.late) { await talk(LATE[id], { bg: c.scene }); await joinCard(id); }
+  for (const id of r.late) { await talk(val(LATE[id]), { bg: c.scene }); await joinCard(id); }
   for (const id of r.joined) { joinAt(id); await talk({ isane: `isane|私の負けだ。負けた者は、勝った者の言うことを聞く。……さあ、言え。次は、誰を斬ればいい？
 yuris|誰も斬らなくていいよ！　それより、お腹は空いてない？　まずは、一緒にご飯を食べよう！
 isane|め、飯……？　……変な大将だ。だが……そういえば、腹は減っている。`, yona: `yona|ぼ、僕、帝国の荷車を引いてたんですよ。それなのに……村へ、連れて帰ってくれるんですか？
@@ -352,7 +374,7 @@ async function defeat() {
 }
 async function endingScreen() {
   await fade(true); resetUI(); const p = $('page'); p.hidden = false; p.scrollTop = 0; Snd.bgm('ending'); const al = D.playable.map(id => S.units.find(u => u.id === id && u.side === 'p')).filter(Boolean); const mvp = al.slice().sort((a, b) => b.kills - a.kills)[0], tot = S.turns.reduce((a, b) => a + (b || 0), 0);
-  p.innerHTML = `<canvas class="bg" width="320" height="180"></canvas><div class="end"><div><h1>残照のアルディア</h1><p style="margin-top:14px">――それから</p></div>${al.map(u => { const c = D.chars[u.id]; return `<div class="ep"><canvas width="96" height="96" data-f="${u.id}"></canvas><div>${u.dead ? `<div class="dim">${u.n}</div><p>${u.n}は、この戦いで命を落とした。${u.id === 'elna' ? 'フィオの村の礼拝堂に' : '王都が見える丘に'}、名前を刻んだ石がある。ユリスは夕暮れになると、そこに灯をともし、その日の出来事を話して聞かせたという。</p>` : `<div class="gold">${c.ep[0]}　<span style="white-space:nowrap">${u.n}</span></div><p>${c.ep[1]}</p>`}<small class="dim">Lv${u.lv}　撃破 ${u.kills || 0}　捕獲 ${u.caps || 0}</small></div></div>`; }).join('')}${bondsOn().some(b => b.e) ? `<div><h1 style="font-size:26px">結んだ縁</h1></div>${bondsOn().filter(b => b.e).map(b => `<div class="bond"><div class="${b.bad ? 'red' : 'gold'}">${b.n}</div><p>${bondText(b, 'e')}</p></div>`).join('')}` : ''}${pairEnds().length ? `<div><h1 style="font-size:26px">二人のその後</h1></div>${pairEnds().map(p => `<div class="bond"><div class="gold">${pairNames(p)}</div><p>${p.e}</p></div>`).join('')}` : ''}<div class="mid"><p>総ターン数　${tot}</p><p>最多撃破　${mvp.n}（${mvp.kills}）</p><p>倒れた仲間　${S.casual ? 'なし（撤退あり）' : al.filter(u => u.dead).length + '人'}</p></div><div class="mid"><h1 style="font-size:36px">完</h1><p style="margin-top:12px">最後まで遊んでくださり、ありがとうございました。</p></div><div><button class="btn hot" id="toT">題字へ戻る</button></div></div>`;
+  p.innerHTML = `<canvas class="bg" width="320" height="180"></canvas><div class="end"><div><h1>残照のアルディア</h1><p style="margin-top:14px">――それから</p></div>${al.map(u => { const c = D.chars[u.id]; return `<div class="ep"><canvas width="96" height="96" data-f="${u.id}"></canvas><div>${u.dead ? `<div class="dim">${u.n}</div><p>${u.n}は、この戦いで命を落とした。${u.id === 'elna' ? 'フィオの村の礼拝堂に' : '王都が見える丘に'}、名前を刻んだ石がある。ユリスは夕暮れになると、そこに灯をともし、その日の出来事を話して聞かせたという。</p>` : `<div class="gold">${c.ep[0]}　<span style="white-space:nowrap">${u.n}</span></div><p>${c.ep[1]}</p>`}<small class="dim">Lv${u.lv}　撃破 ${u.kills || 0}　捕獲 ${u.caps || 0}</small></div></div>`; }).join('')}${bondsOn().some(b => bondText(b, 'e')) ? `<div><h1 style="font-size:26px">結んだ縁</h1></div>${bondsOn().filter(b => bondText(b, 'e')).map(b => `<div class="bond"><div class="${b.bad ? 'red' : 'gold'}">${b.n}</div><p>${bondText(b, 'e')}</p></div>`).join('')}` : ''}${pairEnds().length ? `<div><h1 style="font-size:26px">二人のその後</h1></div>${pairEnds().map(p => `<div class="bond"><div class="gold">${pairNames(p)}</div><p>${p.e}</p></div>`).join('')}` : ''}<div class="mid"><p>総ターン数　${tot}</p><p>最多撃破　${mvp.n}（${mvp.kills}）</p><p>倒れた仲間　${S.casual ? 'なし（撤退あり）' : al.filter(u => u.dead).length + '人'}</p></div><div class="mid"><h1 style="font-size:36px">完</h1><p style="margin-top:12px">最後まで遊んでくださり、ありがとうございました。</p></div><div><button class="btn hot" id="toT">題字へ戻る</button></div></div>`;
   p.querySelectorAll('[data-f]').forEach(c => { if (ART.on) c.width = c.height = 288; drawTo(c, portrait(c.dataset.f)); }); skyEnd(p.querySelector('.bg'), p); Snd.amb('field'); sleep(1500).then(() => Snd.se('toll')); $('fade').classList.remove('on'); p.onclick = async e => { if (e.target.id === 'toT') { Snd.se('ok'); await fade(true); titleScreen(); } };
 }
 /* ---------- 起動 ---------- */

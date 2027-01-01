@@ -7,7 +7,7 @@ await p.addInitScript(([a,seed])=>{let z=seed*2654435769>>>0;Math.random=()=>{z=
 await p.goto(process.env.ARDIA_URL||'http://localhost:8123/ardia/');await p.waitForTimeout(700);
 await p.evaluate(([ch0,seed,boost])=>{
   const RC=ch0;ch0={8:2,9:6}[ch0]??ch0;resetUI();newGame({casual:1});S.rng=seed*7717;S.gid=1;
-  for(const id of D.playable){const at={yuris:0,gareth:0,miley:0,orgh:0,elna:0,rent:0,nagi:1,vict:2,rosetta:2,bram:2,fana:3,isane:3,theod:4,therese:4,ragnar:6,yona:9}[id];if(at<ch0||(ch0===0&&false)){const u=joinAt(id);const tgt=[1,3,5,6,8,9,11,13][ch0];while(u.lv+(cls(u).adv?10:0)<tgt)addExp(u,100);if(canPromo(u)&&ch0>5)promote(u);if(ch0>2)u.it.unshift(mkItem({sword:'steelsword',lance:'steellance',axe:'steelaxe',bow:'steelbow',fire:'thunder',light:'light',staff:'mend',dark:'shadow'}[wtypes(u)[0]]))}}
+  for(const id of D.playable){const at={yuris:0,gareth:0,miley:0,orgh:0,elna:0,rent:0,nagi:1,vict:2,rosetta:2,bram:2,fana:3,isane:3,theod:4,therese:4,ragnar:6,yona:9,cal:4,marta:4,goz:4}[id];if(at<ch0||(ch0===0&&false)){const u=joinAt(id);const tgt=[1,3,5,6,8,9,11,13][ch0];while(u.lv+(cls(u).adv?10:0)<tgt)addExp(u,100);if(canPromo(u)&&ch0>5)promote(u);if(ch0>2)u.it.unshift(mkItem({sword:'steelsword',lance:'steellance',axe:'steelaxe',bow:'steelbow',fire:'thunder',light:'light',staff:'mend',dark:'shadow'}[wtypes(u)[0]]))}}
   if(ch0===7){addItem(Uc('yuris'),mkItem('regalia'));promote(Uc('yuris'))}
   if(boost)for(const u of S.units){Object.assign(u.st,{hp:60,def:20,str:20,mag:20,spd:20,skl:20});u.hp=60} S.gold=20000;if(RC===8)S.flags.valley=1;if(RC===9)S.flags.knights=3;setupChapter(RC);S.phase='story';runChapter().catch(e=>console.error('RUN',e.message,e.stack));
   window.bot={log:[],acts:{},last:null,stall:0,wins:0,chs:[]};

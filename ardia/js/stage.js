@@ -62,7 +62,7 @@ async function thankVillages() {
 /* 仲間が加わる。顔と肩書きと名前を大きく出す。押すと閉じる */
 async function joinCard(id) {
   const c = D.chars[id], u = Uc(id), el = document.createElement('div'); el.className = 'jcard'; Snd.jingle('join');
-  el.innerHTML = `<div class="jb"><canvas width="96" height="96"></canvas><div><p>${c.tt || (u ? D.classes[u.cls].n : '')}</p><h1>${c.n}</h1><hr><p class="gold">仲間になった</p></div></div>`; const f = el.querySelector('canvas'); if (ART.on) f.width = f.height = 288; drawTo(f, portrait(id)); $('app').append(el);
+  el.innerHTML = `<div class="jb"><canvas width="96" height="96"></canvas><div><p>${c.jt || c.tt || (u ? D.classes[u.cls].n : '')}</p><h1>${c.n}</h1><hr><p class="gold">仲間になった</p></div></div>`; const f = el.querySelector('canvas'); if (ART.on) f.width = f.height = 288; drawTo(f, portrait(id)); $('app').append(el);
   await new Promise(r => { const s = session, at = performance.now(); let live = 1; const end = () => { if (!live) return; live = 0; removeEventListener('keydown', key, true); el.remove(); if (s === session) r(); }, key = e => { e.preventDefault(); e.stopPropagation(); if (performance.now() - at > 200) end(); }; el.onclick = () => { if (performance.now() - at > 200) end(); }; addEventListener('keydown', key, true); setTimeout(end, 2600 / OPT.spd); });
 }
 /* 別れ。その人だけが明るく残り、最後の言葉のあと、灯が消える */

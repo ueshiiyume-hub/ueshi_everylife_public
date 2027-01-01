@@ -5,15 +5,15 @@
  * 記録は S.trial の印で分け、「つづきから」の本来の記録には触れない（game.js の sk）
  * ============================================================ */
 const ORDER = [0, 1, GAIDEN1, 2, 3, 4, 5, GAIDEN2, 6, 7]; // 遊ぶ順
-/* w: その章で仲間になる人　lv: その章に着くころのレベル（10を超えた分は上級職）　good／bad: その章で結ぶ縁 */
+/* w: その章で仲間になる人　g: 縁を結んだときだけ仲間になる人　lv: その章に着くころのレベル（10を超えた分は上級職）　good／bad: その章で結ぶ縁 */
 const ROAD = {
   0: { w: ['yuris', 'gareth', 'miley', 'orgh', 'elna', 'rent'], lv: 1, good: { goz: 1 }, bad: { tax: 1 } },
   1: { w: ['nagi'], lv: 3, good: { valley: 1 } },
-  [GAIDEN1]: { w: ['yona'], lv: 5, good: { grain: 4 } },
+  [GAIDEN1]: { w: [], g: ['yona'], lv: 5, good: { grain: 4 } },
   2: { w: ['vict', 'rosetta', 'bram'], lv: 5, good: { quiet: 1, cal: 1, tobi: 1 }, bad: { loud: 1 } },
   3: { w: ['fana', 'isane'], lv: 6, good: { lamps: 1 } },
-  4: { w: ['theod', 'therese'], lv: 8, good: { people: 7 }, bad: { people: 0 } },
-  5: { w: [], lv: 9, good: { knights: 3 }, bad: { knights: 0 } },
+  4: { w: ['theod', 'therese', 'marta'], g: ['cal', 'goz'], lv: 8, good: { people: 7 }, bad: { people: 0 } },
+  5: { w: ['cal'], lv: 9, good: { knights: 3 }, bad: { knights: 0 } },
   [GAIDEN2]: { w: [], lv: 10, good: { hostage: 3 } },
   6: { w: ['ragnar'], lv: 11 },
   7: { w: [], lv: 13 },
@@ -25,7 +25,7 @@ function trialGame(ch, o) {
   newGame({ hard: o.hard, casual: 1 }); S.gid = Date.now(); S.trial = 1; const at = ORDER.indexOf(ch), past = ORDER.slice(0, at), lv = ROAD[ch].lv;
   for (const n of past) {
     S.gold += Math.round((CH[n].fund || 0) * 0.6 / 100) * 100; Object.assign(S.flags, o.good ? ROAD[n].good : ROAD[n].bad);
-    for (const id of ROAD[n].w) if (o.good || id !== 'yona') joinAt(id);
+    for (const id of ROAD[n].w.concat(o.good && ROAD[n].g || [])) if (!D.hold.includes(id)) joinAt(id);
   }
   if (ch === GAIDEN1) S.flags.valley = 1; if (ch === GAIDEN2) S.flags.knights = S.flags.knights || 1; // 外伝へ進む条件
   for (const u of S.units) {
@@ -35,7 +35,7 @@ function trialGame(ch, o) {
     const best = (ARMS[w] || []).find(i => canUse(u, mkItem(i))); if (best && !u.it.some(i => i.id === best)) { u.it.unshift(mkItem(best)); while (u.it.length > MAXITEM) S.convoy.push(u.it.pop()); }
   }
   for (const u of S.units) u.hp = u.st.hp; if (at > 0) for (const i of ['vuln', 'vuln', 'vuln', 'antidote', ...(lv >= 8 ? ['elixir', 'sdrink'] : [])]) S.convoy.push(mkItem(i));
-  setupChapter(ch); S.phase = 'story'; if (!o.story) { for (const id of chap().join || []) joinAt(id); S.phase = 'prep'; autoDeploy(); }
+  setupChapter(ch); S.phase = 'story'; if (!o.story) { for (const id of (campOf(chap()) || { join: [] }).join.concat(joinOf(chap()))) joinAt(id); S.phase = 'prep'; autoDeploy(); }
 }
 async function pickUI() {
   const o = Object.assign({ hard: 0, good: 1, story: 1 }, JSON.parse(load_('pick') || '{}')), last = parseSave(load_('t.auto'));

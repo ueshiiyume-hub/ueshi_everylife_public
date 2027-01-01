@@ -17,7 +17,7 @@ const { chromium } = require('playwright'), U = process.env.ARDIA_URL || 'http:/
     await E(() => { window.ANS = 1; const y = Uc('yuris'); for (const o of S.units) if (o.side === 'e') { o.on = false; } y.x = 22; y.y = 1; actions(y, {}); }); await t(300); ok('三章：離脱が選べる', await E(() => { const q = [...document.querySelectorAll('button')].find(z => z.textContent.trim() === '離脱'); if (q) q.click(); return !!q; })); await t(300);
     ok('三章：残っている人を知らせる', await E(() => AK.some(h => /まだ助けていない人：ヴィクト、ロゼッタ、カル、トビ、ブラム|まだ助けていない人/.test(h) && /ヴィクト/.test(h) && /ブラム/.test(h))), await E(() => AK));
     const r = await E(() => { S.units.find(o => o.id === 'rosetta').on = false; const g = finishChapter(); return [g.late, ['vict', 'rosetta', 'bram'].map(i => S.units.filter(u => u.id === i && u.side === 'p').length)]; }); ok('三章：ヴィクトとロゼッタは章の終わりに加わる', r[0].join() === 'vict,rosetta' && r[1].join() === '1,1,0', r);
-    ok('合流の会話がある', await E(() => CH.every(c => (c.late || []).every(i => LATE[i] && LATE[i].split('\n').every(l => l[0] === '*' || D.chars[l.split('|')[0]]))))); await p.close();
+    ok('合流の会話がある', await E(() => [{}, { gozin: 1 }, { tobi: 1 }].every(f => CH.every(c => (S.flags = f, lateOf(c)).every(i => LATE[i] && val(LATE[i]).split('\n').every(l => l[0] === '*' || D.chars[l.split('|')[0]])))))); await p.close();
   };
   const c4 = async (w, h) => {
     const { p, E, t, until } = await mk(3, w, h); await E(() => { S.fog = 0; const u = S.units.find(o => o.id === 'isane'); centerOn(u.x, u.y); setCur(u.x, u.y); showInfo(); }); await t(250);

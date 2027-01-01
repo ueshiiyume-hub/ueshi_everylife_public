@@ -16,6 +16,25 @@ const altars = () => ['alW', 'alE', 'alC'].filter(actDone).length;
 const valleyWheat = s => { if (!(S.flags.grain >= 3)) return ''; for (const u of S.units) u.ft = 0; return `*|ロウ渓谷から、荷車が一台、軍を追いかけてきた。焼きたてのパンの匂いが、野営地いっぱいに広がる。\n${s}`; };
 /* 人質を救い出していれば、指輪を見せてから話す */
 const ringLine = w => S.flags.hostage >= 2 && alive('watch') ? `${w}|これを見てくれ！　王都の地下から助け出した人が、預けてくれた指輪だ！\nragnar|そ、それは、私の部下の……！　まさか……人質を、助け出してくれたのか！？\n${w}|ああ、助け出した！　もう、見張りにおびえなくていい！\n` : '';
+/* カルの加入。三章で助けていれば五章の頭（五章を過ぎた記録では六章の頭）、助けられなかったときは六章の牢で会う */
+const calCamp = () => S.flags.cal && !inArmy('cal') ? { join: ['cal'], s: `*|夜の野営地に、フィオの村の若者カルが走ってきた。背中には、自分の弓を背負っている。
+cal|ユリス様！　オルグ！　俺、もうすっかり元気になりました！　お願いです、俺も一緒に戦わせてください！
+orgh|カル……！　まだ、無理をするな。里で、ゆっくり休んでいろ。
+cal|じっとしてなんか、いられないよ！　牢にいたとき、俺は怖くて、震えてるだけだった。それが、ずっと悔しかったんだ！
+cal|あのときの俺みたいに、助けを待ってる人が、ほかにもいるんですよね？　今度は、俺が助けに行きたいんです！
+${S.flags.tobi ? '' : `cal|それから、トビのことも、もう心配いりません！　別の牢へ運ばれる途中だったのを、里のみんなと荷車を止めて、助け出したんです！
+orgh|本当か！　……よかった。カル、ありがとう。
+`}miley|もう、心配させないでよ！　……でも、あんたの弓がうまいのは、あたしもよく知ってる。いい？　絶対に、一人で前へ出ないこと！
+cal|う、うん！　約束するよ、ミレイ！
+yuris|ありがとう、カル。君が来てくれて、すごく心強いよ。でも、つらくなったら、すぐに言ってほしい。みんなで助け合って、がんばろう！` } : null;
+const calTobi = () => S.flags.tobi ? '' : `
+cal|トビも、無事です！　ここへ運ばれる途中で、俺が見張りの気を引いて、荷車から逃がしました。きっと、里に着いてるはずです！`;
+const calJail = id => `*|牢のすみで、もう一人、若者が立ち上がった。フィオの村のカルだ。ベルゲン砦が襲われたあと、この城の牢へ移されていたのだ。
+cal|助けに、来てくれたんですね……！　俺、もう誰も来ないんだって、あきらめかけてました……！${id === 'yuris' ? `
+yuris|カル！　生きていてくれて、本当によかった！　砦で助けられなくて、ごめん。ずっと、君のことが気になってたんだ……。
+cal|謝らないでください、ユリス様！　こうして、来てくれたじゃないですか！　俺、すごくうれしいです！` : ''}${calTobi()}
+*|カルは涙をぬぐうと、牢番が置いていった弓をつかんだ。
+cal|俺も戦います！　砦の牢では、怖くて震えてるだけでした。でも今度は、俺がみんなを助けたいんです！`;
 const CH = [
 /* ------------------------------------------------------------ 第1章 */
 {
@@ -574,7 +593,7 @@ yuris|助けるに決まってる！　橋で、帝国軍を食い止めるん�
     'mmff..ff..~~~.fffffmmm',
   ],
   deploy: [[14, 7], [14, 6], [13, 7], [13, 3], [14, 4], [13, 11], [14, 11], [16, 6], [15, 7], [15, 5]],
-  join: ['theod'],
+  join: ['theod'], camp: () => calCamp(), late: () => ['marta', ...(S.flags.gozin ? ['goz'] : [])],
   units: [
     ['civ', 1, 10, 7, [], 'flee', { side: 'n', n: '避難民' }],
     ['civ', 1, 9, 7, [], 'flee', { side: 'n', n: '避難民' }],
@@ -583,6 +602,7 @@ yuris|助けるに決まってる！　橋で、帝国軍を食い止めるん�
     ['civ', 1, 9, 11, [], 'flee', { side: 'n', n: '避難民' }],
     ['civ', 1, 6, 7, [], 'flee', { side: 'n', n: '避難民' }],
     ['civ', 1, 7, 11, [], 'flee', { side: 'n', n: '避難民' }],
+    ['priest', 7, 16, 8, ['heal'], 'stay', { id: 'marta', side: 'n', safe: 1, if: () => !D.hold.includes('marta') }],
     ['soldier', 6, 2, 7, ['ironlance'], 'atk'],
     ['soldier', 6, 1, 6, ['steellance'], 'atk'],
     ['cav', 6, 0, 4, ['ironlance'], 'atk'],
@@ -614,7 +634,7 @@ yuris|助けるに決まってる！　橋で、帝国軍を食い止めるん�
     if (point === 'p' && actDone('fire') && !S.fired.serva && S.turn >= S.flags.noro + (S.flags.lamps ? 1 : 2)) { S.fired.serva = 1; const l = spawn([['griffon', 8, 16, 0, ['steellance', 'javelin'], 'atk', { side: 'n', n: 'セルヴァ翼騎兵' }], ['griffon', 8, 18, 0, ['steelsword'], 'atk', { side: 'n', n: 'セルヴァ翼騎兵' }], ['griffon', 8, 17, 1, ['horselance'], 'atk', { side: 'n', n: 'セルヴァ翼騎兵' }]]); fx.push({ k: 'talk', s: '*|北の空に、グリフォンに乗った三人の騎士が現れた。' }, { k: 'show', s: 'wings', l: l.map(u => u.uid) }, { k: 'talk', s: 'serva|のろしを見て、飛んできたぞ！　セルヴァ翼騎兵隊だ！　もう大丈夫、我らも一緒に戦う！' }); }
     const h = S.units.find(u => u.id === 'heidel'); if (point === 'e' && S.turn === 8 && h && h.on && !h.by && h.ai === 'hold') { h.ai = 'atk'; fx.push({ k: 'talk', s: 'heidel|まだ橋を渡れないのか、役立たずどもめ！　もういい、私が行く！　全員、ついてこい！\nheidel|逃げる町人も、反乱軍も、まとめて川に突き落としてしまえ！' }); }
   },
-  legacy() { S.flags.people = S.saved || 0; const t = S.units.find(u => u.tag === 'tax'); if (t && (t.dead || t.by)) S.flags.tax = 2; },
+  legacy() { const z = S.units.find(u => u.id === 'goz' && u.side !== 'p'); S.flags.gozin = S.flags.goz && !inArmy('goz') && !(z && z.dead) ? 1 : 0; S.flags.people = S.saved || 0; const t = S.units.find(u => u.tag === 'tax'); if (t && (t.dead || t.by)) S.flags.tax = 2; },
   reward() {
     const n = S.saved || 0, o = []; if (n) o.push({ s: `救った避難民 ${n}人`, gold: n * 600 }); if (n >= 4) o.push({ s: '避難民の礼', item: 'killbow' }); if (n >= 6) o.push({ s: n === 7 ? '全員救出の礼' : '救われた人々の礼', item: 'warp' });
     const h = S.units.find(u => u.id === 'heidel'); if (S.turn <= 10 && h && (!h.on || h.by)) o.push({ s: '敵将の陣から接収した軍資金', gold: 3000 }); return o;
@@ -635,8 +655,17 @@ theod|西の岸の丘に、古いのろし台があります！　六ターン�
 vict|敵の後ろに、旗を持った奴がいるだろ。あいつが旗を振るたびに、新しい部隊がやって来るんだ。倒しに行くなら、俺に任せろ！` },
     { t: 2, side: 'p', if: () => S.flags.lamps, s: 'rosetta|見て、西の空！　ネヴェルの霧が、きれいに晴れてるわ！　灯籠に火をつけたおかげね！\ntheod|これなら、のろしが遠くからでもよく見えます！　八ターン目までに火をつければ間に合いますし、翼騎兵も、すぐに来てくれるはずです！' },
     { t: 3, side: 'e', if: () => S.flags.tax === 1, spawn: [['thief', 6, 3, 12, ['steelsword', 'killlance'], 'wait', { tag: 'tax', drop: 1, n: '徴税官', cry: 'taxman|ま、待て、待ってくれ！　話せばわかる！　そうだ、税金をまけてやろう！　半分……い、いや、ただでもいいから、助けてくれえ！' }], ['merc', 7, 4, 11, ['steelsword'], 'atk', { n: '雇われ傭兵' }], ['fighter', 7, 4, 12, ['steelaxe'], 'atk', { n: '雇われ傭兵' }]], s: '*|西の街道に、見覚えのある男が現れた。フィオの村から槍を奪って逃げた、あの徴税官だ。\ntaxman|見つけたぞ、フィオの小僧ども！　お前たちのせいで、わしは総督閣下に大目玉を食らったのだ！　この恨み、晴らさせてもらうぞ！\ntaxman|さあ傭兵ども、かかれ！　金なら、いくらでも払う！　村人から取り上げた税が、山ほどあるからな！\nmiley|あーっ、あのときの徴税官！　まだ、うちの村の槍を持ってるじゃない！　今度こそ、絶対に取り返してやるんだから！' },
-    { t: 4, side: 'p', if: () => S.flags.goz, spawn: [['armor', 8, 14, 12, ['steellance', 'javelin'], 'rng', { side: 'n', id: 'goz', st: { hp: 6, def: 2 } }]], s: '*|南の橋に、大きな鎧の男が立っていた。フィオの村で捕まえたあと、命を助けた敵将、ゴズだ。\ngoz|よう、坊主！　久しぶりだな。……おい、そんなに身構えるな！　今日は、お前たちの味方をしに来たんだ！\nyuris|ゴズ！？　味方って……本当に！？　どうして！？\ngoz|お前たちは、敵だった俺の命を助けてくれた。その借りを、まだ返しきってねえからな！　南の橋は、俺に任せろ。一人も通さねえ！\nyuris|ゴズ……！　ありがとう！　でも、絶対に死なないでくれ！' },
+    { t: 4, side: 'p', if: () => S.flags.goz && !inArmy('goz'), spawn: [['armor', 8, 14, 12, ['steellance', 'javelin'], 'rng', { side: 'n', id: 'goz', st: { hp: 6, def: 2 }, death: 'goz|ぐっ……！　悪いな、坊主。俺は、ここまでだ……。あとは、任せたぜ……！' }]], s: '*|南の橋に、大きな鎧の男が立っていた。フィオの村で捕まえたあと、命を助けた敵将、ゴズだ。\ngoz|よう、坊主！　久しぶりだな。……おい、そんなに身構えるな！　今日は、お前たちの味方をしに来たんだ！\nyuris|ゴズ！？　味方って……本当に！？　どうして！？\ngoz|お前たちは、敵だった俺の命を助けてくれた。その借りを、まだ返しきってねえからな！　南の橋は、俺に任せろ。一人も通さねえ！\nyuris|ゴズ……！　ありがとう！　でも、絶対に死なないでくれ！' },
+    { t: 1, side: 'p', if: () => !D.hold.includes('marta') && !inArmy('marta'), s: 'elna|待って！　門の手前で、女の人が一人、逃げないで、けが人の手当てをしてるわ！　誰か、話しかけてあげて！' },
   ],
+  talks: [{ a: '*', b: 'marta', join: 'marta', s: `*|東の門の手前で、一人の女が、けが人の足に布を巻いている。敵がすぐそこまで来ているのに、逃げようとしない。
+@A|ここは危ない！　早く、門の中へ！
+marta|うるさいね、今、手が離せないんだよ！　この人は足が折れてるんだ。あたしまで逃げたら、誰が助けるんだい！
+marta|あたしはマルタ。この町の医者だよ。……あんたたち、町のみんなを守りに来てくれたのかい？
+@A|そう！　みんなが逃げるまで、この橋は通さない！
+marta|まったく、無茶な人たちだね！　……でも、ありがとうよ。本当は、怖くて、ずっと手が震えてたんだ。
+marta|よし、手当ては終わった！　この人は、町の者に運んでもらうよ。次は、あんたたちの番だ。
+marta|帝国に町を追い出されて、あたしも腹が立ってるんだ。最後まで付き合うからね。けがをしたら、我慢しないで、すぐに言いな！` }],
   base: [
     { n: 'ヴィクトとの約束', need: ['vict'], s: `*|大きな戦いの前。傭兵のヴィクトが、真剣な顔でユリスに話しかけてきた。
 vict|大将、ちょっといいか。傭兵ってのはな、負けそうな戦からは、さっさと逃げるもんなんだ。今度の戦は、敵の数が多すぎる。
@@ -682,7 +711,7 @@ yuris|よし、行こう！　もう、逃げたり隠れたりするのは終�
 },
 /* ------------------------------------------------------------ 第6章 */
 {
-  t: '第六章', n: '鉄冠城', place: '鉄冠城グラウベン', bgm: 'field2', fund: 8000, scene: 'castle', indoor: 1, ver: 2,
+  t: '第六章', late: () => S.flags.cal ? [] : ['cal'], camp: () => calCamp(), n: '鉄冠城', place: '鉄冠城グラウベン', bgm: 'field2', fund: 8000, scene: 'castle', indoor: 1, ver: 2,
   obj: { k: 'seize', s: '玉座の制圧（ユリスが玉座へ）', l: 'ユリスの敗北' },
   map: [
     '######################',
@@ -723,6 +752,7 @@ yuris|よし、行こう！　もう、逃げたり隠れたりするのは終�
     ['fighter', 9, 3, 6, ['silveraxe'], 'rng', { drop: 1 }],
     ['dark', 9, 19, 7, ['shadow'], 'rng', { drop: 1, n: '牢番の呪術師' }],
     ...[['paladin', 18, ['steelsword']], ['merc', 19, ['steelsword']], ['soldier', 20, ['steellance']]].map(([c, x, i]) => [c, c === 'paladin' ? 1 : 9, x, 5, i, 'stay', { side: 'n', safe: 1, tag: 'pow', n: '囚われの旧臣' }]),
+    ['archer', 6, 20, 6, [], 'stay', { id: 'cal', side: 'n', safe: 1, if: () => !S.flags.cal }], // 三章で助けられなかったとき
     ['armor', 10, 8, 4, ['steellance', 'javelin'], 'rng', { grp: 3 }],
     ['armor', 10, 14, 4, ['steellance', 'javelin'], 'rng', { grp: 3 }],
     ['sniper', 1, 7, 2, ['steelbow'], 'rng', { grp: 3 }],
@@ -739,7 +769,7 @@ yuris|よし、行こう！　もう、逃げたり隠れたりするのは終�
   acts: [
     { id: 'gate', k: 'lever', x: 1, y: 11, n: '鉄格子を上げる', do(u, fx) { setTer(11, 10, '_'); fx.push({ k: 'show', s: 'gate', x: 11, y: 10 }, { k: 'toast', s: '正面の鉄格子が上がった！' }); } },
     { id: 'draw', k: 'lever', x: 20, y: 11, n: '跳ね橋を上げる', do(u, fx) { if (S.wv) S.wv.pend = []; fx.push({ k: 'show', s: 'bridge', x: 11, y: 16 }, { k: 'toast', s: '跳ね橋が上がった！<br>もう背後から敵は来ない' }); } },
-    { id: 'jail', k: 'cage', x: 19, y: 8, n: '牢を開ける', do(u, fx) { const l = S.units.filter(o => o.tag === 'pow' && o.on); for (const o of l) { o.safe = 0; o.ai = 'atk'; } fx.push({ k: 'talk', s: '*|牢の扉が開いた。中にいたのは、十年前に捕らえられた、アルディア王国の騎士たちだった。\npow|その紋章は……アルディアの！？　まさか、ユリス殿下が、生きておいでだったのか！\n@A|助けに来ました！　立てますか？\npow|立てますとも！　十年、この日だけを信じて、待っておったのです！　剣をくだされ、我らも一緒に戦いますぞ！' }); if (l[0]) fx.push({ k: 'show', s: 'jail', l: l.map(o => o.uid) }); } },
+    { id: 'jail', k: 'cage', x: 19, y: 8, n: '牢を開ける', do(u, fx) { const l = S.units.filter(o => o.tag === 'pow' && o.on); for (const o of l) { o.safe = 0; o.ai = 'atk'; } fx.push({ k: 'talk', s: '*|牢の扉が開いた。中にいたのは、十年前に捕らえられた、アルディア王国の騎士たちだった。\npow|その紋章は……アルディアの！？　まさか、ユリス殿下が、生きておいでだったのか！\n@A|助けに来ました！　立てますか？\npow|立てますとも！　十年、この日だけを信じて、待っておったのです！　剣をくだされ、我らも一緒に戦いますぞ！' }); if (l[0]) fx.push({ k: 'show', s: 'jail', l: l.map(o => o.uid) }); const k = S.units.find(o => o.id === 'cal' && o.side === 'n' && o.on); if (k) { const n = recruit(k, { join: 'cal' }); fx.push({ k: 'talk', s: calJail(u.id) }, { k: 'join', uid: n.uid }); } } },
   ],
   hook(point, fx) {
     const g = S.units.find(u => u.tag === 'gun'); if (!g || !g.on || g.by) return;

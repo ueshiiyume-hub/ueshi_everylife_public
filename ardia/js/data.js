@@ -256,8 +256,24 @@ D.chars = {
     tt: 'ロウ渓谷の若者',
     bio: '荷引きに取られたロウ渓谷の若者。気弱だが、自分で決めたことからは逃げない。',
     ep: ['谷の村長', 'ヨナは谷へ帰り、いちばん若い村長になった。税を集める役人が来ると、まず焼きたてのパンを出して、一緒に食べる。それから、村に無理のない税の額を、堂々と話し合ったという。'] }),
+  cal: P('カル', 'archer', 6, [23, 7, 0, 8, 7, 6, 4, 8], [70, 48, 5, 60, 50, 45, 25, 8, 1], {
+    ms: 1, pcc: 2, wr: { bow: 1 }, items: ['steelbow', 'vuln'], sup: { miley: 10, orgh: 5 },
+    face: { hair: '#7a5a34', hs: 'mid', eye: '#4a5a3a', skin: 1, top: '#5f6e4c', trim: '#a89a68', out: 'cloth' },
+    bio: 'フィオの村の若い猟師。牢から助け出され、今度は自分が誰かを助けたいと願っている。',
+    ep: ['フィオの猟師', 'カルはフィオへ帰り、毎日、森で弓の練習を続けた。困っている人がいると聞けば、真っ先に走っていって手を貸した。お礼を言われると、「俺も昔、助けてもらったから」と、少し照れながら答えたという。'] }),
+  marta: P('マルタ', 'priest', 7, [23, 1, 9, 7, 5, 6, 3, 6], [45, 5, 45, 45, 30, 35, 18, 3, 1], {
+    ms: 1, pcc: 1, wr: { staff: 1 }, items: ['mend', 'heal', 'vuln'], sup: { elna: 5 },
+    face: { hair: '#8a7f78', hs: 'bob', eye: '#5a4a3a', skin: 1, top: '#6d7f78', trim: '#d8ccb0', out: 'cloth', f: 1 },
+    tt: 'カルネの町の医者',
+    bio: 'カルネの町の医者。言葉はきついが、けが人を決して置いていかない。',
+    ep: ['町の医者', 'マルタはカルネの町へ帰り、橋のそばに診療所を開いた。お金のない人も、敵だった人も、同じように手当てした。「無茶をするんじゃないよ！」と叱る大きな声は、川の向こう岸まで聞こえたという。'] }),
+  goz: P('ゴズ', 'armor', 8, [36, 11, 0, 7, 3, 3, 13, 14], [60, 40, 0, 35, 18, 20, 35, 3, 1], {
+    ms: 1, pcc: 2, sk: ['vantage'], wr: { lance: 2 }, items: ['steellance', 'javelin'], sup: {},
+    face: { hair: '#4a3a2a', hs: 'crop', eye: '#4a2a1a', skin: 2, top: '#7a3030', trim: '#a0a0a0', out: 'armor', brow: 1, stub: 1, evil: 1 },
+    tt: '村の麦を奪う帝国の隊長', jt: '元・帝国の隊長',
+    bio: 'フィオの村を襲った、帝国の元隊長。命を助けられた恩を返すために、ユリスと共に戦う。',
+    ep: ['荷車の護衛', 'ゴズは、谷からフィオの村へ麦を運ぶ、荷車の護衛になった。最初の荷を届けた日、村の人たちの前で、深く頭を下げて謝った。今では、ゴズの荷車が着くたびに、子どもたちが喜んで駆けてくるという。'] }),
   /* ---- 敵将・脇役の顔 ---- */
-  goz: { n: 'ゴズ', tt: '村の麦を奪う帝国の隊長', face: { hair: '#4a3a2a', hs: 'crop', eye: '#4a2a1a', skin: 2, top: '#7a3030', trim: '#a0a0a0', out: 'armor', brow: 1, stub: 1, evil: 1 } },
   bazl: { n: 'バズル', tt: 'ロウ渓谷の山賊の頭', face: { hair: '#2a2420', hs: 'bald', eye: '#5a2a1a', skin: 2, top: '#6a4a30', trim: '#c0a070', out: 'fur', beard: 2, brow: 1, scar: 1, evil: 1 } },
   kelben: { n: 'ケルベン', tt: 'ベルゲン監獄砦の隊長', face: { hair: '#6a6a5a', hs: 'crop', eye: '#4a4a2a', skin: 1, top: '#5a2a2a', trim: '#b0a890', out: 'heavy', brow: 1, evil: 1, old: 1 } },
   igna: { n: 'イグナ', tt: '森を霧で閉ざした教団の術師', face: { hair: '#7a5a9a', hs: 'long', eye: '#9a2a4a', skin: 3, top: '#2f2438', trim: '#8a4aa0', out: 'hood', f: 1, evil: 1 } },
@@ -269,7 +285,6 @@ D.chars = {
   elder: { n: '村長', face: { hair: '#d8d4c8', hs: 'bald', eye: '#5a5148', skin: 1, top: '#6a6248', trim: '#a89868', out: 'cloth', beard: 1, old: 1 } },
   woman: { n: '村の女', face: { hair: '#8a6a4a', hs: 'bob', eye: '#5a4a3a', skin: 1, top: '#8a6a5a', trim: '#d0b890', out: 'cloth', f: 1 } },
   man: { n: '村の男', face: { hair: '#5a4a3a', hs: 'short', eye: '#4a3a2a', skin: 2, top: '#6a7050', trim: '#b0a070', out: 'cloth', stub: 1 } },
-  cal: { n: 'カル', face: { hair: '#7a5a34', hs: 'mid', eye: '#4a5a3a', skin: 1, top: '#5f6e4c', trim: '#a89a68', out: 'cloth' } },
   tobi: { n: 'トビ', face: { hair: '#3f3530', hs: 'spiky', eye: '#5a4a2a', skin: 1, top: '#8a6a44', trim: '#c8b080', out: 'cloth', kid: 1 } },
   child: { n: '子ども', face: { hair: '#a87a4a', hs: 'spiky', eye: '#5a7a3a', skin: 1, top: '#7a8a5a', trim: '#c0b080', out: 'cloth', kid: 1 } },
   oldwoman: { n: '老婆', face: { hair: '#c8c0b8', hs: 'bob', eye: '#5a5148', skin: 1, top: '#6a5060', trim: '#a89080', out: 'cloth', f: 1, old: 1 } },
@@ -288,7 +303,10 @@ D.chars = {
   king: { n: '先王レオン', face: { hair: '#4f70a5', hs: 'mid', eye: '#3d63a8', skin: 0, top: '#2a4470', trim: '#e8cf86', out: 'armor', beard: 1, crown: 1 } },
 };
 for (const k in D.chars) D.chars[k].id = k;
-D.playable = ['yuris', 'gareth', 'miley', 'orgh', 'elna', 'rent', 'nagi', 'vict', 'rosetta', 'bram', 'fana', 'isane', 'therese', 'theod', 'ragnar', 'yona'];
+D.playable = ['yuris', 'gareth', 'miley', 'orgh', 'elna', 'rent', 'nagi', 'vict', 'rosetta', 'bram', 'fana', 'isane', 'therese', 'theod', 'ragnar', 'yona', 'cal', 'marta', 'goz'];
+/* 顔や体の絵が届くまで、話に出さない仲間。絵を取り込んだら、ここから名前を消す */
+D.hold = ['marta'];
+D.playable = D.playable.filter(id => !D.hold.includes(id));
 
 /* ---------- 地形 ---------- */
 // c:移動コスト [foot,armor,horse,fly,mage,bandit] (99=不可) av回避 df守備 hl回復%
