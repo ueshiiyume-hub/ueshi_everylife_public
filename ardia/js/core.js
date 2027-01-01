@@ -138,12 +138,23 @@ function forecast(a, d, wi, cap) {
   return { a: x, d: y, dw, instant: cap && (!deq || (d.stt && d.stt.k === 'sleep')) };
 }
 
+/* ---------- 疲労 ---------- */
+/* 四章から始まる。それまでは枠より仲間が少なく、休ませる選び方ができないため */
+const weary = (n = S.ch) => n >= 3 && n !== GAIDEN1;
+function tire(u, n = 1) { if (u.side === 'p' && weary()) u.ft += n; }
+/* 疲労のない章と、始まる四章の頭では 0 にそろえる（前の版の記録にたまっていた分も消える） */
+function freshen() { if (!weary() || S.ch === 3) for (const u of S.units) if (u.side === 'p') u.ft = 0; }
+const tired = u => weary() && u.id !== 'yuris' && u.ft >= u.st.hp;
+const mustGo = u => u.id === 'yuris' || (chap().must || []).includes(u.id);
+/* 元気な者だけでは枠が埋まらないとき、疲れた者があと何人出られるか */
+function spareSeats() { const l = roster().filter(u => !u.away), worn = u => tired(u) && !mustGo(u); return Math.max(0, chap().deploy.length - l.filter(u => !worn(u)).length - l.filter(u => u.on && worn(u)).length); }
+const canSortie = u => !u.away && (!tired(u) || mustGo(u) || spareSeats() > 0);
 /* ---------- 戦闘の解決（結果ログを返す） ---------- */
 function fight(a, d, wi, cap) {
   if (a.side === 'p' && d.side === 'e') d.hitT = S.turn;
   const n = dist(a, d), dw = counterWeapon(d, n);
   const log = { a: a.uid, d: d.uid, wa: wi.id, wd: dw ? dw.id : null, hpA: a.hp, hpD: d.hp, n, cap: !!cap, ev: [] };
-  if (cap && forecast(a, d, wi, true).instant) { log.instant = true; doCapture(a, d, log); a.ft += a.side === 'p' ? 1 : 0; log.xp = giveExp(a, d, true, true); return log; }
+  if (cap && forecast(a, d, wi, true).instant) { log.instant = true; doCapture(a, d, log); tire(a); log.xp = giveExp(a, d, true, true); return log; }
   const nihA = hasSk(a, 'nihil'), nihD = hasSk(d, 'nihil');
   const skA = k => hasSk(a, k) && !nihD, skD = k => hasSk(d, k) && !nihA;
   let usedA = 0, usedD = 0;
@@ -193,7 +204,7 @@ function fight(a, d, wi, cap) {
   round();
   if (!dead() && !cap && skA('charge') && !wi.gone && chance(clamp(f.a.as - f.a.das + Math.floor(a.hp / 2), 0, 60))) { log.charge = log.ev.length; round(); }
   wexp(a, it(wi).t, usedA, log); if (dw) wexp(d, it(dw).t, usedD, log);
-  if (a.side === 'p') { a.ft++; a.fights++; } if (d.side === 'p') { d.ft++; d.fights++; }
+  tire(a); tire(d); if (a.side === 'p') a.fights++; if (d.side === 'p') d.fights++;
   if (d.side === 'e') wakeGroup(d); if (a.side === 'e' && a.ai !== 'wait') wakeGroup(a);
   if (d.hp <= 0) {
     if (cap) { doCapture(a, d, log); } else { a.kills++; log.killed = d.uid; kill(d, a, log); }
@@ -365,7 +376,7 @@ function useStaff(u, i, d, pos) {
   else if (w.fx === 'warp') { d.x = pos[0]; d.y = pos[1]; }
   else if (r.ok) { d.stt = { k: w.fx, t: w.fx === 'sleep' ? 2 : 3 }; if (d.side === 'e') wakeGroup(d); }
   const lg = {}; wexp(u, 'staff', 1, lg); r.wup = lg.wup; if (spend(u, i)) r.broke = w.n;
-  if (u.side === 'p') { u.ft += w.ft; r.xp = addExp(u, w.ex); }
+  if (u.side === 'p') { tire(u, w.ft); r.xp = addExp(u, w.ex); }
   return r;
 }
 const warpTiles = (u, d) => { const o = []; for (let y = 0; y < S.map.length; y++) for (let x = 0; x < S.map[0].length; x++) if (Math.abs(x - u.x) + Math.abs(y - u.y) <= 10 && !unitAt(x, y) && stepCost(d, x, y) < 99 && visible(x, y)) o.push([x, y]); return o; };
@@ -393,10 +404,10 @@ function setupChapter(n) {
   S.units = S.units.filter(u => u.side === 'p' || u.keep); S.map = c.map.slice(); S.mapv = 0; S.turn = 0; S.phase = 'prep'; S.fog = c.fog || 0; S.indoor = !!c.indoor;
   S.fired = {}; S.vis = {}; S.wv = null; S.alarm = 0; S.stg = 1; S.lit = 0; S.cv = c.ver || 1; S.obj = c.obj; S.rew = S.hard ? 1 : 3; S.saved = 0;
   for (const u of S.units) { u.on = false; u.x = u.y = -1; u.act = false; u.carry = 0; u.by = 0; u.stt = null; u.psn = 0; u.torch = 0; u.esc = 0; u.hp = u.st.hp; u.wound = 0; u.mt = !!cls(u).hs && !(S.indoor && cls(u).mt === 'horse') && !(S.indoor && cls(u).mt === 'fly'); }
+  freshen();
   for (const e of c.units) if (!(e[6] && D.playable.includes(e[6].id) && Uc(e[6].id))) S.units.push(newFoe(e));
 }
 /* 出撃可能なユニットを既定で配置する */
-const tired = u => u.id !== 'yuris' && u.ft >= u.st.hp;
 function autoDeploy() {
   const c = chap(), must = (c.must || []).concat('yuris');
   const r = roster().filter(u => !u.away); for (const u of r) { u.on = false; u.x = u.y = -1; }
