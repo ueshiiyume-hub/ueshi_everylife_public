@@ -38,14 +38,20 @@ const CAST={
   mark:['後ろへ流した黒髪とひげ','白髪の一筋','黒鉄の鎧'],look:{age:'48歳の男性',build:'堂々たる体格',air:'重い覚悟を背負う',wear:'黒鉄の鎧、暗い赤の外套'}},
  yona:{n:'ヨナ',hair:'#b0995f',eye:'#567a6c',skin:1,main:'#758060',trim:'#c3a968',ar:1,wp:'lance',
   mark:['麦わら色の柔らかい髪','そばかす','麦の穂の飾り'],look:{age:'17歳の少年',build:'ひょろりとした',air:'気弱だが誠実',wear:'若草色の服、借りものの胸当て'}},
+ cal:{n:'カル',hair:'#8a5a38',eye:'#5f7a4a',skin:0,main:'#6b6840',trim:'#9a8552',sleeve:'#6b6840',legs:'#62463a',boots:'#6b4836',quiver:1,slim:1,wp:'bow',
+  mark:['くせのある茶色の髪','深緑の狩りの上着','背中の矢筒'],look:{age:'16歳の少年',build:'細身',air:'口数は少ないが、思ったことは曲げない',wear:'深緑の上着、斜めがけの革帯'}},
+ marta:{n:'マルタ',hair:'#9a8c88',eye:'#75604e',skin:1,main:'#59655e',trim:'#cdb99a',cape:0,robe:1,wp:'staff',
+  mark:['白髪まじりのまとめ髪','生成りの前掛け','薬草を結んだ木の杖'],look:{age:'52歳の女性',build:'中背',air:'さばさばして、はっきりものを言う',wear:'灰緑の服、生成りの前掛け、革の鞄'}},
+ goz:{n:'ゴズ',hair:'#5d4940',eye:'#5a4a40',skin:1,main:'#8b4640',trim:'#a5948a',ar:3,big:1,shield:1,wp:'lance',
+  mark:['短く刈ったこげ茶の髪','無精ひげと頬の傷','赤茶の重い鎧'],look:{age:'40歳前後の男性',build:'大柄で分厚い',air:'負けず嫌いで、悪いと思えば頭を下げる',wear:'赤茶の重い鎧'}},
 };
 for(const k in CAST){const c=CAST[k];c.id=k;c.sk=SK_[c.skin]}
 /* 会話の顔だけを持つ敵将と脇役。ゲームの名前: 画像の名前（色と印象の指定は Issue #1 の依頼にある） */
-const SUBFACE={volg:'volg',zahak:'zahak',jilda:'jilda',dreize:'dreize',heidel:'heidel',igna:'igna',kelben:'kelben',bazl:'bazl',goz:'goz',
- taxman:'taxman',vet:'vet',pow:'pow',cal:'cal',tobi:'tobi',host1:'hosta',host2:'hostb',host3:'hostc',elder:'elder',
+const SUBFACE={volg:'volg',zahak:'zahak',jilda:'jilda',dreize:'dreize',heidel:'heidel',igna:'igna',kelben:'kelben',bazl:'bazl',
+ taxman:'taxman',vet:'vet',pow:'pow',tobi:'tobi',host1:'hosta',host2:'hostb',host3:'hostc',elder:'elder',
  soldierE:'soldiere',man:'man',oldwoman:'oldwoman',woman:'woman',child:'child',merchant:'merchant',soldierB:'banditf',mageE:'magef',darkE:'darkf'};
 /* 取り込みと確認が済んだ人だけを読み込む。ほかは以前の顔の色を寄せて使う */
-const SUBDONE=['volg','goz','zahak','jilda','dreize','heidel','igna','kelben','bazl','taxman','vet','pow','tobi','cal','host1','host2','host3','elder','soldierE','oldwoman','woman','man','child','merchant','soldierB','mageE','darkE'];
+const SUBDONE=['volg','zahak','jilda','dreize','heidel','igna','kelben','bazl','taxman','vet','pow','tobi','host1','host2','host3','elder','soldierE','oldwoman','woman','man','child','merchant','soldierB','mageE','darkE'];
 /* 会話の背景。取り込みが済んだ場面だけを読み込む。ほかは以前の絵の色を寄せて使う */
 const BGALL=['dusk','camp','village','valley','dungeon','forest','river','castle','waterway','plain','capital','dawn'],BGDONE=[...BGALL,'early','morning'];
 /* 題字の画面の絵（横長と縦長）。両方を取り込んだら true。それまでは以前の絵 */

@@ -5,7 +5,7 @@ if(!RIG[id]||!RIG[id].parts||!fs.existsSync(file||'')){console.log('使い方: n
 (async()=>{const b=await chromium.launch(),p=await b.newPage();const r=await p.evaluate(async([d,parts,tones,U,N,key])=>{const i=new Image;i.src=d;await i.decode();const K=N/U,mk=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c};const base=mk(N,N),g=base.getContext('2d',{willReadFrequently:true});g.imageSmoothingQuality='high';U===1000?g.drawImage(i,0,0,N,N):g.drawImage(i,0,0,i.width*K,i.height*K);
  {const im=g.getImageData(0,0,N,N),a=im.data;for(let j=3;j<a.length;j+=4)a[j]=a[j]<=14?0:a[j]>=236?255:a[j];g.putImageData(im,0,0)}
  const mask=P=>{const c=mk(N,N),x=c.getContext('2d');x.scale(K,K);x.beginPath();P.forEach((q,j)=>j?x.lineTo(...q):x.moveTo(...q));x.closePath();x.fill();const a=x.getImageData(0,0,N,N).data,m=new Uint8Array(N*N);for(let j=0;j<m.length;j++)m[j]=a[j*4+3];return m};
- const TN=tones.map(([P,c])=>[mask(P),c]);
+ const TN=tones.map(([P,c,o])=>[mask(P),c,o]);
  const out={};/* 切り残しの細かな点を消す（一番大きなかたまりの4%に満たないもの） */const clean=im=>{const a=im.data,L=new Int32Array(N*N),S=[0];let k=0;for(let j=0;j<N*N;j++){if(L[j]||a[j*4+3]<=8)continue;k++;let n=0;const st=[j];L[j]=k;while(st.length){const t=st.pop();n++;for(const v of[1,-1,N,-N]){const u=t+v;if(u>=0&&u<N*N&&!L[u]&&a[u*4+3]>8){L[u]=k;st.push(u)}}}S.push(n)}const m=Math.max(...S)*.04;for(let j=0;j<N*N;j++)if(L[j]&&S[L[j]]<m)a[j*4+3]=0;return im};
  const grab=(n,src)=>{const a=clean(src).data;let x0=N,y0=N,x1=0,y1=0;for(let y=0;y<N;y++)for(let x=0;x<N;x++)if(a[(y*N+x)*4+3]>8){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}const c=mk(x1-x0+3,y1-y0+3);c.getContext('2d').putImageData(src,1-x0,1-y0);out[n]={c,x:x0-1,y:y0-1}};
  for(const n in parts){const q=parts[n],m=mask(q.poly),im=g.getImageData(0,0,N,N),a=im.data,pt=new ImageData(new Uint8ClampedArray(a),N,N);const hole=[];const fm=q.fill?(q.fill===1?m:mask(q.fill)):null;for(let j=0;j<N*N;j++){pt.data[j*4+3]=pt.data[j*4+3]*m[j]/255;if(!m[j]||q.copy||(q.keep&&(j/N|0)<q.keep*K)||(q.keepx&&j%N>q.keepx*K)||(q.keepl&&j%N<q.keepl*K))continue;if(fm&&fm[j]>127&&a[j*4+3]>120)hole.push(j);else a[j*4+3]=a[j*4+3]*(1-m[j]/255)}
@@ -13,10 +13,13 @@ if(!RIG[id]||!RIG[id].parts||!fs.existsSync(file||'')){console.log('使い方: n
   if(!q.drop)grab(n,pt);/* 切った跡を外側から順に周りの色で埋める */
   if(q.tone){const n=parseInt(q.tone.slice(1),16);for(const j of hole){a[j*4]=n>>16;a[j*4+1]=n>>8&255;a[j*4+2]=n&255;a[j*4+3]=255}hole.length=0}
   const av=(q.avoid||[]).map(k=>mask(parts[k].poly));let on=av.length;let H=new Set(hole);if(q.grow!==0)for(let r=0;r<3;r++)for(const j of[...H])for(const v of[1,-1,N,-N])if(a[(j+v)*4+3]>200)H.add(j+v);
+  const paint=(j,c)=>{const n=parseInt(c.slice(1),16);a[j*4]=n>>16;a[j*4+1]=n>>8&255;a[j*4+2]=n&255;a[j*4+3]=255;H.delete(j)};
+  /* tones の3つ目に 1 を付けた範囲は、patch より先に塗る（布の上を通る革帯など） */
+  if(q.patch)for(const j of[...H]){let c;for(const[M,k,o]of TN)if(o&&M[j]>127)c=k;if(c)paint(j,c)}
   /* patch [x0,y0,x1,y1,dx,dy]：その範囲の跡を、dx,dy ずれた所の絵で埋める（羽根や布の柄がにじまない） */
   if(q.patch){const o=a.slice(),H0=new Set(H);for(const j of H0){const x=j%N/K,y=(j/N|0)/K,R=q.patch.find(r=>x>=r[0]&&x<r[2]&&y>=r[1]&&y<r[3]);if(!R)continue;const t=j+Math.round(R[5]*K)*N+Math.round(R[4]*K);if(t<0||t>=N*N||H0.has(t)||o[t*4+3]<200)continue;for(let c=0;c<4;c++)a[j*4+c]=o[t*4+c];H.delete(j)}}
   /* tones：後に書いた範囲ほど優先して塗る */
-  for(const j of[...H]){let c;for(const[M,k]of TN)if(M[j]>127)c=k;if(!c)continue;const n=parseInt(c.slice(1),16);a[j*4]=n>>16;a[j*4+1]=n>>8&255;a[j*4+2]=n&255;a[j*4+3]=255;H.delete(j)}
+  for(const j of[...H]){let c;for(const[M,k]of TN)if(M[j]>127)c=k;if(c)paint(j,c)}
   while(H.size){const now=[];for(const j of H){let s=[0,0,0],w=0;for(let u=q.from==='below'?0:-2;u<=2;u++)for(let v=-2;v<=2;v++){const t=j+u*N+v;if(t<0||t>=N*N||H.has(t)||a[t*4+3]<200||on&&av.some(m=>m[t]>10))continue;const k=1/(1+u*u+v*v);s[0]+=a[t*4]*k;s[1]+=a[t*4+1]*k;s[2]+=a[t*4+2]*k;w+=k}if(w)now.push([j,s[0]/w,s[1]/w,s[2]/w])}if(!now.length){if(on){on=0;continue}break}for(const[j,r,gg,bb]of now){a[j*4]=r;a[j*4+1]=gg;a[j*4+2]=bb;a[j*4+3]=255;H.delete(j)}}
   g.putImageData(im,0,0)}
  const last=g.getImageData(0,0,N,N);

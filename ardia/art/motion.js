@@ -63,7 +63,7 @@ const RIDE={lance:{i:{...ARM(100,46),wa:-6,lean:4},w:{...ARM(150,58),wa:-2,lean:
 if(typeof bdraw==='function')(()=>{
 for(const k in MOVE)if(POSE[k]){POSE[k].i=MOVE[k].i;POSE[k].w=MOVE[k].w;POSE[k].s=MOVE[k].s}
 const K=1.14,Z=K/.95,wait=sleep;
-const rid=q=>RIG.of(q.u),heavy=q=>['bram','armor'].includes(rid(q));
+const rid=q=>RIG.of(q.u),heavy=q=>['bram','armor','goz'].includes(rid(q));
 /* 胸の高さ（画面の単位）。突く武器はここへ向ける */
 const chest=q=>(q.u.mt?51:47)*Z+(isFly(q.u)?15:0),textY=t=>GY-70*Z-(isFly(t.u)?6:0);
 const aim=(q,t,p)=>{if(q.k!=='lance'&&!q.u.mt)return p;const h=chest(t)-(q.u.mt?46:51)*Z-(isFly(q.u)?7:0);return{...p,wa:p.wa-Math.max(-24,Math.min(24,h/(46*Z)*57))}};
@@ -104,7 +104,7 @@ const CUT={lance:{from:0,w0:9.8,hit:14,end:40,w:330,s:85,f:420},up:{from:0,w0:8,
 /* 絵で見て分かるように足す分。槍は [中心のコマ, 前の幅, 後ろの幅, 上腕, 前腕, 武器, 傾き]、剣と斧は [中心のコマ, 前の幅, 後ろの幅, 手の前後, 手の上下, 武器, 傾き, 肩の回り, 腰の回り, 奥の手の前後, 上下] */
 const ADD={lance:[[7,5,4,-14,-6,0,-8],[15,3,14,-12,-8,0,5]],up:[[8,8,6,-.1,.1,0,-9],[22,5,5,.15,0,0,2],[40,12,9,.12,-.12,0,-4]],down:[[14,10,8,-.98,-.62,-30,-6,-22,-14,.12,.62],[26,5,5,.3,-.05,0,0,14,12],[33,8,9,.35,.2,10,-22,8,6]],axe:[[11,9,6,-.1,-.1,0,-9,-34,-20],[24,5,14,0,0,0,0,30,24]]};
 /* 人ごとの癖：v 速さ、st 踏み込みの深さ、tw 体のひねり、ln 上体の傾き */
-const WAY={yuris:{},nagi:{v:.84,st:1.15,tw:1.1,ln:1.2},isane:{v:.95,st:.85,tw:.9,ln:.7},gareth:{v:1.08,st:.9,tw:.9,ln:.8},ragnar:{v:1.1,tw:1.1},bram:{v:1.15,st:.85,tw:.8,ln:.8},armor:{v:1.15,st:.85,tw:.8,ln:.8},bandit:{v:1.05,ln:1.15}};
+const WAY={yuris:{},nagi:{v:.84,st:1.15,tw:1.1,ln:1.2},isane:{v:.95,st:.85,tw:.9,ln:.7},gareth:{v:1.08,st:.9,tw:.9,ln:.8},ragnar:{v:1.1,tw:1.1},bram:{v:1.15,st:.85,tw:.8,ln:.8},armor:{v:1.15,st:.85,tw:.8,ln:.8},goz:{v:1.12,st:.85,tw:.8,ln:.8},bandit:{v:1.05,ln:1.15}};
 const way=q=>({v:1,st:1,tw:1,ln:1,...WAY[rid(q)]});
 const bell=(i,[c,a,b])=>{const u=i<c?(c-i)/a:(i-c)/b;return u>=1?0:(1+Math.cos(u*Math.PI))/2},soft=z=>{z=Math.max(0,Math.min(1,z));return z*z*(3-2*z)},near=(t,r)=>t+360*Math.round((r-t)/360);
 const frame=(L,i)=>{const n=L.length-1,a=Math.max(0,Math.min(n,Math.floor(i))),b=Math.min(n,a+1),u=Math.max(0,Math.min(1,i-a));return L[a].map((x,j)=>x+(L[b][j]-x)*u)};

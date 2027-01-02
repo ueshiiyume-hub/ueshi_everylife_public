@@ -305,7 +305,7 @@ D.chars = {
 for (const k in D.chars) D.chars[k].id = k;
 D.playable = ['yuris', 'gareth', 'miley', 'orgh', 'elna', 'rent', 'nagi', 'vict', 'rosetta', 'bram', 'fana', 'isane', 'therese', 'theod', 'ragnar', 'yona', 'cal', 'marta', 'goz'];
 /* 顔や体の絵が届くまで、話に出さない仲間。絵を取り込んだら、ここから名前を消す */
-D.hold = ['marta'];
+D.hold = [];
 D.playable = D.playable.filter(id => !D.hold.includes(id));
 
 /* ---------- 地形 ---------- */
